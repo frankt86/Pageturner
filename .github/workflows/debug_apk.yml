@@ -19,8 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build_setup
+      # A test build still publishes without a profile, only its startup is slower.
       - uses: ./.github/actions/generate_baseline_profile
-        timeout-minutes: 30
+        continue-on-error: true
         with:
           task: :app:generateFreeReleaseBaselineProfile -Pvoice.applicationIdSuffix=.debug
       # a shrunk release build, small enough to download on a phone, with the debug app id and key

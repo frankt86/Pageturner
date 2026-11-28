@@ -15,4 +15,5 @@ runs:
         sudo udevadm trigger --name-match=kvm
     - name: Generate Baseline Profile
       shell: bash
-      run: ./gradlew ${{ inputs.task }} -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # A step timeout does not stop a composite action, so a stuck emulator could use up the whole job.
+      run: timeout --kill-after=1m 25m ./gradlew ${{ inputs.task }} -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
