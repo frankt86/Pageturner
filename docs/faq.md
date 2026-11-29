@@ -45,6 +45,18 @@ do.
 
 Pageturner runs on Android 9 or newer.
 
+### Why does playback stop when the screen is off?
+
+Some phone makers stop apps in the background to save battery, even while they play audio or read a book aloud.
+Android's battery optimization is only one of these limits.
+
+1. Turn off battery optimization for Pageturner. In Android's settings, open Pageturner under Apps and set its battery
+   use to "Unrestricted".
+2. Look for the settings of your phone maker. On Honor and Huawei, open App launch and set Pageturner to "Manage
+   manually". Then turn on "Run in background".
+
+[Don't kill my app!](https://dontkillmyapp.com) has the steps for each phone maker.
+
 ### How do I resume playback after the sleep timer stops?
 
 Before the sleep timer ends, the sound fades out for a few seconds. Then Pageturner pauses playback. To keep listening,

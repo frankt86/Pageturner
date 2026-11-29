@@ -44,13 +44,17 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
       - name: Determine release tag
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./scripts/determine_release_tag.main.kts --test
-          ./scripts/determine_release_tag.main.kts
+          ./scripts/determine_release_tag.ts --test
+          ./scripts/determine_release_tag.ts
 
       - name: Read release notes from CHANGELOG.md
         env:
