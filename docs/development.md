@@ -7,23 +7,6 @@ The default local development variant is `freeDebug`, which does not require Goo
 Play variants include Firebase, Crashlytics, Remote Config and Analytics. Pageturner publishes only the free variant.
 Play builds require `app/src/play/google-services.json`.
 
-By default, there is not enough memory configured for gradle. You can fix this by running.
-
-```sh
-scripts/gradle_bootstrap.sh
-```
-
-This will configure your global `~/.gradle/gradle.properties` to use more memory, depending on your machine.
-
-Example of the generated properties, check the `gradle_bootstrap.sh` script for exact details.
-
-```properties
-# Begin: Gradle JVM bootstrap-generated properties
-org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-kotlin.daemon.jvm.options=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-# End: Gradle JVM bootstrap-generated properties
-```
-
 ## Tests
 
 To run the unit tests, run the following command:
@@ -48,7 +31,7 @@ Debug builds can start on any back stack of `Destination.Compose`s, passed as JS
 The emulator skill's script builds it for you:
 
 ```sh
-ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.py open BookOverview Settings DeveloperSettings
+ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.ts open BookOverview Settings DeveloperSettings
 ```
 
 Agents use this through the emulator skill in `.agents/skills/emulator`, which also leases every agent its own emulator
@@ -148,7 +131,9 @@ Play Store artwork is generated from the `artwork/` Node project and written to 
 Use:
 
 ```sh
-./scripts/generate_artworks.sh
+npm ci
+(cd artwork && npx playwright install chromium)
+npm run render -w artwork
 ```
 
 The generator uses:
@@ -163,11 +148,9 @@ The generator uses:
 
 Only locales with `marketing.yml` get localized generated images. The script removes old generated screenshot folders before writing the current output, so deleted tablet screenshots do not remain in the repository.
 
-To take the raw screenshots again, run `./scripts/take_store_screenshots.py`. It needs `ffmpeg` and starts an agent
+To take the raw screenshots again, run `./scripts/take_store_screenshots.ts`. It needs `ffmpeg` and starts an agent
 emulator of its own (see the emulator skill), so your devices and library stay untouched. It adds a generated library
 with the books of the kiosk mode, and uses kiosk mode for the library, bookmarks, history, and feature graphic.
-
-The `artwork/package-lock.json` file is intentionally not checked in. CI and local generation use `npm install` from `artwork/package.json` to keep this small tool out of regular lockfile update churn.
 
 ## Versioning
 
@@ -192,12 +175,12 @@ The Android `versionCode` counts the minutes since 2026-11-13 20:00 UTC, startin
 `CODE = 5411003 + minutes since 2026-11-13 20:00 UTC`
 
 So every release gets a higher code than all releases before it, and Android installs it as an update.
-`determine_release_tag.main.kts` refuses to run when the clock is before the start or after 2039, because a code from a
+`determine_release_tag.ts` refuses to run when the clock is before the start or after 2039, because a code from a
 wrong clock can't be taken back.
 
 Codes below `5411003` came from the version name, like `5309001` for `25.9.1`.
 
-`determine_release_tag.main.kts` puts this code in the git tag, and the Release workflow builds with it.
+`determine_release_tag.ts` puts this code in the git tag, and the Release workflow builds with it.
 
 Builds without `-Pvoice.versionCode` take the minute code of the end of the current UTC day. So a local build
 installs over every stable release so far, and a release from a later day replaces it.

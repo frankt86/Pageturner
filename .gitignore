@@ -7,7 +7,6 @@
 .gradle/
 .transifexrc
 /.kotlin
-Gemfile.lock
 artifacts
 build
 captures
@@ -58,10 +57,6 @@ node_modules/
 
 /artwork/.vite/
 /artwork/dist/
-/artwork/package-lock.json
-
-/fastlane/README.md
-/fastlane/report.xml
 
 /signing/*
 

@@ -80,7 +80,7 @@ The listing is how listeners find the app: Play search ranks the app on these te
 ## Workflow
 
 1. From the repository root, list what's missing:
-   `.agents/skills/translate-strings/scripts/missing_translations.main.kts [locale ...]`. It prints each untranslated
+   `.agents/skills/translate-strings/scripts/missing_translations.ts [locale ...]`. It prints each untranslated
    string with its English text, its translator note, and the locales that lack it, then any placeholder mismatches
    and obsolete keys.
 2. Understand each string before translating it. Read the `<!-- -->` note above the English string. For short or
@@ -90,6 +90,6 @@ The listing is how listeners find the app: Play search ranks the app on these te
    strings, split the work across four parallel subagents, one per group in `locales.md`. Give each the keys with their
    English text and notes, and tell it to follow this skill.
 4. Verify:
-   - `.agents/skills/translate-strings/scripts/missing_translations.main.kts` lists none of your keys and no problems.
+   - `.agents/skills/translate-strings/scripts/missing_translations.ts` lists none of your keys and no problems.
    - `./gradlew :app:testFreeDebugUnitTest --tests voice.app.LocaleConfigTest`
    - `./gradlew :app:lintFreeDebug`, which catches missing plural quantities and broken format strings.
