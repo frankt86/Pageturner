@@ -12,5 +12,6 @@ dependencies {
   implementation(projects.core.analytics.api)
 
   implementation(libs.coil)
+  implementation(libs.lifecycle.compose)
   implementation(libs.navigation3.ui)
 }

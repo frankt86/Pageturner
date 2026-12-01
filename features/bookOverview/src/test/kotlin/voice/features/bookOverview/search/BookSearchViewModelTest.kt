@@ -3,8 +3,6 @@ package voice.features.bookOverview.search
 import android.net.Uri
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.saveable.SaverScope
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.launchMolecule
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.Called
@@ -16,14 +14,19 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -42,12 +45,23 @@ import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
+import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
 class BookSearchViewModelTest {
+
+  @BeforeTest
+  fun setMainDispatcher() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+  }
+
+  @AfterTest
+  fun resetMainDispatcher() {
+    Dispatchers.resetMain()
+  }
 
   private val testDispatcher = UnconfinedTestDispatcher()
   private val dispatcherProvider =
@@ -662,7 +676,7 @@ class BookSearchViewModelTest {
     validate: suspend ReceiveTurbine<BookSearchViewState>.() -> Unit,
   ) {
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test(validate = validate)
