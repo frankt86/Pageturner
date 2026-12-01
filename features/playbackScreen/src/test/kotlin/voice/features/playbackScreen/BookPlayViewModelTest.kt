@@ -1073,7 +1073,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel(book = second, library = listOf(second), ebooks = listOf(third))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
