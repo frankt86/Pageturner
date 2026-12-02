@@ -6,7 +6,7 @@ sdk-robolectric = "35"
 
 coroutines = "1.11.0"
 room = "2.8.5"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 media3 = "1.10.1"
 glance = "1.2.0"
 jvm-bytecode = "17"
@@ -29,7 +29,7 @@ pdfium = "io.legere:pdfiumandroid:2.0.3"
 androidPluginForGradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 junit = "junit:junit:4.13.2"
 materialKolor = "com.materialkolor:material-kolor:5.0.1"
-mockk = "io.mockk:mockk:1.14.12"
+mockk = "io.mockk:mockk:1.14.13"
 paging-runtime = "androidx.paging:paging-runtime-ktx:3.5.3"
 paging-compose = "androidx.paging:paging-compose:3.5.3"
 retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
