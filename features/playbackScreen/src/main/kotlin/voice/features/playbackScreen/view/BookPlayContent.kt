@@ -136,6 +136,7 @@ internal fun BookPlayContent(
             clock = clock,
             onSeek = onSeek,
             jumpBack = viewState.jumpBack,
+            speed = if (showBookProgress) 1F else viewState.playbackSpeed,
             bookPercent =
               if (showBookProgress) null
               else percentFormat.format(viewState.bookProgress.toDouble()),
