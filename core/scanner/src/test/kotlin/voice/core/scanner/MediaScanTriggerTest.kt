@@ -20,11 +20,13 @@ class MediaScanTriggerTest {
   private val scope = TestScope()
   private val scanner = mockk<MediaScanner>()
   private val coverScanner = mockk<CoverScanner>()
+  private val folderGuessTracker = mockk<FolderGuessTracker>(relaxUnitFun = true)
   private val trigger =
     MediaScanTrigger(
       audiobookFolders = mockk { every { all() } returns flowOf(emptyMap()) },
       scanner = scanner,
       ebookScanner = mockk(relaxed = true),
+      folderGuessTracker = folderGuessTracker,
       coverScanner = coverScanner,
       bookRepo = mockk { coEvery { all() } returns emptyList() },
       documentFileFactory = mockk(),
@@ -61,5 +63,16 @@ class MediaScanTriggerTest {
     runCurrent()
 
     coVerify(exactly = 1) { scanner.scan(any()) }
+  }
+
+  @Test
+  fun `a scan counts how the folder guess differs`() = scope.runTest {
+    coEvery { scanner.scan(any()) } just Runs
+    coEvery { coverScanner.scan(any()) } just Runs
+
+    trigger.scan()
+    runCurrent()
+
+    coVerify(exactly = 1) { folderGuessTracker.track(any()) }
   }
 }

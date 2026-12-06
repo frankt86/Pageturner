@@ -29,6 +29,7 @@ internal constructor(
   private val audiobookFolders: AudiobookFolders,
   private val scanner: MediaScanner,
   private val ebookScanner: EbookScanner,
+  private val folderGuessTracker: FolderGuessTracker,
   private val coverScanner: CoverScanner,
   private val bookRepo: BookRepository,
   private val documentFileFactory: CachedDocumentFileFactory,
@@ -53,13 +54,13 @@ internal constructor(
     scanningJob = scope.launch {
       oldJob?.cancelAndJoin()
 
-      measureTime {
-        val pickedFolders: Map<FolderType, List<CachedDocumentFile>> =
-          audiobookFolders.all().first().mapValues { (_, documentFilesWithUri) ->
-            documentFilesWithUri.map {
-              documentFileFactory.create(it.documentFile.uri)
-            }
+      val pickedFolders: Map<FolderType, List<CachedDocumentFile>> =
+        audiobookFolders.all().first().mapValues { (_, documentFilesWithUri) ->
+          documentFilesWithUri.map {
+            documentFileFactory.create(it.documentFile.uri)
           }
+        }
+      measureTime {
         val downloaded = downloadedAudiobooks(context)
         val folders =
           pickedFolders +
@@ -72,6 +73,7 @@ internal constructor(
           Logger.i("scan took $it")
         }
       scannerActive.value = false
+      folderGuessTracker.track(pickedFolders)
 
       val books = bookRepo.all()
       coverScanner.scan(books)
