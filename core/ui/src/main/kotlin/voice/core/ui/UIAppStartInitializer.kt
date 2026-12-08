@@ -7,10 +7,14 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import voice.core.initializer.AppInitializer
 
@@ -39,5 +43,10 @@ class UIAppStartInitializer(
         AppCompatDelegate.setDefaultNightMode(nightMode)
       }
       .launchIn(scope)
+    // after the first screen, so the settings don't compute the schemes on the main thread
+    scope.launch(Dispatchers.Default) {
+      delay(1.seconds)
+      prepareSeedColorSchemes(application)
+    }
   }
 }
