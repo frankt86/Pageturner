@@ -371,7 +371,10 @@ class BookOverviewViewModel(
   private fun sources(): Flow<List<Pair<LibrarySource, String>>> {
     return audiobookFolders.all().map { folders ->
       // a book that is a folder or a file of its own can be hidden on its own
-      val sourceFolders = folders[FolderType.Root].orEmpty() + folders[FolderType.Author].orEmpty()
+      val sourceFolders =
+        listOf(FolderType.Root, FolderType.Author, FolderType.Auto).flatMap {
+          folders[it].orEmpty()
+        }
       sourceFolders
         .map { LibrarySource.Folder(it.uri.toString()) to it.documentFile.nameWithoutExtension() }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second })

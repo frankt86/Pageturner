@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,6 +102,8 @@ internal fun SeekSection(
   modifier: Modifier = Modifier,
   bookPercent: String? = null,
   speed: Float = 1F,
+  showLength: Boolean = false,
+  onShowLengthChange: (Boolean) -> Unit = {},
 ) {
   var dragFraction by remember { mutableStateOf<Float?>(null) }
   var pendingFraction by remember { mutableStateOf<Float?>(null) }
@@ -122,7 +123,6 @@ internal fun SeekSection(
   val shownFraction = dragFraction ?: pendingFraction ?: progress
   val shownTime = duration * shownFraction.toDouble()
   val dragging = dragFraction != null
-  var showRemaining by rememberSaveable { mutableStateOf(true) }
   val speedFormat = remember { DecimalFormat("0.0#") }
   val shownTimeText = formatTime(shownTime.inWholeMilliseconds, duration.inWholeMilliseconds)
   val durationText = formatTime(duration.inWholeMilliseconds, duration.inWholeMilliseconds)
@@ -211,10 +211,10 @@ internal fun SeekSection(
             Text(
               modifier =
                 Modifier.clip(MaterialTheme.shapes.small)
-                  .clickable { showRemaining = !showRemaining }
+                  .clickable { onShowLengthChange(!showLength) }
                   .padding(horizontal = 4.dp, vertical = 2.dp),
               text =
-                if (showRemaining) {
+                if (!showLength) {
                   val remaining =
                     "−" +
                       formatTime(

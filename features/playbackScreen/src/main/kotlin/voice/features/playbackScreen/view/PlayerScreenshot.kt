@@ -62,6 +62,7 @@ private fun PlayerScreenshot() {
         onCurrentChapterClick = {},
         onJumpBack = {},
         onJumpBackExpire = {},
+        onTimesChange = {},
       )
     }
   }
