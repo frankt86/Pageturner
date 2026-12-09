@@ -91,6 +91,7 @@ class BookPlayViewModel(
   private val historyRecorder: ListeningHistoryRecorder,
   private val clock: Clock,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val playerTimesStore: PlayerTimesStore,
   private val analytics: Analytics,
   private val ebooksStore: EbooksStore,
   @Assisted private val bookId: BookId,
@@ -120,6 +121,8 @@ class BookPlayViewModel(
     if (kioskMode) return kioskModeViewState()
 
     val defaultSpeed = remember { lastPlaybackSpeedStore.data }.collectAsState(initial = null).value
+    val times =
+      remember { playerTimesStore.data }.collectAsState(initial = null).value ?: return null
     val persistedBook =
       remember(bookId) {
           bookRepository.flow(bookId).filterNotNull()
@@ -197,6 +200,7 @@ class BookPlayViewModel(
       skipAmount = skipAmount,
       jumpBack = lastJump?.let { jumpBackViewState(book, it, chapterNumber) },
       upNext = upNext,
+      times = times,
     )
   }
 
@@ -246,6 +250,10 @@ class BookPlayViewModel(
       skipAmount = DEFAULT_SKIP_AMOUNT,
       jumpBack = null,
     )
+  }
+
+  fun onTimesChange(change: (PlayerTimes) -> PlayerTimes) {
+    scope.launch { playerTimesStore.updateData(change) }
   }
 
   fun dismissDialog() {

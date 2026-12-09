@@ -28,6 +28,7 @@ data class BookPlayViewState(
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
   val upNext: UpNextViewState? = null,
+  val times: PlayerTimes = PlayerTimes(),
 ) {
 
   @Immutable

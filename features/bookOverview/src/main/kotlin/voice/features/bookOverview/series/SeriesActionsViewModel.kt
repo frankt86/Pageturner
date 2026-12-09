@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -16,9 +17,12 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
+import voice.features.bookOverview.bottomSheet.toDestination
 import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.LibraryBook
@@ -42,11 +46,13 @@ class SeriesActionsViewModel(
   private val bookCategoryChanger: BookCategoryChanger,
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
+  private val foundBookLocator: FoundBookLocator,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
+  private var location: FoundBookLocation? = null
 
   @Composable
   internal fun state(): SeriesActionsViewState? {
@@ -62,9 +68,18 @@ class SeriesActionsViewModel(
       if (series == null) onClose()
     }
     if (series == null) return null
+    val bookIds = series.books.map { it.id }
+    // can take a while in a large folder, so the menu doesn't wait for it
+    val location =
+      produceState<FoundBookLocation?>(initialValue = null, bookIds) {
+          value = foundBookLocator.locateFolder(bookIds)
+          this@SeriesActionsViewModel.location = value
+        }
+        .value
     return SeriesActionsViewState(
       series = series.toStackViewState(),
       canSelect = canSelect,
+      canSplitOrJoin = location != null,
       statuses =
         StatusOrder.mapNotNull { category ->
           val changes = series.books.filter { it.category != category }
@@ -92,6 +107,7 @@ class SeriesActionsViewModel(
             bookSelectionRequests.select(
               allLibraryBooks(repo, ebooksStore).inSeries(name).map { it.id },
             )
+          BottomSheetItem.SplitOrJoin -> location?.let { navigator.goTo(it.toDestination()) }
           else -> item.category?.let { markSeries(it) }
         }
       }
@@ -131,6 +147,7 @@ internal data class SeriesActionsViewState(
   val series: SeriesStackViewState,
   val statuses: List<Status>,
   val canSelect: Boolean = false,
+  val canSplitOrJoin: Boolean = false,
 ) {
 
   data class Status(

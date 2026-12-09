@@ -19,11 +19,14 @@ import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.di.BookActionsScope
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @SingleIn(BookActionsScope::class)
 @Inject
@@ -34,6 +37,7 @@ class BottomSheetViewModel(
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
+  private val foundBookLocator: FoundBookLocator,
 ) {
 
   private val scope = MainScope()
@@ -50,10 +54,19 @@ class BottomSheetViewModel(
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
-    if (book == null || items == null || canSelect == null) {
+    val location =
+      produceState<Located?>(initialValue = null) {
+          value = Located(foundBookLocator.locate(bookId))
+        }
+        .value
+    if (book == null || items == null || canSelect == null || location == null) {
       return null
     }
-    val select = listOfNotNull(BottomSheetItem.Select.takeIf { canSelect })
+    val select =
+      listOfNotNull(
+        BottomSheetItem.Select.takeIf { canSelect },
+        BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
+      )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
@@ -86,6 +99,8 @@ class BottomSheetViewModel(
       .launch {
         when (item) {
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
+          BottomSheetItem.SplitOrJoin ->
+            foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }
           else ->
             viewModels.forEach {
               it.onItemClick(bookId, item)
@@ -99,3 +114,8 @@ class BottomSheetViewModel(
     navigator.remove(Destination.BookActions(bookId))
   }
 }
+
+private class Located(val location: FoundBookLocation?)
+
+internal fun FoundBookLocation.toDestination(): Destination =
+  Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)

@@ -1,5 +1,6 @@
 package voice.features.bookOverview.series
 
+import android.net.Uri
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
@@ -13,6 +14,7 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -32,6 +34,8 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -44,6 +48,7 @@ import voice.features.bookOverview.overview.category
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SeriesActionsViewModelTest {
 
@@ -66,6 +71,10 @@ class SeriesActionsViewModelTest {
   private val bookHider = BookHider(repo, ebooks)
   private val bookCategoryChanger = mockk<BookCategoryChanger>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
+  private val foundBookLocator =
+    mockk<FoundBookLocator> {
+      coEvery { locateFolder(any()) } returns null
+    }
   private val viewModel =
     SeriesActionsViewModel(
       repo,
@@ -74,6 +83,7 @@ class SeriesActionsViewModelTest {
       bookCategoryChanger,
       navigator,
       bookSelectionRequests,
+      foundBookLocator,
       dispatcherProvider,
       "Saga",
     )
@@ -229,6 +239,7 @@ class SeriesActionsViewModelTest {
           ),
           navigator,
           bookSelectionRequests,
+          foundBookLocator,
           dispatcherProvider,
           "Saga",
         )
@@ -327,9 +338,51 @@ class SeriesActionsViewModelTest {
       bookCategoryChanger,
       navigator,
       bookSelectionRequests,
+      foundBookLocator,
       dispatcherProvider,
       name,
     )
+
+  @Test
+  fun `the menu of a series from one folder shows split or join once the folder is found, and a tap opens the preview at the row of the folder`() =
+    runTest {
+      val folder = mockk<Uri>()
+      val row = mockk<Uri>()
+      coEvery { foundBookLocator.locateFolder(listOf(first.id, second.id, hidden.id)) } coAnswers
+        {
+          delay(1000)
+          FoundBookLocation(folder, row)
+        }
+
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) {
+          viewModel.state()
+        }
+        .test {
+          assertEquals(expected = null, actual = awaitItem())
+          assertEquals(expected = false, actual = awaitItem()!!.canSplitOrJoin)
+          assertEquals(expected = true, actual = awaitItem()!!.canSplitOrJoin)
+        }
+      viewModel.onItemClick(BottomSheetItem.SplitOrJoin)
+
+      verify {
+        navigator.goTo(
+          Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row),
+        )
+      }
+    }
+
+  @Test
+  fun `the menu of a series from tags with books in two folders has no split or join`() = runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) {
+        viewModel.state()
+      }
+      .test {
+        assertEquals(expected = null, actual = awaitItem())
+        assertEquals(expected = false, actual = awaitItem()!!.canSplitOrJoin)
+      }
+  }
 
   private fun TestScope.statuses(): Flow<List<SeriesActionsViewState.Status>?> =
     backgroundScope
