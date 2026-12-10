@@ -2,16 +2,17 @@ package voice.features.bookOverview.pair
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -155,18 +156,36 @@ private fun PairRow(
   leading: @Composable () -> Unit,
   supporting: String? = null,
 ) {
-  ListItem(
+  Row(
     modifier =
-      Modifier.heightIn(min = 64.dp)
-        .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-    colors =
-      ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    leadingContent = leading,
-    headlineContent = { Text(headline, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-    supportingContent =
-      supporting?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-    trailingContent = { RadioButton(selected = selected, onClick = null) },
-  )
+      Modifier.fillMaxWidth()
+        .heightIn(min = 72.dp)
+        .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+        .padding(horizontal = 16.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    leading()
+    Spacer(Modifier.width(16.dp))
+    Column(Modifier.weight(1F)) {
+      Text(
+        text = headline,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (supporting != null) {
+        Text(
+          text = supporting,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+    }
+    Spacer(Modifier.width(16.dp))
+    RadioButton(selected = selected, onClick = null)
+  }
 }
 
 // a few books are quicker to find by looking
