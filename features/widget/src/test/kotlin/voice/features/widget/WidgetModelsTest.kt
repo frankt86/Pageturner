@@ -167,11 +167,15 @@ class WidgetModelsTest {
     val shelf =
       shelfBooks(
         listOf(started, recent, notStarted, finished, current),
+        ebooks = emptyList(),
         currentBookId = current.id,
         playing = true,
       )
 
-    assertEquals(listOf(current.id, recent.id, started.id), shelf.map { it.id })
+    assertEquals(
+      listOf(current, recent, started).map { ShelfTarget.Audiobook(it.id) },
+      shelf.map { it.target },
+    )
     assertEquals(listOf(true, false, false), shelf.map { it.playing })
   }
 
@@ -182,16 +186,24 @@ class WidgetModelsTest {
     val current = book(hidden = true)
 
     val shelf =
-      shelfBooks(listOf(started, hidden, current), currentBookId = current.id, playing = false)
+      shelfBooks(
+        listOf(started, hidden, current),
+        emptyList(),
+        currentBookId = current.id,
+        playing = false,
+      )
 
-    assertEquals(listOf(started.id), shelf.map { it.id })
+    assertEquals(listOf(ShelfTarget.Audiobook(started.id)), shelf.map { it.target })
   }
 
   @Test
   fun `the shelf holds at most five books`() {
     val books = List(8) { book(positionInChapter = 1_000) }
 
-    assertEquals(SHELF_MAX_BOOKS, shelfBooks(books, currentBookId = null, playing = false).size)
+    assertEquals(
+      SHELF_MAX_BOOKS,
+      shelfBooks(books, emptyList(), currentBookId = null, playing = false).size,
+    )
   }
 
   @Test

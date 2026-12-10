@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import voice.core.data.Book
 import voice.core.data.BookId
+import voice.core.data.Ebook
 import voice.core.data.displayName
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.ThemeColorScheme
@@ -93,8 +94,14 @@ internal data class ShelfItem(
   val cover: WidgetCover,
 )
 
+internal sealed interface ShelfTarget {
+  data class Audiobook(val id: BookId) : ShelfTarget
+
+  data class Ebook(val uri: String) : ShelfTarget
+}
+
 internal data class ShelfBook(
-  val id: BookId,
+  val target: ShelfTarget,
   val title: String,
   val cover: String?,
   val progress: Float,
@@ -165,29 +172,55 @@ internal fun sleepTimerEnd(
   }
 }
 
-/** The current book is on the shelf even before it was started, as it's what plays next. */
+/**
+ * The current book is on the shelf even before it was started, as it's what plays next. Ebooks in
+ * progress sit between the audiobooks by when they were last read.
+ */
 internal fun shelfBooks(
   books: List<Book>,
+  ebooks: List<Ebook>,
   currentBookId: BookId?,
   playing: Boolean,
 ): List<ShelfBook> {
-  return books
-    .filter { !it.custom.hidden && !it.finished() && (it.position > 0 || it.id == currentBookId) }
-    .sortedWith(
-      compareByDescending<Book> { it.id == currentBookId }
-        .thenByDescending { it.content.lastPlayedAt },
-    )
+  val audiobooks =
+    books
+      .filter { !it.custom.hidden && !it.finished() && (it.position > 0 || it.id == currentBookId) }
+      .map { book ->
+        val lastUsed =
+          if (book.id == currentBookId) Long.MAX_VALUE
+          else book.content.lastPlayedAt.toEpochMilliseconds()
+        lastUsed to
+          ShelfBook(
+            target = ShelfTarget.Audiobook(book.id),
+            title = book.name,
+            cover = book.coverUrl,
+            progress = progress(book.position, book.duration).roundToPercent(),
+            playing = playing && book.id == currentBookId,
+          )
+      }
+  val reading =
+    ebooks
+      .filter { it.available && !it.hidden && it.lastOpened > 0 && it.progress < EBOOK_FINISHED }
+      .map { ebook ->
+        ebook.lastOpened to
+          ShelfBook(
+            target = ShelfTarget.Ebook(ebook.uri.toString()),
+            title = ebook.title,
+            cover = ebook.shownCover,
+            progress = ebook.progress.coerceIn(0F, 1F).roundToPercent(),
+            playing = false,
+          )
+      }
+  return (audiobooks + reading)
+    .sortedByDescending { (lastUsed, _) -> lastUsed }
     .take(SHELF_MAX_BOOKS)
-    .map { book ->
-      ShelfBook(
-        id = book.id,
-        title = book.name,
-        cover = book.coverUrl,
-        progress = (progress(book.position, book.duration) * 100).roundToInt() / 100F,
-        playing = playing && book.id == currentBookId,
-      )
-    }
+    .map { (_, book) -> book }
 }
+
+private fun Float.roundToPercent(): Float = (this * 100).roundToInt() / 100F
+
+// the same rule the library uses to show an ebook as completed
+private const val EBOOK_FINISHED = 0.99F
 
 private fun progress(
   position: Long,
