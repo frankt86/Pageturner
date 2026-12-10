@@ -1,6 +1,8 @@
 package voice.core.data
 
 import android.net.Uri
+import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /**
  * The audiobook of [ebook]: the one the listener paired with it, else one of the same title. Null
@@ -124,3 +126,117 @@ public fun Book.positionAtFraction(progress: Float): Pair<ChapterId, Long> {
 /** How far into the book [Book.position] is, from 0 to 1. */
 public val Book.playedFraction: Float
   get() = if (duration > 0) (position.toFloat() / duration).coerceIn(0F, 1F) else 0F
+
+/**
+ * A place in a book that the other edition of it can find: the chapter by its title, and how far
+ * into it. Without a chapter of that title there, the part of the whole book.
+ */
+@Serializable
+public data class EditionPlace(
+  /** How far into the whole book, from 0 to 1. */
+  val fraction: Float,
+  val chapter: String? = null,
+  /** How far into [chapter], from 0 to 1. */
+  val inChapter: Float = 0F,
+)
+
+/**
+ * The index of the chapter in [titles] that has the title of the chapter of this place. [starts]
+ * are where the chapters start, from 0 to 1 of the whole book. Of chapters with the same title, the
+ * one nearest to the place wins, and one far from it is likely another chapter.
+ */
+public fun EditionPlace.chapterIn(
+  titles: List<String?>,
+  starts: List<Float>,
+): Int? {
+  val chapter = chapter?.let(::ChapterTitle) ?: return null
+  if (chapter.words.isEmpty()) return null
+  return titles.indices
+    .filter { index -> titles[index]?.let { chapter.sameAs(ChapterTitle(it)) } == true }
+    .minByOrNull { abs(starts.getOrElse(it) { fraction } - fraction) }
+    ?.takeIf { abs(starts.getOrElse(it) { fraction } - fraction) <= MAX_CHAPTER_DISTANCE }
+}
+
+// the front matter and the credits of an audiobook move the chapters by a few percent at most
+private const val MAX_CHAPTER_DISTANCE = 0.2F
+
+private class ChapterTitle(title: String) {
+
+  val words: List<String> =
+    title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+  // "Chapter 3", "3" and "III" only name the chapter by its number
+  private val number: Int? = words.firstNotNullOfOrNull { it.toIntOrNull() ?: romanNumber(it) }
+  private val onlyNumber: Boolean = words.all {
+    it in NumberWords || it.toIntOrNull() != null || romanNumber(it) != null
+  }
+  private val joined = words.filter { it !in NumberWords }.joinToString(" ")
+
+  fun sameAs(other: ChapterTitle): Boolean {
+    if (words == other.words) return true
+    if (number != null && number == other.number && (onlyNumber || other.onlyNumber)) return true
+    val shorter = minOf(joined, other.joined, compareBy { it.length })
+    val longer = maxOf(joined, other.joined, compareBy { it.length })
+    return shorter.length >= MIN_CONTAINED && longer.contains(shorter)
+  }
+}
+
+private const val MIN_CONTAINED = 5
+
+private val NumberWords =
+  setOf(
+    "chapter",
+    "chap",
+    "ch",
+    "part",
+    "track",
+    "kapitel",
+    "chapitre",
+    "capitulo",
+    "capítulo",
+    "capitolo",
+    "hoofdstuk",
+    "rozdział",
+    "глава",
+  )
+
+private fun romanNumber(word: String): Int? {
+  if (word.isEmpty() || word.length > 7 || word.any { it !in "ivxlc" }) return null
+  val values = word.map { mapOf('i' to 1, 'v' to 5, 'x' to 10, 'l' to 50, 'c' to 100).getValue(it) }
+  return values.indices.sumOf { index ->
+    val value = values[index]
+    if (index + 1 < values.size && values[index + 1] > value) -value else value
+  }
+}
+
+/** Where this book is: its chapter mark and the place in it. */
+public fun Book.editionPlace(): EditionPlace {
+  val mark = currentMark
+  val length = (mark.endMs - mark.startMs).coerceAtLeast(1)
+  return EditionPlace(
+    fraction = playedFraction,
+    chapter = mark.name?.takeIf { it.isNotBlank() },
+    inChapter = ((content.positionInChapter - mark.startMs).toFloat() / length).coerceIn(0F, 1F),
+  )
+}
+
+/** The chapter and the time in it at [place], from a chapter mark of its title if there is one. */
+public fun Book.positionAt(place: EditionPlace): Pair<ChapterId, Long> {
+  val marks = buildList {
+    var start = 0L
+    chapters.forEach { chapter ->
+      chapter.chapterMarks.forEach { mark -> add(Triple(chapter, mark, start + mark.startMs)) }
+      start += chapter.duration
+    }
+  }
+  val total = duration.coerceAtLeast(1)
+  val index =
+    place.chapterIn(
+      titles = marks.map { it.second.name },
+      starts = marks.map { it.third.toFloat() / total },
+    ) ?: return positionAtFraction(place.fraction)
+  val (chapter, mark) = marks[index]
+  val time =
+    mark.startMs + ((mark.endMs - mark.startMs) * place.inChapter.coerceIn(0F, 1F)).toLong()
+  return chapter.id to time.coerceIn(mark.startMs, mark.endMs - 1)
+}

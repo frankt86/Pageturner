@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- Switching between an ebook and its audiobook goes to the chapter of the same title, and as far into it.
 - Pair an ebook and its audiobook by hand from the library, for books whose names differ.
 - The read aloud sleep timer fades the voice out before it stops. Shake the phone to keep reading, like with audiobooks.
 - The Now playing widget shows the ebook you read last, with how much of it is read. Tap it to keep reading.

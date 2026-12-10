@@ -232,7 +232,8 @@ needs to be chosen again under **Settings > Library > Book folders**.
 
 When your library has the ebook and the audiobook of one book, you can switch between them. The reader shows a
 headphones button that plays the audiobook, and the player shows a book button that opens the ebook. Each one goes to
-about the same place: the same part of the whole book, so the front matter can put it a page or two off.
+the chapter of the same title, and as far into it as you are now. When no chapter has the same title, like "Chapter 3"
+and "The Wedding", it goes to the same part of the whole book, so the front matter can put it a page or two off.
 
 Pageturner pairs the two when their titles match, like "The Hobbit" and "The Hobbit (Unabridged)", or when they share a
 series and part. When both have an author, the authors have to match too.

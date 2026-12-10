@@ -49,13 +49,15 @@ import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
+import voice.core.data.EditionPlace
 import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingPace
 import voice.core.data.ReadiumHighlight
 import voice.core.data.audiobookOf
-import voice.core.data.positionAtFraction
+import voice.core.data.chapterIn
+import voice.core.data.positionAt
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
@@ -176,7 +178,7 @@ class ReaderViewModel(
   private val currentBookStore: CurrentBookStore,
   private val sleepTimerEnding: SleepTimerEnding,
   @Assisted private val uri: Uri,
-  @Assisted private val startAt: Float?,
+  @Assisted private val start: EditionPlace?,
 ) {
 
   private val bookId = BookId(uri)
@@ -321,7 +323,7 @@ class ReaderViewModel(
         }
     }
     val newEngine = epub && settingsStore.data.first().newBookEngine
-    val book = if (newEngine) openReadium(stored, startPlace()) else null
+    val book = if (newEngine) openReadium(stored, start = start) else null
     val loaded =
       if (book == null) {
         try {
@@ -361,7 +363,7 @@ class ReaderViewModel(
     }
     readium = book
     content = loaded
-    if (startAt != null && loaded != null) moveTo(positionAt(loaded, startAt))
+    if (start != null && loaded != null) moveTo(positionAt(loaded, start))
     Logger.d(
       "Showing the ${stored.format} after ${SystemClock.elapsedRealtime() - started} ms, in the new engine: ${book != null}",
     )
@@ -402,17 +404,20 @@ class ReaderViewModel(
     if (epub && !newEngine) {
       val _ = settingsStore.data.first { it.newBookEngine }
       val latest = store.data.first().firstOrNull { it.uri == uri } ?: stored
-      readium = openReadium(latest, remotePlace ?: startPlace())
+      readium = openReadium(latest, remotePlace, start)
     }
   }
 
   private suspend fun openReadium(
     ebook: Ebook,
     place: RemotePlace? = null,
+    start: EditionPlace? = null,
   ): ReadiumBook? {
     val started = SystemClock.elapsedRealtime()
     val book =
-      withContext(dispatcherProvider.io) { openReadiumBook(application, epubUri, ebook, place) }
+      withContext(dispatcherProvider.io) {
+        openReadiumBook(application, epubUri, ebook, place, start)
+      }
     Logger.d(
       "The new engine took ${SystemClock.elapsedRealtime() - started} ms to open the book, opened: ${book != null}",
     )
@@ -425,19 +430,31 @@ class ReaderViewModel(
     return book
   }
 
-  // the place in the audiobook it opened from, found like a place from Komga
-  private fun startPlace(): RemotePlace? = startAt?.let {
-    RemotePlace(
-      modified = System.currentTimeMillis(),
-      totalProgression = it.toDouble(),
-      href = null,
-      progression = null,
-      page = null,
-      completed = false,
-    )
-  }
-
+  /** The chapter of [place] by its title, else the same part of the whole book. */
   private fun positionAt(
+    content: ReaderContent,
+    place: EditionPlace,
+  ): EbookPosition =
+    when (content) {
+      is ReaderContent.Epub -> {
+        val total = content.totalLength.coerceAtLeast(1)
+        val starts = content.chapters.runningFold(0) { start, chapter -> start + chapter.length }
+        val section =
+          place.chapterIn(
+            titles = content.chapterTitles,
+            starts = starts.map { it.toFloat() / total },
+          )
+        if (section != null) {
+          val length = content.chapters[section].length
+          EbookPosition(section, (length * place.inChapter.coerceIn(0F, 1F)).toInt())
+        } else {
+          positionAtFraction(content, place.fraction)
+        }
+      }
+      is ReaderContent.Pdf -> positionAtFraction(content, place.fraction)
+    }
+
+  private fun positionAtFraction(
     content: ReaderContent,
     fraction: Float,
   ): EbookPosition =
@@ -455,13 +472,35 @@ class ReaderViewModel(
         EbookPosition((fraction * (content.sectionCount - 1)).roundToInt().coerceAtLeast(0), 0)
     }
 
+  /** Where the reader is, for the audiobook to find: the chapter and the place in it. */
+  private fun editionPlace(): EditionPlace {
+    val fraction = readProgress ?: 0F
+    val book = readium?.takeIf { settings.newBookEngine }
+    if (book != null) {
+      val locator = book.locator ?: return EditionPlace(fraction)
+      return EditionPlace(
+        fraction = fraction,
+        chapter = book.chapterTitle(locator),
+        inChapter = locator.locations.progression?.toFloat() ?: 0F,
+      )
+    }
+    val content = content as? ReaderContent.Epub ?: return EditionPlace(fraction)
+    val section = position.section
+    val length = content.chapters.getOrNull(section)?.length ?: return EditionPlace(fraction)
+    return EditionPlace(
+      fraction = fraction,
+      chapter = content.chapterTitles.getOrNull(section),
+      inChapter = position.offset.toFloat() / length.coerceAtLeast(1),
+    )
+  }
+
   internal fun onListenClick() {
     val id = audiobook ?: return
-    val fraction = readProgress ?: 0F
+    val place = editionPlace()
     stopReadingAloud()
     scope.launch {
       val book = bookRepository.get(id) ?: return@launch
-      val (chapter, time) = book.positionAtFraction(fraction)
+      val (chapter, time) = book.positionAt(place)
       playerController.pauseIfCurrentBookDifferentFrom(id)
       bookRepository.updateBook(id) {
         it.copy(
@@ -484,7 +523,8 @@ class ReaderViewModel(
     stored: Ebook,
     place: RemotePlace,
   ) {
-    val action = remotePlaceAction(place, stored.progress, turnedPage)
+    // opened at the place of the audiobook, which is newer than the server's
+    val action = remotePlaceAction(place, stored.progress, turnedPage || start != null)
     Logger.d("A newer place from Komga: $action")
     when (action) {
       RemotePlaceAction.Ignore -> Unit
@@ -1266,7 +1306,7 @@ class ReaderViewModel(
   interface Factory {
     fun create(
       uri: Uri,
-      startAt: Float?,
+      start: EditionPlace?,
     ): ReaderViewModel
   }
 }

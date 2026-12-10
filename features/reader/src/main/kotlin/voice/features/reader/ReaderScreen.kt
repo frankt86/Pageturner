@@ -106,6 +106,7 @@ import org.readium.r2.shared.publication.Locator
 import voice.core.common.rootGraphAs
 import voice.core.data.DoubleTapAction
 import voice.core.data.EbookPosition
+import voice.core.data.EditionPlace
 import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.data.MouseWheel
@@ -140,7 +141,7 @@ object ReaderProvider {
   fun readerNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.Reader> { key ->
       NavEntry(key) {
-        ReaderScreen(uri = key.uri, startAt = key.startAt)
+        ReaderScreen(uri = key.uri, start = key.start)
       }
     }
 }
@@ -148,11 +149,11 @@ object ReaderProvider {
 @Composable
 internal fun ReaderScreen(
   uri: Uri,
-  startAt: Float?,
+  start: EditionPlace?,
 ) {
   val viewModel =
     retain(uri.toString()) {
-      rootGraphAs<ReaderGraph>().readerViewModelFactory.create(uri, startAt)
+      rootGraphAs<ReaderGraph>().readerViewModelFactory.create(uri, start)
     }
   val activity = LocalActivity.current
   DisposableEffect(viewModel) {

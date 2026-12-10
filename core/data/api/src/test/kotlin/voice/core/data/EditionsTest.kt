@@ -80,6 +80,57 @@ class EditionsTest {
   }
 
   @Test
+  fun `chapters of the same title match`() {
+    val place = EditionPlace(fraction = 0.5F, chapter = "Chapter 3: The Wedding", inChapter = 0.4F)
+    val titles = listOf("Prologue", "1. Into the Woods", "2. The Storm", "3. The Wedding", "4")
+    val starts = listOf(0F, 0.1F, 0.3F, 0.45F, 0.7F)
+
+    assertEquals(3, place.chapterIn(titles, starts))
+    assertEquals(3, place.copy(chapter = "The wedding").chapterIn(titles, starts))
+    assertEquals(4, place.copy(chapter = "Chapter IV", fraction = 0.72F).chapterIn(titles, starts))
+    assertNull(place.copy(chapter = "Epilogue").chapterIn(titles, starts))
+  }
+
+  @Test
+  fun `a chapter of the same title far from the place is another one`() {
+    val place = EditionPlace(fraction = 0.9F, chapter = "Chapter 1")
+
+    assertNull(place.chapterIn(listOf("Chapter 1", "Chapter 2"), listOf(0F, 0.5F)))
+  }
+
+  @Test
+  fun `the audiobook goes to the chapter of the same title`() {
+    val intro = chapter(duration = 60_000).copy(name = "Opening Credits")
+    val first = chapter(duration = 100_000).copy(name = "Chapter 1")
+    val second = chapter(duration = 100_000).copy(name = "Chapter 2")
+    val audiobook = book(chapters = listOf(intro, first, second))
+
+    val place = EditionPlace(fraction = 0.5F, chapter = "2", inChapter = 0.25F)
+
+    val (chapter, time) = audiobook.positionAt(place)
+    assertEquals(second.id, chapter)
+    assertEquals(25_000F, time.toFloat(), 10F)
+    assertEquals(
+      audiobook.positionAtFraction(0.5F),
+      audiobook.positionAt(place.copy(chapter = "Afterword")),
+    )
+  }
+
+  @Test
+  fun `the place of an audiobook is its chapter and the part of it`() {
+    val first = chapter(duration = 100_000).copy(name = "Chapter 1")
+    val second = chapter(duration = 100_000).copy(name = "Chapter 2")
+    val audiobook =
+      book(chapters = listOf(first, second), currentChapter = second.id, time = 50_000)
+
+    val place = audiobook.editionPlace()
+
+    assertEquals("Chapter 2", place.chapter)
+    assertEquals(0.5F, place.inChapter, 0.01F)
+    assertEquals(0.75F, place.fraction, 0.01F)
+  }
+
+  @Test
   fun `a fraction of the book lands in its chapter`() {
     val first = chapter(duration = 10_000)
     val second = chapter(duration = 30_000)
