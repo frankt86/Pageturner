@@ -422,6 +422,7 @@
     <string name="playback.jump_back.chapter">返回第 %1$d 章 · %2$s</string>
     <string name="playback.option.skip_silence">跳过空白部分</string>
     <string name="playback.option.volume_boost">音量提升</string>
+    <string name="playback.read_ebook">读电子书</string>
     <string name="playback.seek_bar">播放位置</string>
     <string name="playback.seek_bar.position">%1$s，共 %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -539,6 +540,7 @@
     <string name="reader.letter_spacing">字母间距</string>
     <string name="reader.ligatures">连字</string>
     <string name="reader.line_spacing">行距</string>
+    <string name="reader.listen">听有声书</string>
     <string name="reader.look_up">查词</string>
     <string name="reader.margin_bottom">下边距</string>
     <string name="reader.margin_top">上边距</string>

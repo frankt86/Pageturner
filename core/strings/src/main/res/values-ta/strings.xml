@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">அத். %1$d · %2$s-க்குத் திரும்பு</string>
     <string name="playback.option.skip_silence">மௌனத்தைத் தவிர்</string>
     <string name="playback.option.volume_boost">ஒலியளவு அதிகரிப்பு</string>
+    <string name="playback.read_ebook">மின்புத்தகத்தைப் படி</string>
     <string name="playback.seek_bar">நிலை</string>
     <string name="playback.seek_bar.position">%2$s இல் %1$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">எழுத்து இடைவெளி</string>
     <string name="reader.ligatures">இணை எழுத்துகள்</string>
     <string name="reader.line_spacing">வரி இடைவெளி</string>
+    <string name="reader.listen">ஒலிப்புத்தகத்தைக் கேள்</string>
     <string name="reader.look_up">பொருளைப் பார்</string>
     <string name="reader.margin_bottom">கீழ் ஓரம்</string>
     <string name="reader.margin_top">மேல் ஓரம்</string>

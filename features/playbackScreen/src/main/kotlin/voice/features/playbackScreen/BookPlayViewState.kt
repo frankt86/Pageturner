@@ -29,6 +29,8 @@ data class BookPlayViewState(
   val jumpBack: JumpBackViewState?,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
+  /** The ebook of the same title, which opens in the reader at the same place. */
+  val ebook: Uri? = null,
 ) {
 
   @Immutable

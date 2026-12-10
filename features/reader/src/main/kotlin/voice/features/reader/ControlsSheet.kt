@@ -279,6 +279,7 @@ internal fun ReaderAction.icon(): Int =
     ReaderAction.Display -> UiR.drawable.ic_title
     ReaderAction.HandsFree -> UiR.drawable.ic_speed
     ReaderAction.ReadAloud -> UiR.drawable.ic_volume_up
+    ReaderAction.Listen -> UiR.drawable.ic_headphones
   }
 
 private fun ReaderAction.label(): Int =
@@ -289,6 +290,7 @@ private fun ReaderAction.label(): Int =
     ReaderAction.Display -> StringsR.string.reader_display
     ReaderAction.HandsFree -> StringsR.string.reader_hands_free
     ReaderAction.ReadAloud -> StringsR.string.reader_read_aloud
+    ReaderAction.Listen -> StringsR.string.reader_listen
   }
 
 @Composable

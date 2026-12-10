@@ -228,6 +228,15 @@ needs to be chosen again under **Settings > Library > Book folders**.
 - **Share highlights**, at the top of the highlights tab, sends all highlights and notes of the book to another app,
   like a notes app. They go as Markdown, with a heading for each chapter.
 
+### Read and listen
+
+When your library has the ebook and the audiobook of one book, you can switch between them. The reader shows a
+headphones button that plays the audiobook, and the player shows a book button that opens the ebook. Each one goes to
+about the same place: the same part of the whole book, so the front matter can put it a page or two off.
+
+Pageturner pairs the two when their titles match, like "The Hobbit" and "The Hobbit (Unabridged)", or when they share a
+series and part. When both have an author, the authors have to match too.
+
 ### Search
 
 Tap the search button and type at least two letters. Every match is listed with its chapter and the text around it; tap one to

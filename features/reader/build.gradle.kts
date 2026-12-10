@@ -4,6 +4,7 @@ dependencies {
   implementation(projects.core.data.api)
   implementation(projects.core.ebook)
   implementation(projects.core.opds)
+  implementation(projects.core.playback.api)
 
   implementation(libs.lifecycle.compose)
   implementation(libs.navigation3.ui)

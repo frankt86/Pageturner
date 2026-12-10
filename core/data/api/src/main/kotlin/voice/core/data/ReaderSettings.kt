@@ -245,6 +245,9 @@ public enum class ReaderAction {
   /** Scrolls or turns the pages by itself. */
   @SerialName("hands_free") HandsFree,
   @SerialName("read_aloud") ReadAloud,
+
+  /** Plays the audiobook of the same title from the same place. */
+  @SerialName("listen") Listen,
 }
 
 @Serializable

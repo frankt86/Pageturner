@@ -41,8 +41,10 @@ import voice.core.data.ListeningEvent
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
+import voice.core.data.ebookOf
 import voice.core.data.markForPosition
 import voice.core.data.nameKey
+import voice.core.data.playedFraction
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.seriesLine
@@ -179,6 +181,9 @@ class BookPlayViewModel(
       } else {
         null
       }
+    val ebooks = remember { ebooksStore.data }.collectAsState(initial = emptyList()).value
+    val ebook =
+      remember(ebooks, book.name, book.author, book.series, book.part) { ebooks.ebookOf(book) }
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
@@ -201,6 +206,7 @@ class BookPlayViewModel(
       jumpBack = lastJump?.let { jumpBackViewState(book, it, chapterNumber) },
       upNext = upNext,
       times = times,
+      ebook = ebook?.uri,
     )
   }
 
@@ -347,6 +353,17 @@ class BookPlayViewModel(
 
   fun rewind() {
     withSelectedBook { player.rewind() }
+  }
+
+  fun onReadEbookClick() {
+    scope.launch {
+      val book = bookRepository.get(bookId) ?: return@launch
+      val ebook = ebooksStore.data.first().ebookOf(book) ?: return@launch
+      val live = player.livePlaybackState(bookId)
+      val fraction = live?.let(book::overlay)?.playedFraction ?: book.playedFraction
+      if (live?.isPlaying == true) player.pause()
+      navigator.goTo(Destination.Reader(ebook.uri, startAt = fraction))
+    }
   }
 
   fun onUpNextClick(upNext: BookPlayViewState.UpNextViewState) {

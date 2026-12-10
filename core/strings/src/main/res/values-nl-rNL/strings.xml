@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">Terug naar hfst. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Stilte overslaan</string>
     <string name="playback.option.volume_boost">Volumeversterking</string>
+    <string name="playback.read_ebook">E-book lezen</string>
     <string name="playback.seek_bar">Positie</string>
     <string name="playback.seek_bar.position">%1$s van %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">Letterafstand</string>
     <string name="reader.ligatures">Ligaturen</string>
     <string name="reader.line_spacing">Regelafstand</string>
+    <string name="reader.listen">Luisterboek beluisteren</string>
     <string name="reader.look_up">Opzoeken</string>
     <string name="reader.margin_bottom">Ondermarge</string>
     <string name="reader.margin_top">Bovenmarge</string>
