@@ -521,6 +521,36 @@
     <string name="playback.speed.increase">Швидше</string>
     <string name="playback.speed.title">Швидкість відтворення</string>
     <string name="playback.volume_boost.off">Вимкнено</string>
+    <string name="read_log.add">Додати книгу</string>
+    <string name="read_log.empty.message">Дочитані й дослухані книги з\'являться тут самі. Можна додати й ті, що ви завершили раніше.</string>
+    <string name="read_log.empty.title">Завершених книг поки немає</string>
+    <string name="read_log.filter.all">Усі</string>
+    <string name="read_log.filter.listened">Прослухані</string>
+    <string name="read_log.filter.read">Прочитані</string>
+    <string name="read_log.finished_on">Завершено %s</string>
+    <string name="read_log.finished_on.label">Дата завершення</string>
+    <string name="read_log.format.audiobook">Аудіокнига</string>
+    <string name="read_log.format.ebook">Електронна книга</string>
+    <string name="read_log.format.print">Паперова</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d зірка</item>
+        <item quantity="few">%d зірки</item>
+        <item quantity="many">%d зірок</item>
+        <item quantity="other">%d зірки</item>
+    </plurals>
+    <string name="read_log.remove">Вилучити зі списку</string>
+    <string name="read_log.search.add_own">Додати «%s» вручну</string>
+    <string name="read_log.search.attribution">Дані про книги з Open Library</string>
+    <string name="read_log.search.error">Немає зв\'язку з Open Library</string>
+    <string name="read_log.search.hint">Назва або автор</string>
+    <string name="read_log.search.no_results">Книг не знайдено</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d книга цього року</item>
+        <item quantity="few">%d книги цього року</item>
+        <item quantity="many">%d книг цього року</item>
+        <item quantity="other">%d книги цього року</item>
+    </plurals>
+    <string name="read_log.title">Прочитане й прослухане</string>
     <string name="reader.auto_scroll">Автопрокручування</string>
     <string name="reader.auto_scroll.speed">Швидкість прокручування</string>
     <string name="reader.auto_turn">Гортати автоматично</string>

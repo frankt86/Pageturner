@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">तेज़ करें</string>
     <string name="playback.speed.title">प्लेबैक की गति</string>
     <string name="playback.volume_boost.off">बंद</string>
+    <string name="read_log.add">पुस्तक जोड़ें</string>
+    <string name="read_log.empty.message">पूरी की गई पुस्तकें यहाँ अपने-आप दिखेंगी। पहले पूरी की गई पुस्तकें भी जोड़ी जा सकती हैं।</string>
+    <string name="read_log.empty.title">अभी तक कोई पुस्तक पूरी नहीं हुई</string>
+    <string name="read_log.filter.all">सभी</string>
+    <string name="read_log.filter.listened">सुनी हुई</string>
+    <string name="read_log.filter.read">पढ़ी हुई</string>
+    <string name="read_log.finished_on">%s को पूरी हुई</string>
+    <string name="read_log.finished_on.label">पूरी होने की तारीख</string>
+    <string name="read_log.format.audiobook">ऑडियोबुक</string>
+    <string name="read_log.format.ebook">ई-बुक</string>
+    <string name="read_log.format.print">छपी हुई</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d स्टार</item>
+        <item quantity="other">%d स्टार</item>
+    </plurals>
+    <string name="read_log.remove">सूची से हटाएँ</string>
+    <string name="read_log.search.add_own">“%s” खुद जोड़ें</string>
+    <string name="read_log.search.attribution">पुस्तकों की जानकारी Open Library से</string>
+    <string name="read_log.search.error">Open Library से संपर्क नहीं हो पा रहा है</string>
+    <string name="read_log.search.hint">शीर्षक या लेखक</string>
+    <string name="read_log.search.no_results">कोई पुस्तक नहीं मिली</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">इस साल %d पुस्तक</item>
+        <item quantity="other">इस साल %d पुस्तकें</item>
+    </plurals>
+    <string name="read_log.title">पढ़ी और सुनी</string>
     <string name="reader.auto_scroll">अपने आप स्क्रॉल करें</string>
     <string name="reader.auto_scroll.speed">स्क्रॉल की गति</string>
     <string name="reader.auto_turn">पन्ने अपने आप पलटें</string>

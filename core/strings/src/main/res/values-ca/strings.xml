@@ -489,6 +489,34 @@
     <string name="playback.speed.increase">Més ràpid</string>
     <string name="playback.speed.title">Velocitat de reproducció</string>
     <string name="playback.volume_boost.off">Desactivat</string>
+    <string name="read_log.add">Afegeix un llibre</string>
+    <string name="read_log.empty.message">Els llibres que acabeu apareixen aquí sols. També podeu afegir els que vau acabar abans.</string>
+    <string name="read_log.empty.title">Encara no hi ha res acabat</string>
+    <string name="read_log.filter.all">Tots</string>
+    <string name="read_log.filter.listened">Escoltats</string>
+    <string name="read_log.filter.read">Llegits</string>
+    <string name="read_log.finished_on">Acabat el %s</string>
+    <string name="read_log.finished_on.label">Data de finalització</string>
+    <string name="read_log.format.audiobook">Audiollibre</string>
+    <string name="read_log.format.ebook">Llibre electrònic</string>
+    <string name="read_log.format.print">En paper</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d estrella</item>
+        <item quantity="many">%d estrelles</item>
+        <item quantity="other">%d estrelles</item>
+    </plurals>
+    <string name="read_log.remove">Treu de la llista</string>
+    <string name="read_log.search.add_own">Afegeix «%s» manualment</string>
+    <string name="read_log.search.attribution">Dades dels llibres d\'Open Library</string>
+    <string name="read_log.search.error">No es pot accedir a Open Library</string>
+    <string name="read_log.search.hint">Títol o autor</string>
+    <string name="read_log.search.no_results">No s\'ha trobat cap llibre</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d llibre aquest any</item>
+        <item quantity="many">%d llibres aquest any</item>
+        <item quantity="other">%d llibres aquest any</item>
+    </plurals>
+    <string name="read_log.title">Llegits i escoltats</string>
     <string name="reader.auto_scroll">Desplaça automàticament</string>
     <string name="reader.auto_scroll.speed">Velocitat de desplaçament</string>
     <string name="reader.auto_turn">Passa les pàgines automàticament</string>

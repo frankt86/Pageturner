@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Raskere</string>
     <string name="playback.speed.title">Avspillingshastighet</string>
     <string name="playback.volume_boost.off">Av</string>
+    <string name="read_log.add">Legg til en bok</string>
+    <string name="read_log.empty.message">Bøker du blir ferdig med, dukker opp her av seg selv. Du kan også legge til dem du ble ferdig med tidligere.</string>
+    <string name="read_log.empty.title">Ingenting fullført ennå</string>
+    <string name="read_log.filter.all">Alle</string>
+    <string name="read_log.filter.listened">Lyttet</string>
+    <string name="read_log.filter.read">Lest</string>
+    <string name="read_log.finished_on">Fullført %s</string>
+    <string name="read_log.finished_on.label">Dato fullført</string>
+    <string name="read_log.format.audiobook">Lydbok</string>
+    <string name="read_log.format.ebook">E-bok</string>
+    <string name="read_log.format.print">Trykt</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d stjerne</item>
+        <item quantity="other">%d stjerner</item>
+    </plurals>
+    <string name="read_log.remove">Fjern fra listen</string>
+    <string name="read_log.search.add_own">Legg til «%s» selv</string>
+    <string name="read_log.search.attribution">Bokdata fra Open Library</string>
+    <string name="read_log.search.error">Når ikke Open Library</string>
+    <string name="read_log.search.hint">Tittel eller forfatter</string>
+    <string name="read_log.search.no_results">Fant ingen bøker</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d bok i år</item>
+        <item quantity="other">%d bøker i år</item>
+    </plurals>
+    <string name="read_log.title">Lest &amp; lyttet</string>
     <string name="reader.auto_scroll">Rull automatisk</string>
     <string name="reader.auto_scroll.speed">Rullehastighet</string>
     <string name="reader.auto_turn">Bla om automatisk</string>

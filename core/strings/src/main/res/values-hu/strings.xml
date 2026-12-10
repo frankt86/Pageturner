@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Gyorsabb</string>
     <string name="playback.speed.title">Lejátszási sebesség</string>
     <string name="playback.volume_boost.off">Ki</string>
+    <string name="read_log.add">Könyv hozzáadása</string>
+    <string name="read_log.empty.message">A befejezett könyvei maguktól megjelennek itt. A korábban befejezetteket is hozzáadhatja.</string>
+    <string name="read_log.empty.title">Még nincs befejezett könyv</string>
+    <string name="read_log.filter.all">Összes</string>
+    <string name="read_log.filter.listened">Meghallgatott</string>
+    <string name="read_log.filter.read">Elolvasott</string>
+    <string name="read_log.finished_on">Befejezve: %s</string>
+    <string name="read_log.finished_on.label">Befejezés dátuma</string>
+    <string name="read_log.format.audiobook">Hangoskönyv</string>
+    <string name="read_log.format.ebook">E-könyv</string>
+    <string name="read_log.format.print">Nyomtatott</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d csillag</item>
+        <item quantity="other">%d csillag</item>
+    </plurals>
+    <string name="read_log.remove">Eltávolítás a listáról</string>
+    <string name="read_log.search.add_own">„%s” hozzáadása kézzel</string>
+    <string name="read_log.search.attribution">Könyvadatok forrása: Open Library</string>
+    <string name="read_log.search.error">Az Open Library nem érhető el</string>
+    <string name="read_log.search.hint">Cím vagy szerző</string>
+    <string name="read_log.search.no_results">Nem található könyv</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d könyv idén</item>
+        <item quantity="other">%d könyv idén</item>
+    </plurals>
+    <string name="read_log.title">Elolvasott és meghallgatott</string>
     <string name="reader.auto_scroll">Automatikus görgetés</string>
     <string name="reader.auto_scroll.speed">Görgetési sebesség</string>
     <string name="reader.auto_turn">Automatikus lapozás</string>

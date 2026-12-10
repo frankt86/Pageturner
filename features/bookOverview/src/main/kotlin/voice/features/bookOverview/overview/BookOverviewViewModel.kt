@@ -407,6 +407,10 @@ class BookOverviewViewModel(
     navigator.goTo(Destination.Settings)
   }
 
+  fun onReadLogClick() {
+    navigator.goTo(Destination.ReadLog)
+  }
+
   fun onListeningClick() {
     navigator.goTo(Destination.ListeningStats)
   }

@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Kiiremini</string>
     <string name="playback.speed.title">Taasesituse kiirus</string>
     <string name="playback.volume_boost.off">Väljas</string>
+    <string name="read_log.add">Lisa raamat</string>
+    <string name="read_log.empty.message">Raamatud, mille lõpetad, ilmuvad siia ise. Võid lisada ka need, mille lõpetasid varem.</string>
+    <string name="read_log.empty.title">Veel pole midagi lõpetatud</string>
+    <string name="read_log.filter.all">Kõik</string>
+    <string name="read_log.filter.listened">Kuulatud</string>
+    <string name="read_log.filter.read">Loetud</string>
+    <string name="read_log.finished_on">Lõpetatud %s</string>
+    <string name="read_log.finished_on.label">Lõpetamise kuupäev</string>
+    <string name="read_log.format.audiobook">Heliraamat</string>
+    <string name="read_log.format.ebook">E-raamat</string>
+    <string name="read_log.format.print">Paberraamat</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d täht</item>
+        <item quantity="other">%d tähte</item>
+    </plurals>
+    <string name="read_log.remove">Eemalda loendist</string>
+    <string name="read_log.search.add_own">Lisa „%s“ ise</string>
+    <string name="read_log.search.attribution">Raamatute andmed pärinevad Open Libraryst</string>
+    <string name="read_log.search.error">Open Libraryga ei saa ühendust</string>
+    <string name="read_log.search.hint">Pealkiri või autor</string>
+    <string name="read_log.search.no_results">Raamatuid ei leitud</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d raamat sel aastal</item>
+        <item quantity="other">%d raamatut sel aastal</item>
+    </plurals>
+    <string name="read_log.title">Loetud &amp; kuulatud</string>
     <string name="reader.auto_scroll">Keri automaatselt</string>
     <string name="reader.auto_scroll.speed">Kerimiskiirus</string>
     <string name="reader.auto_turn">Keera lehti automaatselt</string>

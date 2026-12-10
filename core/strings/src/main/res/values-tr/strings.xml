@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Daha hızlı</string>
     <string name="playback.speed.title">Oynatma hızı</string>
     <string name="playback.volume_boost.off">Kapalı</string>
+    <string name="read_log.add">Kitap ekle</string>
+    <string name="read_log.empty.message">Bitirdiğiniz kitaplar burada kendiliğinden görünür. Daha önce bitirdiklerinizi de ekleyebilirsiniz.</string>
+    <string name="read_log.empty.title">Henüz biten kitap yok</string>
+    <string name="read_log.filter.all">Tümü</string>
+    <string name="read_log.filter.listened">Dinlenenler</string>
+    <string name="read_log.filter.read">Okunanlar</string>
+    <string name="read_log.finished_on">%s tarihinde bitti</string>
+    <string name="read_log.finished_on.label">Bitiş tarihi</string>
+    <string name="read_log.format.audiobook">Sesli kitap</string>
+    <string name="read_log.format.ebook">E-kitap</string>
+    <string name="read_log.format.print">Basılı</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d yıldız</item>
+        <item quantity="other">%d yıldız</item>
+    </plurals>
+    <string name="read_log.remove">Listeden kaldır</string>
+    <string name="read_log.search.add_own">“%s” olarak ekle</string>
+    <string name="read_log.search.attribution">Kitap bilgileri Open Library\'den</string>
+    <string name="read_log.search.error">Open Library\'ye ulaşılamıyor</string>
+    <string name="read_log.search.hint">Başlık veya yazar</string>
+    <string name="read_log.search.no_results">Kitap bulunamadı</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">Bu yıl %d kitap</item>
+        <item quantity="other">Bu yıl %d kitap</item>
+    </plurals>
+    <string name="read_log.title">Okunanlar ve dinlenenler</string>
     <string name="reader.auto_scroll">Otomatik kaydır</string>
     <string name="reader.auto_scroll.speed">Kaydırma hızı</string>
     <string name="reader.auto_turn">Sayfaları otomatik çevir</string>
