@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- An ebook and its audiobook of the same title pair even when their authors differ, like an audiobook that names its narrator as author. A title inside a longer name, like "Jane Doe - Protocols", pairs too.
 - Switching between an ebook and its audiobook goes to the chapter of the same title, and as far into it.
 - Pair an ebook and its audiobook by hand from the library, for books whose names differ.
 - The read aloud sleep timer fades the voice out before it stops. Shake the phone to keep reading, like with audiobooks.

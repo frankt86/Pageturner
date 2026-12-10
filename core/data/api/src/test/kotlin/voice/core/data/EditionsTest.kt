@@ -21,10 +21,31 @@ class EditionsTest {
   }
 
   @Test
-  fun `another author makes another book`() {
-    val audiobook = book(name = "Persuasion").withAuthor("Jane Austen")
+  fun `another author makes another book when the names differ`() {
+    val audiobook = book(name = "Persuasion (Unabridged)").withAuthor("Jane Austen")
 
     assertNull(listOf(audiobook).audiobookOf(ebook("Persuasion", author = "Robert Cialdini")))
+  }
+
+  @Test
+  fun `the same title pairs even when the audiobook names its narrator as author`() {
+    val audiobook = book(name = "Protocols").withAuthor("Read by Sam Narrator")
+
+    assertEquals(
+      audiobook,
+      listOf(audiobook).audiobookOf(ebook("Protocols", author = "Jane Writer")),
+    )
+  }
+
+  @Test
+  fun `a title inside a longer name pairs`() {
+    val folder = book(name = "Jane Writer - Protocols (Unabridged)").withAuthor(null)
+    val subtitle = book(name = "Protocols - A Thriller").withAuthor("Jane Writer")
+    val ebook = ebook("Protocols", author = "Writer, Jane")
+
+    assertEquals(folder, listOf(folder).audiobookOf(ebook))
+    assertEquals(subtitle, listOf(subtitle).audiobookOf(ebook))
+    assertNull(listOf(book(name = "Dune Messiah").withAuthor(null)).audiobookOf(ebook("Dune")))
   }
 
   @Test

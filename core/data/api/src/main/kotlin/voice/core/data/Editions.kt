@@ -69,9 +69,13 @@ private fun sameEdition(
   book: Book,
   ebook: Ebook,
 ): Boolean {
+  // the author of an audiobook is often its narrator, so the same full title is enough
+  val fullTitle = nameKey(book.name)
+  if (fullTitle != null && fullTitle == nameKey(ebook.title)) return true
   if (!sameAuthor(book.author, ebook.shownAuthor)) return false
   val title = titleKey(book.name)
   if (title != null && title == titleKey(ebook.title)) return true
+  if (oneTitleHoldsTheOther(book.name, ebook.title)) return true
   // audiobooks often carry the series and part as their name
   val series = book.seriesName?.let(::nameKey)
   val part = book.seriesPart
@@ -91,6 +95,30 @@ private fun titleKey(name: String): String? =
       .trim()
       .replace(Articles, ""),
   )
+
+/**
+ * Names from folders and files carry more than the title, like "Jane Doe - Protocols", "Protocols -
+ * A Thriller" or "01 Protocols (Book 1)". The title is in them as a run of whole words.
+ */
+private fun oneTitleHoldsTheOther(
+  first: String,
+  second: String,
+): Boolean {
+  val a = titleWords(first)
+  val b = titleWords(second)
+  val (shorter, longer) = if (a.size <= b.size) a to b else b to a
+  if (shorter.isEmpty() || shorter.sumOf { it.length } < MIN_TITLE_LETTERS) return false
+  return longer.windowed(shorter.size).any { it == shorter }
+}
+
+// a short title like "It" or "Dune" is in too many other names
+private const val MIN_TITLE_LETTERS = 6
+
+private fun titleWords(name: String): List<String> =
+  name.split(Regex("[^\\p{L}\\p{N}']+")).mapNotNull { nameKey(it) }.filter { it !in TitleNoise }
+
+private val TitleNoise =
+  setOf("the", "a", "an", "unabridged", "abridged", "audiobook", "audio", "ebook", "epub")
 
 private val Articles = Regex("^(the|a|an)\\s+", RegexOption.IGNORE_CASE)
 
