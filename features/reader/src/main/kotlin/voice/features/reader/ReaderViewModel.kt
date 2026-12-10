@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -1148,6 +1149,6 @@ private val IDLE = 2.minutes
 private val SCROLL_PACE_STEP = 10.seconds
 
 private fun coverUri(cover: String): Uri =
-  if (cover.startsWith("/")) Uri.fromFile(File(cover)) else Uri.parse(cover)
+  if (cover.startsWith("/")) File(cover).toUri() else cover.toUri()
 
 private val positionOrder = compareBy<EbookPosition>({ it.section }, { it.offset })
