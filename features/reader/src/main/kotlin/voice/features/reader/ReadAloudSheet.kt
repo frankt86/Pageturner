@@ -142,35 +142,37 @@ private fun SleepTimerPicker(
   selected: ReadAloudTimer?,
   onSelect: (ReadAloudTimer?) -> Unit,
 ) {
-  Text(
-    text = stringResource(StringsR.string.sleep_timer_dialog_title),
-    style = MaterialTheme.typography.titleMedium,
-    modifier = Modifier.padding(top = 8.dp),
-  )
-  Row(
-    modifier = Modifier.horizontalScroll(rememberScrollState()),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    val timers = SLEEP_MINUTES.map { ReadAloudTimer.Minutes(it) } + ReadAloudTimer.EndOfChapter
-    timers.forEach { timer ->
-      FilterChip(
-        selected = timer == selected,
-        onClick = { onSelect(timer.takeIf { it != selected }) },
-        label = {
-          Text(
-            when (timer) {
-              is ReadAloudTimer.Minutes ->
-                pluralStringResource(
-                  StringsR.plurals.duration_minutes,
-                  timer.minutes,
-                  timer.minutes,
-                )
-              ReadAloudTimer.EndOfChapter ->
-                stringResource(StringsR.string.sleep_timer_end_of_chapter)
-            },
-          )
-        },
-      )
+  Column {
+    Text(
+      text = stringResource(StringsR.string.sleep_timer_dialog_title),
+      style = MaterialTheme.typography.titleMedium,
+      modifier = Modifier.padding(top = 8.dp),
+    )
+    Row(
+      modifier = Modifier.horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      val timers = SLEEP_MINUTES.map { ReadAloudTimer.Minutes(it) } + ReadAloudTimer.EndOfChapter
+      timers.forEach { timer ->
+        FilterChip(
+          selected = timer == selected,
+          onClick = { onSelect(timer.takeIf { it != selected }) },
+          label = {
+            Text(
+              when (timer) {
+                is ReadAloudTimer.Minutes ->
+                  pluralStringResource(
+                    StringsR.plurals.duration_minutes,
+                    timer.minutes,
+                    timer.minutes,
+                  )
+                ReadAloudTimer.EndOfChapter ->
+                  stringResource(StringsR.string.sleep_timer_end_of_chapter)
+              },
+            )
+          },
+        )
+      }
     }
   }
 }
