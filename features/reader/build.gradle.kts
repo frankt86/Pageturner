@@ -9,6 +9,7 @@ dependencies {
   implementation(libs.navigation3.ui)
   implementation(libs.commonsCompress)
   implementation(libs.fragment)
+  implementation(libs.media3.session)
   implementation(libs.readium.shared)
   implementation(libs.readium.streamer)
   implementation(libs.readium.navigator) {

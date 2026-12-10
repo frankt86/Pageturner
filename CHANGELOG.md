@@ -5,6 +5,11 @@ All notable changes to Pageturner are in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Reading aloud goes on in the background. The notification, the lock screen and headphone buttons pause and continue it.
+- A sleep timer for reading aloud: 15 to 60 minutes, or the end of the chapter.
+
 ## [26.11.1] - 2026-11-15
 
 The first stable release of Pageturner. Pageturner is a fork of

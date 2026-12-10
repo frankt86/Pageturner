@@ -244,6 +244,12 @@ Set the speed, then tap **Start reading**. Pageturner reads a sentence or two at
 highlights the passage it's reading. Turning a page yourself, jumping elsewhere, tapping the button again or leaving the book
 stops it. While it reads, the volume keys change the volume instead of turning pages.
 
+Reading aloud goes on when the screen turns off or you switch to another app. The notification, the lock screen and the
+buttons on headphones pause and continue it.
+
+To stop after a time, pick a **Sleep timer** before you tap **Start reading**: 15, 30, 45 or 60 minutes, or the end of the
+chapter. Tap the chip again to turn it off. The timer starts with each start of reading aloud.
+
 ## The Readium engine
 
 Pageturner has two engines for EPUB books. The built-in engine shows the text of the book with a page curl. The
@@ -298,7 +304,6 @@ under **Display**.
 
 Pageturner can't do these things:
 
-- Controls for reading aloud on the lock screen and in the notifications.
 - Your own title, author, series and part for an ebook syncing to your other devices through the library folder, like
   they do for audiobooks. They stay on this phone.
 - Changing which key does what. Keys and shortcuts are fixed.
