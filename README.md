@@ -80,6 +80,8 @@ See [Ebooks and the Reader](docs/ebooks.md).
 - A natural voice (Kokoro) that runs on your phone and works offline. It has American and British English voices, and
   voices for Spanish, French, Hindi, Italian, Japanese, Portuguese and Chinese.
 - Or the text-to-speech voice of your phone.
+- It goes on with the screen off, with controls in the notification, on the lock screen and on headphones, and a
+  sleep timer.
 
 ### Catalogs and servers
 

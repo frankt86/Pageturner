@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import java.io.File
 import java.io.IOException
 import java.util.Locale
 import kotlin.time.Duration.Companion.minutes
@@ -123,7 +124,14 @@ internal data class VoiceState(
   /** The voices of the natural voice for the phone's language, empty if it doesn't speak it. */
   val speakers: List<NaturalSpeaker>,
   val speaker: NaturalSpeaker?,
+  val sleepTimer: ReadAloudTimer? = null,
 )
+
+internal sealed interface ReadAloudTimer {
+  data class Minutes(val minutes: Int) : ReadAloudTimer
+
+  data object EndOfChapter : ReadAloudTimer
+}
 
 internal enum class ReaderMessage {
   ReadAloudUnavailable,
@@ -145,6 +153,7 @@ class ReaderViewModel(
   private val dispatcherProvider: DispatcherProvider,
   private val komgaSync: KomgaSync,
   private val readingTime: ReadingTimeRecorder,
+  private val readAloudSession: ReadAloudSession,
   @Assisted private val uri: Uri,
 ) {
 
@@ -168,6 +177,9 @@ class ReaderViewModel(
   private var position by mutableStateOf(EbookPosition())
   private var readAloudJob by mutableStateOf<Job?>(null)
   private var readAloud: ReadAloud? = null
+  private var sleepTimer by mutableStateOf<ReadAloudTimer?>(null)
+  private var sleepJob: Job? = null
+  private var opened: Ebook? = null
   private var readingRange by mutableStateOf<IntRange?>(null)
   private var settings by mutableStateOf(ReaderSettings())
   private var fonts by mutableStateOf(emptyList<String>())
@@ -224,6 +236,19 @@ class ReaderViewModel(
     }
     scope.launch {
       naturalSpeakerStore.data.collect { speakerId = it }
+    }
+    scope.launch {
+      readAloudSession.commands.collect { command ->
+        if (readAloudSession.now.value?.book != uri) return@collect
+        when (command) {
+          ReadAloudCommand.Play -> onStartReadingClick()
+          ReadAloudCommand.Pause -> stopReadingAloud()
+          ReadAloudCommand.Stop -> {
+            stopReadingAloud()
+            readAloudSession.clear(uri)
+          }
+        }
+      }
     }
     scope.launch {
       naturalReady = withContext(dispatcherProvider.io) { neuralVoice.isDownloaded }
@@ -291,6 +316,7 @@ class ReaderViewModel(
       } else {
         null
       }
+    opened = stored
     position = stored.position
     readProgress = stored.progress
     if (resumed) readingTime.opened(bookId, stored.progress)
@@ -517,6 +543,7 @@ class ReaderViewModel(
               speechRate = speechRate,
               speakers = speakers,
               speaker = selectedSpeaker,
+              sleepTimer = sleepTimer,
             ),
           bookmarks = bookmarks,
           highlights = highlights,
@@ -855,6 +882,10 @@ class ReaderViewModel(
     scope.launch { naturalSpeakerStore.updateData { speaker.id } }
   }
 
+  internal fun onSleepTimerSelect(timer: ReadAloudTimer?) {
+    sleepTimer = timer
+  }
+
   internal fun stopReadingAloudClick() {
     stopReadingAloud()
   }
@@ -867,6 +898,24 @@ class ReaderViewModel(
     turnedPage = true
     val speaker = readAloud ?: ReadAloud(application).also { readAloud = it }
     useNaturalVoice = naturalVoice && naturalReady
+    val timer = sleepTimer
+    if (timer is ReadAloudTimer.Minutes) {
+      sleepJob = scope.launch {
+        delay(timer.minutes.minutes)
+        sleepTimer = null
+        stopReadingAloud()
+      }
+    }
+    val ebook = opened
+    readAloudSession.update(
+      ReadAloudNow(
+        book = uri,
+        title = content?.title ?: textPending?.title ?: ebook?.title.orEmpty(),
+        author = ebook?.shownAuthor,
+        cover = ebook?.shownCover?.let(::coverUri),
+        playing = true,
+      ),
+    )
     readAloudJob = scope.launch {
       try {
         if (book != null) {
@@ -879,9 +928,20 @@ class ReaderViewModel(
           readAloudJob = null
           readingRange = null
           book?.readingAloud = null
+          sleepJob?.cancel()
+          readAloudSession.paused(uri)
         }
       }
     }
+  }
+
+  private fun sleepsBefore(
+    chapter: Any,
+    firstChapter: Any,
+  ): Boolean {
+    if (sleepTimer != ReadAloudTimer.EndOfChapter || chapter == firstChapter) return false
+    sleepTimer = null
+    return true
   }
 
   /**
@@ -948,8 +1008,12 @@ class ReaderViewModel(
         }
       }
     }
+    var firstChapter: Any? = null
     val hadText =
       speakInTurn(passages) { passage, next ->
+        val chapter = passage.place.href
+        if (firstChapter == null) firstChapter = chapter
+        if (sleepsBefore(chapter, firstChapter ?: chapter)) return@speakInTurn false
         book.readingAloud = passage.place
         speak(passage.text, next, speaker)
       }
@@ -980,9 +1044,11 @@ class ReaderViewModel(
         offset = 0
       }
     }
+    val firstChapter = position.section
     val hadText =
       speakInTurn(passages) { passage, next ->
         val (place, range) = passage.place
+        if (sleepsBefore(place.section, firstChapter)) return@speakInTurn false
         moveTo(place)
         readingRange = range
         speak(passage.text, next, speaker)
@@ -997,6 +1063,8 @@ class ReaderViewModel(
     readAloudJob = null
     readingRange = null
     readium?.readingAloud = null
+    sleepJob?.cancel()
+    readAloudSession.paused(uri)
   }
 
   private fun moveTo(
@@ -1053,6 +1121,7 @@ class ReaderViewModel(
   fun close() {
     readingTime.paused()
     stopReadingAloud()
+    readAloudSession.clear(uri)
     readAloud?.shutdown()
     if (naturalReady) neuralVoice.release()
     val content = content
@@ -1077,5 +1146,8 @@ private const val MAX_CHARACTERS_PER_TURN = 6_000
 private val IDLE = 2.minutes
 
 private val SCROLL_PACE_STEP = 10.seconds
+
+private fun coverUri(cover: String): Uri =
+  if (cover.startsWith("/")) Uri.fromFile(File(cover)) else Uri.parse(cover)
 
 private val positionOrder = compareBy<EbookPosition>({ it.section }, { it.offset })

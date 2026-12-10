@@ -26,6 +26,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +47,7 @@ internal fun ReadAloudSheet(
   onVoiceSelect: (natural: Boolean) -> Unit,
   onSpeakerSelect: (NaturalSpeaker) -> Unit,
   onSpeechRateChange: (Float) -> Unit,
+  onSleepTimerSelect: (ReadAloudTimer?) -> Unit,
   onStartClick: () -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -121,6 +123,7 @@ internal fun ReadAloudSheet(
               stateDescription = speedText
             },
         )
+        SleepTimerPicker(selected = voice.sleepTimer, onSelect = onSleepTimerSelect)
         Button(
           onClick = onStartClick,
           enabled = !voice.natural || voice.naturalReady,
@@ -133,6 +136,46 @@ internal fun ReadAloudSheet(
     }
   }
 }
+
+@Composable
+private fun SleepTimerPicker(
+  selected: ReadAloudTimer?,
+  onSelect: (ReadAloudTimer?) -> Unit,
+) {
+  Text(
+    text = stringResource(StringsR.string.sleep_timer_dialog_title),
+    style = MaterialTheme.typography.titleMedium,
+    modifier = Modifier.padding(top = 8.dp),
+  )
+  Row(
+    modifier = Modifier.horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    val timers = SLEEP_MINUTES.map { ReadAloudTimer.Minutes(it) } + ReadAloudTimer.EndOfChapter
+    timers.forEach { timer ->
+      FilterChip(
+        selected = timer == selected,
+        onClick = { onSelect(timer.takeIf { it != selected }) },
+        label = {
+          Text(
+            when (timer) {
+              is ReadAloudTimer.Minutes ->
+                pluralStringResource(
+                  StringsR.plurals.duration_minutes,
+                  timer.minutes,
+                  timer.minutes,
+                )
+              ReadAloudTimer.EndOfChapter ->
+                stringResource(StringsR.string.sleep_timer_end_of_chapter)
+            },
+          )
+        },
+      )
+    }
+  }
+}
+
+private val SLEEP_MINUTES = listOf(15, 30, 45, 60)
 
 @Composable
 private fun SpeakerPicker(

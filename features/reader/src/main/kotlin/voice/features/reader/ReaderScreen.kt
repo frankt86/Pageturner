@@ -128,6 +128,7 @@ import voice.navigation.NavEntryProvider
 @ContributesTo(AppScope::class)
 interface ReaderGraph {
   val readerViewModelFactory: ReaderViewModel.Factory
+  val readAloudSession: ReadAloudSession
 }
 
 @BindingContainer
@@ -585,6 +586,7 @@ internal fun ReaderScreen(uri: Uri) {
       onVoiceSelect = viewModel::onVoiceSelect,
       onSpeakerSelect = viewModel::onSpeakerSelect,
       onSpeechRateChange = viewModel::onSpeechRateChange,
+      onSleepTimerSelect = viewModel::onSleepTimerSelect,
       onStartClick = {
         sheet = null
         viewModel.onStartReadingClick()
