@@ -119,13 +119,14 @@ internal class NeuralVoice(context: Context) {
   /**
    * Speaks [text] with [speaker] and returns once it was played, or false if the voice can't speak.
    * [next] is what comes after, so it can be prepared while [text] plays and there is no pause in
-   * between.
+   * between. [volume] is read while it plays, so the voice can fade out.
    */
   suspend fun speak(
     text: String,
     next: String?,
     speed: Float,
     speaker: NaturalSpeaker,
+    volume: () -> Float,
   ): Boolean {
     val speech = Speech(text, speed, speaker)
     val pending = upcoming
@@ -138,7 +139,7 @@ internal class NeuralVoice(context: Context) {
       }
     upcoming = next?.let { Speech(it, speed, speaker) }?.let { it to scope.async { generate(it) } }
     if (audio == null) return false
-    return play(audio)
+    return play(audio, volume)
   }
 
   /** Loads the voice in the background, so the first passage doesn't wait for it. */
@@ -213,7 +214,10 @@ internal class NeuralVoice(context: Context) {
   }
 
   /** Returns false if the phone couldn't play [audio]. */
-  private suspend fun play(audio: GeneratedAudio): Boolean =
+  private suspend fun play(
+    audio: GeneratedAudio,
+    volume: () -> Float,
+  ): Boolean =
     withContext(Dispatchers.IO) {
       val track =
         AudioTrack.Builder()
@@ -242,10 +246,12 @@ internal class NeuralVoice(context: Context) {
       try {
         val samples = audio.samples
         val playing = TimeSource.Monotonic.markNow()
+        track.setVolume(volume())
         track.play()
         var offset = 0
         while (offset < samples.size) {
           ensureActive()
+          track.setVolume(volume())
           val written =
             track.write(
               samples,
@@ -266,6 +272,7 @@ internal class NeuralVoice(context: Context) {
         while (
           track.playbackHeadPosition < samples.size && playing.elapsedNow() < duration + 2.seconds
         ) {
+          track.setVolume(volume())
           delay(20)
         }
         true

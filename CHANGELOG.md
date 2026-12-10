@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- The read aloud sleep timer fades the voice out before it stops. Shake the phone to keep reading, like with audiobooks.
 - The Now playing widget shows the ebook you read last, with how much of it is read. Tap it to keep reading.
 - Switch between an ebook and its audiobook. The player gets a button to read the ebook, and the reader a button to listen to the audiobook, each at about the same place.
 - Goals on the stats screen: minutes a day and books a year, with listening and reading counted together.

@@ -19,19 +19,24 @@ import java.io.IOException
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.services.content.Content
@@ -65,6 +70,7 @@ import voice.core.opds.komga.KomgaSync
 import voice.core.opds.komga.RemotePlace
 import voice.core.opds.komga.isSamePlaceAs
 import voice.core.playback.PlayerController
+import voice.core.sleeptimer.SleepTimerEnding
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -168,6 +174,7 @@ class ReaderViewModel(
   private val bookRepository: BookRepository,
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
+  private val sleepTimerEnding: SleepTimerEnding,
   @Assisted private val uri: Uri,
   @Assisted private val startAt: Float?,
 ) {
@@ -194,6 +201,10 @@ class ReaderViewModel(
   private var readAloud: ReadAloud? = null
   private var sleepTimer by mutableStateOf<ReadAloudTimer?>(null)
   private var sleepJob: Job? = null
+  private var shakeToResumeJob: Job? = null
+
+  /** Goes down while the sleep timer fades out. */
+  @Volatile private var readAloudVolume = 1F
   private var opened: Ebook? = null
   private var readingRange by mutableStateOf<IntRange?>(null)
   private var settings by mutableStateOf(ReaderSettings())
@@ -973,13 +984,11 @@ class ReaderViewModel(
     turnedPage = true
     val speaker = readAloud ?: ReadAloud(application).also { readAloud = it }
     useNaturalVoice = naturalVoice && naturalReady
+    shakeToResumeJob?.cancel()
+    readAloudVolume = 1F
     val timer = sleepTimer
     if (timer is ReadAloudTimer.Minutes) {
-      sleepJob = scope.launch {
-        delay(timer.minutes.minutes)
-        sleepTimer = null
-        stopReadingAloud()
-      }
+      sleepJob = scope.launch { sleepAfter(timer) }
     }
     val ebook = opened
     readAloudSession.update(
@@ -1010,6 +1019,47 @@ class ReaderViewModel(
     }
   }
 
+  /**
+   * Like the audiobook sleep timer, the voice fades out before it stops. A shake while it fades
+   * starts the timer again, and a shake soon after it stopped reads on.
+   */
+  private suspend fun sleepAfter(timer: ReadAloudTimer.Minutes) {
+    val duration = timer.minutes.minutes
+    val fadeOut = sleepTimerEnding.fadeOut().coerceIn(Duration.ZERO, duration)
+    while (true) {
+      readAloudVolume = 1F
+      delay(duration - fadeOut)
+      val shaken = coroutineScope {
+        val shake = async { sleepTimerEnding.awaitShake() }
+        val fading = launch {
+          val start = TimeSource.Monotonic.markNow()
+          while (start.elapsedNow() < fadeOut) {
+            readAloudVolume = fadeVolume(left = fadeOut - start.elapsedNow(), fadeOut = fadeOut)
+            delay(200)
+          }
+        }
+        select {
+          fading.onJoin { false }
+          shake.onAwait { true }
+        }
+          .also {
+            fading.cancel()
+            shake.cancel()
+          }
+      }
+      if (!shaken) break
+    }
+    sleepTimer = null
+    shakeToResumeJob = scope.launch {
+      withTimeoutOrNull(SHAKE_TO_RESUME) {
+        sleepTimerEnding.awaitShake()
+        sleepTimer = timer
+        onStartReadingClick()
+      }
+    }
+    stopReadingAloud()
+  }
+
   private fun sleepsBefore(
     chapter: Any,
     firstChapter: Any?,
@@ -1031,12 +1081,13 @@ class ReaderViewModel(
     val naturalSpeaker = selectedSpeaker
     if (
       useNaturalVoice &&
-        (naturalSpeaker == null || !neuralVoice.speak(text, next, speechRate, naturalSpeaker))
+        (naturalSpeaker == null ||
+          !neuralVoice.speak(text, next, speechRate, naturalSpeaker) { readAloudVolume })
     ) {
       useNaturalVoice = false
       messageChannel.trySend(ReaderMessage.NaturalVoiceUnavailable)
     }
-    if (!useNaturalVoice && !speaker.speak(text, speechRate)) {
+    if (!useNaturalVoice && !speaker.speak(text, speechRate, readAloudVolume)) {
       messageChannel.trySend(ReaderMessage.ReadAloudUnavailable)
       return false
     }
@@ -1047,7 +1098,9 @@ class ReaderViewModel(
   private fun nextPassage(
     text: String,
     from: Int,
-  ): IntRange? = if (useNaturalVoice) nextSentence(text, from) else nextChunk(text, from)
+  ): IntRange? =
+    // the phone's voice takes a new volume with each passage, so short ones fade out smoothly
+    if (useNaturalVoice || readAloudVolume < 1F) nextSentence(text, from) else nextChunk(text, from)
 
   private suspend fun readAloudFrom(
     book: ReadiumBook,
@@ -1195,6 +1248,7 @@ class ReaderViewModel(
    */
   fun close() {
     readingTime.paused()
+    shakeToResumeJob?.cancel()
     stopReadingAloud()
     readAloudSession.clear(uri)
     readAloud?.shutdown()

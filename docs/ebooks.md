@@ -261,6 +261,9 @@ buttons on headphones pause and continue it.
 To stop after a time, pick a **Sleep timer** before you tap **Start reading**: 15, 30, 45 or 60 minutes, or the end of the
 chapter. Tap the chip again to turn it off. The timer starts with each start of reading aloud.
 
+Before a timed sleep timer stops, the voice fades out, like an audiobook does. Shake the phone while it fades to start the
+timer again. Shake it in the 30 seconds after it stopped to read on.
+
 ## The Readium engine
 
 Pageturner has two engines for EPUB books. The built-in engine shows the text of the book with a page curl. The
