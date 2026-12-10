@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">தொடர்</string>
     <string name="book.edit.title.label">தலைப்பு</string>
     <string name="book.hide">நூலகத்திலிருந்து மறை</string>
+    <string name="book.pair.audiobook">ஒலிநூலுடன் இணை</string>
+    <string name="book.pair.ebook">மின்னூலுடன் இணை</string>
+    <string name="book.pair.empty">இணைக்க இன்னும் எதுவும் இல்லை</string>
+    <string name="book.pair.none">இணைப்பு இல்லை</string>
     <string name="book.select">தேர்ந்தெடு</string>
     <string name="book.show">நூலகத்தில் காட்டு</string>
     <plurals name="book.split.action">

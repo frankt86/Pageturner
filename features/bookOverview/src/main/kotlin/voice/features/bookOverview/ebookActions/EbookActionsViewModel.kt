@@ -23,10 +23,13 @@ import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.pairEditions
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.logging.api.Logger
+import voice.core.strings.R as StringsR
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.deleteBook.DeleteBookViewState
@@ -39,6 +42,9 @@ import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.category
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.overview.withCategory
+import voice.features.bookOverview.pair.PairState
+import voice.features.bookOverview.pair.audiobookCandidates
+import voice.features.bookOverview.pair.pairedAudiobook
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -64,6 +70,9 @@ class EbookActionsViewModel(
   internal var deleteState by mutableStateOf<DeleteBookViewState?>(null)
     private set
 
+  internal var pairState by mutableStateOf<PairState?>(null)
+    private set
+
   /** Null until the book is loaded. */
   @Composable
   internal fun state(): EbookActionsState? {
@@ -79,6 +88,7 @@ class EbookActionsViewModel(
           BottomSheetItem.Edit,
           BottomSheetItem.InternetCover,
           BottomSheetItem.FileCover,
+          BottomSheetItem.PairAudiobook,
           if (ebook.hidden) BottomSheetItem.Show else BottomSheetItem.Hide,
           BottomSheetItem.DeleteBook,
         ),
@@ -192,6 +202,29 @@ class EbookActionsViewModel(
         previous?.let(::File)?.takeIf { it.parentFile == coversDir }?.delete()
       }
     }
+  }
+
+  internal suspend fun onPair() {
+    val ebook = ebook().first()
+    val books = repo.all()
+    pairState =
+      PairState(
+        title = StringsR.string.book_pair_audiobook,
+        candidates = audiobookCandidates(ebook, books),
+        paired = pairedAudiobook(ebook, books),
+      )
+  }
+
+  internal fun onPairPick(audiobook: BookId?) {
+    pairState = null
+    scope.launch {
+      val book = audiobook?.let { repo.get(it) }
+      store.updateData { ebooks -> pairEditions(ebooks, uri, book) }
+    }
+  }
+
+  internal fun onPairDismiss() {
+    pairState = null
   }
 
   internal fun onInternetCover() {

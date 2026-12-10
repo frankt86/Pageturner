@@ -33,6 +33,7 @@ import voice.features.bookOverview.bottomSheet.markAsItem
 import voice.features.bookOverview.deleteBook.DeleteBookSheet
 import voice.features.bookOverview.di.BookActionsGraph
 import voice.features.bookOverview.editBook.EditBookSheet
+import voice.features.bookOverview.pair.PairSheet
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.OverlayNav
@@ -75,6 +76,7 @@ private fun BookActions(
   val bottomSheetViewModel = bookGraph.bottomSheetViewModel
   val deleteBookViewModel = bookGraph.deleteBookViewModel
   val fileCoverViewModel = bookGraph.fileCoverViewModel
+  val pairEbookViewModel = bookGraph.pairEbookViewModel
 
   val scope = rememberCoroutineScope()
   var showMenu by rememberSaveable { mutableStateOf(true) }
@@ -84,7 +86,8 @@ private fun BookActions(
       !showMenu &&
         !pickingCover &&
         editBookViewModel.state.value == null &&
-        deleteBookViewModel.state.value == null
+        deleteBookViewModel.state.value == null &&
+        pairEbookViewModel.state.value == null
     ) {
       bottomSheetViewModel.onClose()
     }
@@ -122,6 +125,20 @@ private fun BookActions(
         onDeleteCheckBoxCheck = deleteBookViewModel::onDeleteCheckBoxCheck,
       )
     }
+  }
+  val pairState = pairEbookViewModel.state.value
+  if (pairState != null) {
+    PairSheet(
+      state = pairState,
+      onPick = {
+        pairEbookViewModel.onPick(it)
+        closeIfDone()
+      },
+      onDismiss = {
+        pairEbookViewModel.onDismiss()
+        closeIfDone()
+      },
+    )
   }
   val editBookState = editBookViewModel.state.value
   if (editBookState != null) {

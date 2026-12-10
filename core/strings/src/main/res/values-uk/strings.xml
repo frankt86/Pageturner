@@ -33,6 +33,10 @@
     <string name="book.edit.series.label">Серія</string>
     <string name="book.edit.title.label">Назва</string>
     <string name="book.hide">Приховати з бібліотеки</string>
+    <string name="book.pair.audiobook">Поєднати з аудіокнигою</string>
+    <string name="book.pair.ebook">Поєднати з електронною книгою</string>
+    <string name="book.pair.empty">Поки що нема з чим поєднати</string>
+    <string name="book.pair.none">Без поєднання</string>
     <string name="book.select">Вибрати</string>
     <string name="book.show">Показати в бібліотеці</string>
     <plurals name="book.split.action">

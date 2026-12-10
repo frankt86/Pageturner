@@ -27,6 +27,10 @@
     <string name="book.edit.series.label">Seri</string>
     <string name="book.edit.title.label">Judul</string>
     <string name="book.hide">Sembunyikan dari pustaka</string>
+    <string name="book.pair.audiobook">Pasangkan dengan buku audio</string>
+    <string name="book.pair.ebook">Pasangkan dengan e-book</string>
+    <string name="book.pair.empty">Belum ada yang bisa dipasangkan</string>
+    <string name="book.pair.none">Tanpa pasangan</string>
     <string name="book.select">Pilih</string>
     <string name="book.show">Tampilkan di pustaka</string>
     <plurals name="book.split.action">

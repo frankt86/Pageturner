@@ -237,6 +237,10 @@ about the same place: the same part of the whole book, so the front matter can p
 Pageturner pairs the two when their titles match, like "The Hobbit" and "The Hobbit (Unabridged)", or when they share a
 series and part. When both have an author, the authors have to match too.
 
+When the names differ too much, pair them by hand: long-press the book in the library and tap **Pair with an ebook** or
+**Pair with an audiobook**. Pick the other edition from the list, or **No pair** when no book in the list is the same
+one.
+
 ### Search
 
 Tap the search button and type at least two letters. Every match is listed with its chapter and the text around it; tap one to

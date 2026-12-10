@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">Серијал</string>
     <string name="book.edit.title.label">Наслов</string>
     <string name="book.hide">Скриј од библиотеката</string>
+    <string name="book.pair.audiobook">Поврзи со аудиокнига</string>
+    <string name="book.pair.ebook">Поврзи со е-книга</string>
+    <string name="book.pair.empty">Сè уште нема што да се поврзе</string>
+    <string name="book.pair.none">Без поврзување</string>
     <string name="book.select">Избери</string>
     <string name="book.show">Прикажи во библиотеката</string>
     <plurals name="book.split.action">

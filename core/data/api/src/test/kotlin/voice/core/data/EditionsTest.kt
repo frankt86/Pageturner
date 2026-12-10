@@ -43,6 +43,43 @@ class EditionsTest {
   }
 
   @Test
+  fun `a pair by hand wins over the names`() {
+    val named = book(name = "Emma").withAuthor(null)
+    val other = book(name = "Audio edition 12").withAuthor(null)
+    val ebook = ebook("Emma")
+
+    val paired = pairEditions(listOf(ebook), ebook.uri, other).single()
+
+    assertEquals(other, listOf(named, other).audiobookOf(paired))
+    assertEquals(paired, listOf(paired).ebookOf(other))
+    assertNull(listOf(paired).ebookOf(named))
+  }
+
+  @Test
+  fun `no pair keeps the names from pairing the books`() {
+    val audiobook = book(name = "Emma").withAuthor(null)
+    val ebook = ebook("Emma")
+
+    val unpaired = pairEditions(listOf(ebook), ebook.uri, null).single()
+
+    assertNull(listOf(audiobook).audiobookOf(unpaired))
+    assertNull(listOf(unpaired).ebookOf(audiobook))
+    assertNull(unpairAudiobook(listOf(ebook), audiobook).ebookOf(audiobook))
+  }
+
+  @Test
+  fun `an audiobook has one ebook`() {
+    val audiobook = book(name = "Emma").withAuthor(null)
+    val byName = ebook("Emma")
+    val chosen = ebook("Emma, annotated")
+
+    val ebooks = pairEditions(listOf(byName, chosen), chosen.uri, audiobook)
+
+    assertEquals(chosen.uri, ebooks.ebookOf(audiobook)?.uri)
+    assertNull(listOf(audiobook).audiobookOf(ebooks.first { it.uri == byName.uri }))
+  }
+
+  @Test
   fun `a fraction of the book lands in its chapter`() {
     val first = chapter(duration = 10_000)
     val second = chapter(duration = 30_000)

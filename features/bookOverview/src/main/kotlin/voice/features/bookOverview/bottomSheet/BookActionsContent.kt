@@ -433,6 +433,9 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Clover4Leaf, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.FileCover ->
       ActionStyle(MaterialShapes.Cookie4Sided, colors.primaryContainer, colors.onPrimaryContainer)
+    BottomSheetItem.PairEbook,
+    BottomSheetItem.PairAudiobook ->
+      ActionStyle(MaterialShapes.Pill, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Hide,
     BottomSheetItem.Show ->
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)

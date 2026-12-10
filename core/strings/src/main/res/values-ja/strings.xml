@@ -27,6 +27,10 @@
     <string name="book.edit.series.label">シリーズ</string>
     <string name="book.edit.title.label">タイトル</string>
     <string name="book.hide">ライブラリで非表示</string>
+    <string name="book.pair.audiobook">オーディオブックとペアにする</string>
+    <string name="book.pair.ebook">電子書籍とペアにする</string>
+    <string name="book.pair.empty">ペアにできる本はまだありません</string>
+    <string name="book.pair.none">ペアなし</string>
     <string name="book.select">選択</string>
     <string name="book.show">ライブラリに表示</string>
     <plurals name="book.split.action">

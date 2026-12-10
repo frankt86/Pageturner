@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">Σειρά</string>
     <string name="book.edit.title.label">Τίτλος</string>
     <string name="book.hide">Απόκρυψη από τη βιβλιοθήκη</string>
+    <string name="book.pair.audiobook">Σύνδεση με ηχητικό βιβλίο</string>
+    <string name="book.pair.ebook">Σύνδεση με ηλεκτρονικό βιβλίο</string>
+    <string name="book.pair.empty">Δεν υπάρχει ακόμη κάτι για σύνδεση</string>
+    <string name="book.pair.none">Χωρίς σύνδεση</string>
     <string name="book.select">Επιλογή</string>
     <string name="book.show">Εμφάνιση στη βιβλιοθήκη</string>
     <plurals name="book.split.action">

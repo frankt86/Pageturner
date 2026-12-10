@@ -1,13 +1,66 @@
 package voice.core.data
 
-/** The audiobook of the same title as [ebook], or null if there's none in the library. */
-public fun List<Book>.audiobookOf(ebook: Ebook): Book? = firstOrNull {
-  !it.custom.hidden && sameEdition(it, ebook)
+import android.net.Uri
+
+/**
+ * The audiobook of [ebook]: the one the listener paired with it, else one of the same title. Null
+ * if there's none in the library.
+ */
+public fun List<Book>.audiobookOf(ebook: Ebook): Book? {
+  if (ebook.unpaired) return null
+  val paired = ebook.pairedAudiobook
+  if (paired != null) return firstOrNull { it.id.value == paired }
+  return firstOrNull { !it.custom.hidden && sameEdition(it, ebook) }
 }
 
-/** The ebook of the same title as [book], or null if there's none in the library. */
-public fun List<Ebook>.ebookOf(book: Book): Ebook? = firstOrNull {
-  it.available && !it.hidden && sameEdition(book, it)
+/**
+ * The ebook of [book]: the one the listener paired with it, else one of the same title. Null if
+ * there's none in the library.
+ */
+public fun List<Ebook>.ebookOf(book: Book): Ebook? {
+  val available = filter { it.available && !it.hidden }
+  return available.firstOrNull { it.pairedAudiobook == book.id.value }
+    ?: available.firstOrNull {
+      it.pairedAudiobook == null && !it.unpaired && sameEdition(book, it)
+    }
+}
+
+/**
+ * Whether [book] and [ebook] are the same book by their names, without a pair from the listener.
+ */
+public fun sameEditionByName(
+  book: Book,
+  ebook: Ebook,
+): Boolean = sameEdition(book, ebook)
+
+/**
+ * [ebooks] with [ebook] paired with [audiobook], or with no audiobook if it's null. An audiobook
+ * has one ebook, so the ebook it had before is no longer its ebook.
+ */
+public fun pairEditions(
+  ebooks: List<Ebook>,
+  ebook: Uri,
+  audiobook: Book?,
+): List<Ebook> {
+  val unpaired = if (audiobook == null) null else unpairAudiobook(ebooks, audiobook)
+  return (unpaired ?: ebooks).map {
+    if (it.uri == ebook) {
+      it.copy(pairedAudiobook = audiobook?.id?.value, unpaired = audiobook == null)
+    } else {
+      it
+    }
+  }
+}
+
+/** [ebooks] where none is the ebook of [audiobook] anymore, neither by a pair nor by its name. */
+public fun unpairAudiobook(
+  ebooks: List<Ebook>,
+  audiobook: Book,
+): List<Ebook> = ebooks.map {
+  val paired =
+    it.pairedAudiobook == audiobook.id.value ||
+      (it.pairedAudiobook == null && !it.unpaired && sameEdition(audiobook, it))
+  if (paired) it.copy(pairedAudiobook = null, unpaired = true) else it
 }
 
 private fun sameEdition(

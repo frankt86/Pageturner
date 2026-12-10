@@ -52,6 +52,14 @@
     <string name="book.edit.title.label">Title</string>
     <!-- Action in the book actions sheet. Takes the book out of the library, Continue listening, the widgets and Android Auto, without deleting its files. Search still finds it. Also in the sheet of a series, where it hides all of its books. -->
     <string name="book.hide">Hide from library</string>
+    <!-- Action in the actions sheet of an ebook. Opens a list of the audiobooks to pick the one that is the same book, so the app can switch between reading and listening. -->
+    <string name="book.pair.audiobook">Pair with an audiobook</string>
+    <!-- Action in the actions sheet of an audiobook. Opens a list of the ebooks to pick the one that is the same book, so the app can switch between listening and reading. -->
+    <string name="book.pair.ebook">Pair with an ebook</string>
+    <!-- Shown in the list to pair an ebook with an audiobook, or the other way around, when the library has no book to pick. -->
+    <string name="book.pair.empty">Nothing to pair with yet</string>
+    <!-- First entry in the list to pair an ebook with an audiobook, or the other way around. Picks no book, so the app doesn't treat any book as the same one. -->
+    <string name="book.pair.none">No pair</string>
     <!-- Action in the sheet of a book, a series or an author in the library. Starts selecting books to change several at once. The book, or all books of the series or author, start selected. -->
     <string name="book.select">Select</string>
     <!-- Action in the book actions sheet of a hidden book. Brings it back into the library. Also in the sheet of a series whose books are all hidden, where it brings all of them back. -->
