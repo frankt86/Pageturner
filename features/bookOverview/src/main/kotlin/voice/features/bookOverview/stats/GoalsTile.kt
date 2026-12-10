@@ -90,16 +90,16 @@ internal fun GoalsTile(
         }
       }
     }
-  }
-  if (editing) {
-    GoalsDialog(
-      goals = goals,
-      onConfirm = {
-        editing = false
-        onGoalsChange(it)
-      },
-      onDismiss = { editing = false },
-    )
+    if (editing) {
+      GoalsDialog(
+        goals = goals,
+        onConfirm = {
+          editing = false
+          onGoalsChange(it)
+        },
+        onDismiss = { editing = false },
+      )
+    }
   }
 }
 
