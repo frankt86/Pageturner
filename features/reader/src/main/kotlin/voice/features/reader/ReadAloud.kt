@@ -1,9 +1,9 @@
 package voice.features.reader
 
 import android.content.Context
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import androidx.core.os.bundleOf
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -56,7 +56,7 @@ internal class ReadAloud(context: Context) {
         textToSpeech.speak(
           text,
           TextToSpeech.QUEUE_FLUSH,
-          bundleOf(TextToSpeech.Engine.KEY_PARAM_VOLUME to volume),
+          Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) },
           id,
         ) == TextToSpeech.ERROR
       ) {
