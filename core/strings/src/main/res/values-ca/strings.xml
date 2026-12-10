@@ -356,6 +356,13 @@
     <string name="listening_stats.forecast.today">Al vostre ritme, l\'acabareu avui</string>
     <string name="listening_stats.forecast.tomorrow">Al vostre ritme, l\'acabareu demà</string>
     <string name="listening_stats.forecast.weekday">Al vostre ritme, l\'acabareu %s</string>
+    <string name="listening_stats.goals.title">Objectius</string>
+    <string name="listening_stats.goals.set">Posa\'t un objectiu</string>
+    <string name="listening_stats.goals.today">%1$d de %2$d min avui</string>
+    <string name="listening_stats.goals.year">Llibres aquest any: %1$d de %2$d</string>
+    <string name="listening_stats.goals.daily">Minuts al dia</string>
+    <string name="listening_stats.goals.yearly">Llibres l\'any</string>
+    <string name="listening_stats.goals.off">Desactivat</string>
     <string name="listening_stats.later">Després</string>
     <string name="listening_stats.longest.date">el %s</string>
     <string name="listening_stats.longest.month">%s</string>

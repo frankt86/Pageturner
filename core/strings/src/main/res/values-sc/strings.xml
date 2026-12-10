@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">A su ritmu tuo, l\'acabbas oe</string>
     <string name="listening_stats.forecast.tomorrow">A su ritmu tuo, l\'acabbas cras</string>
     <string name="listening_stats.forecast.weekday">A su ritmu tuo, l\'acabbas %s</string>
+    <string name="listening_stats.goals.title">Obietivos</string>
+    <string name="listening_stats.goals.set">Pone un\'obietivu</string>
+    <string name="listening_stats.goals.today">Oe %1$d de %2$d min</string>
+    <string name="listening_stats.goals.year">Libros de ocannu: %1$d de %2$d</string>
+    <string name="listening_stats.goals.daily">Minutos a sa die</string>
+    <string name="listening_stats.goals.yearly">Libros a s\'annu</string>
+    <string name="listening_stats.goals.off">Disativadu</string>
     <string name="listening_stats.later">A pustis</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">in %s</string>

@@ -300,6 +300,13 @@
     <string name="listening_stats.forecast.today">このペースなら今日聴き終わります</string>
     <string name="listening_stats.forecast.tomorrow">このペースなら明日聴き終わります</string>
     <string name="listening_stats.forecast.weekday">このペースなら%sに聴き終わります</string>
+    <string name="listening_stats.goals.title">目標</string>
+    <string name="listening_stats.goals.set">目標を決める</string>
+    <string name="listening_stats.goals.today">今日 %1$d / %2$d 分</string>
+    <string name="listening_stats.goals.year">今年の本: %1$d / %2$d 冊</string>
+    <string name="listening_stats.goals.daily">1日の分数</string>
+    <string name="listening_stats.goals.yearly">1年の冊数</string>
+    <string name="listening_stats.goals.off">オフ</string>
     <string name="listening_stats.later">次へ</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

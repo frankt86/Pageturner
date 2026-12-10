@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">In jouw tempo heb je het vandaag uit</string>
     <string name="listening_stats.forecast.tomorrow">In jouw tempo heb je het morgen uit</string>
     <string name="listening_stats.forecast.weekday">In jouw tempo heb je het %s uit</string>
+    <string name="listening_stats.goals.title">Doelen</string>
+    <string name="listening_stats.goals.set">Stel een doel</string>
+    <string name="listening_stats.goals.today">Vandaag %1$d van %2$d min</string>
+    <string name="listening_stats.goals.year">Boeken dit jaar: %1$d van %2$d</string>
+    <string name="listening_stats.goals.daily">Minuten per dag</string>
+    <string name="listening_stats.goals.yearly">Boeken per jaar</string>
+    <string name="listening_stats.goals.off">Uit</string>
     <string name="listening_stats.later">Later</string>
     <string name="listening_stats.longest.date">op %s</string>
     <string name="listening_stats.longest.month">in %s</string>

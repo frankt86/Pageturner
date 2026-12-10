@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">Tätä tahtia pääset loppuun tänään</string>
     <string name="listening_stats.forecast.tomorrow">Tätä tahtia pääset loppuun huomenna</string>
     <string name="listening_stats.forecast.weekday">Tätä tahtia pääset loppuun %s</string>
+    <string name="listening_stats.goals.title">Tavoitteet</string>
+    <string name="listening_stats.goals.set">Aseta tavoite</string>
+    <string name="listening_stats.goals.today">Tänään %1$d/%2$d min</string>
+    <string name="listening_stats.goals.year">Kirjoja tänä vuonna: %1$d/%2$d</string>
+    <string name="listening_stats.goals.daily">Minuuttia päivässä</string>
+    <string name="listening_stats.goals.yearly">Kirjaa vuodessa</string>
+    <string name="listening_stats.goals.off">Pois</string>
     <string name="listening_stats.later">Myöhemmin</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%sssa</string>

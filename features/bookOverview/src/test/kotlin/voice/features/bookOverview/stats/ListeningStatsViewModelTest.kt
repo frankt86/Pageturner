@@ -66,6 +66,7 @@ class ListeningStatsViewModelTest {
   private val ebooks = EbooksStore(MemoryDataStore(listOf(ebook)))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
+  private val goalsStore = ReadingGoalsStore(MemoryDataStore(ReadingGoals()))
 
   private val viewModel by lazy {
     val statsRepo =
@@ -96,6 +97,30 @@ class ListeningStatsViewModelTest {
       zone = { ZoneOffset.UTC },
       navigator = navigator,
       analytics = analytics,
+      goalsStore = goalsStore,
+    )
+  }
+
+  @Test
+  fun `the goals count today's minutes and the books finished this year`() = runTest {
+    goalsStore.updateData { ReadingGoals(dailyMinutes = 30, yearlyBooks = 12) }
+    sessions.value =
+      listOf(
+        session(today.atHour(8), 20.minutes, audio = 0.minutes),
+        session(today.atHour(9), 15.minutes),
+        session(monday.atHour(9), 1.hours, bookId = BookId("first"), reachedEnd = true),
+        session(monday.atHour(11), 1.hours, bookId = BookId("first"), reachedEnd = true),
+        session(today.minusYears(1).atHour(9), 1.hours, bookId = BookId("old"), reachedEnd = true),
+      )
+
+    assertEquals(
+      expected =
+        GoalsViewState(
+          goals = ReadingGoals(dailyMinutes = 30, yearlyBooks = 12),
+          today = 35.minutes,
+          finishedThisYear = 1,
+        ),
+      actual = state().goals,
     )
   }
 

@@ -384,6 +384,13 @@
     <string name="listening_stats.forecast.today">В вашем темпе вы закончите её сегодня</string>
     <string name="listening_stats.forecast.tomorrow">В вашем темпе вы закончите её завтра</string>
     <string name="listening_stats.forecast.weekday">В вашем темпе последний день — %s</string>
+    <string name="listening_stats.goals.title">Цели</string>
+    <string name="listening_stats.goals.set">Поставить цель</string>
+    <string name="listening_stats.goals.today">Сегодня %1$d из %2$d мин</string>
+    <string name="listening_stats.goals.year">Книги в этом году: %1$d из %2$d</string>
+    <string name="listening_stats.goals.daily">Минут в день</string>
+    <string name="listening_stats.goals.yearly">Книг в год</string>
+    <string name="listening_stats.goals.off">Выкл.</string>
     <string name="listening_stats.later">Позже</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">இதே வேகத்தில், இன்றே முடிப்பீர்கள்</string>
     <string name="listening_stats.forecast.tomorrow">இதே வேகத்தில், நாளை முடிப்பீர்கள்</string>
     <string name="listening_stats.forecast.weekday">இதே வேகத்தில், %s அன்று முடிப்பீர்கள்</string>
+    <string name="listening_stats.goals.title">இலக்குகள்</string>
+    <string name="listening_stats.goals.set">இலக்கை அமை</string>
+    <string name="listening_stats.goals.today">இன்று %2$d இல் %1$d நிமி</string>
+    <string name="listening_stats.goals.year">இந்த ஆண்டு புத்தகங்கள்: %2$d இல் %1$d</string>
+    <string name="listening_stats.goals.daily">நாளுக்கு நிமிடங்கள்</string>
+    <string name="listening_stats.goals.yearly">ஆண்டுக்குப் புத்தகங்கள்</string>
+    <string name="listening_stats.goals.off">முடக்கு</string>
     <string name="listening_stats.later">அடுத்தது</string>
     <string name="listening_stats.longest.date">%s அன்று</string>
     <string name="listening_stats.longest.month">%s மாதத்தில்</string>

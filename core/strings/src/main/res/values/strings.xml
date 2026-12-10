@@ -525,6 +525,20 @@
     <string name="listening_stats.forecast.tomorrow">At your pace, you finish it tomorrow</string>
     <!-- Listening stats: below the book the listener is in, the day they finish it when they go on like in the last two weeks. A calm guess, never a goal. %s is a day of the week like "Sunday", in its basic form. -->
     <string name="listening_stats.forecast.weekday">At your pace, you finish it on %s</string>
+    <!-- Title of the tile on the stats screen that shows the daily and yearly goals, and of the dialog that sets them. -->
+    <string name="listening_stats.goals.title">Goals</string>
+    <!-- Button on the goals tile of the stats screen while no goal is set. -->
+    <string name="listening_stats.goals.set">Set a goal</string>
+    <!-- Progress of the daily goal on the stats screen, counting listening and reading together. %1$d is the minutes so far today, %2$d the goal, like "18 of 30 min today". -->
+    <string name="listening_stats.goals.today">%1$d of %2$d min today</string>
+    <!-- Progress of the yearly goal on the stats screen. %1$d is the books finished this year, %2$d the goal. -->
+    <string name="listening_stats.goals.year">Books this year: %1$d of %2$d</string>
+    <!-- Label of the slider in the goals dialog that sets how many minutes to listen or read each day. -->
+    <string name="listening_stats.goals.daily">Minutes a day</string>
+    <!-- Label of the slider in the goals dialog that sets how many books to finish each year. -->
+    <string name="listening_stats.goals.yearly">Books a year</string>
+    <!-- Shown in the goals dialog instead of a number when a goal is off. -->
+    <string name="listening_stats.goals.off">Off</string>
     <!-- Listening stats: read out by screen readers for the arrow that goes forward one week, month or year. -->
     <string name="listening_stats.later">Later</string>
     <!-- Listening stats: small tile below a time like "2h", the day of the month with the most listening. %s is a date like "Thu, 12 Nov". Lowercase, it reads on from the time. Never praise, it is not a record to beat. -->

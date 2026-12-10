@@ -356,6 +356,13 @@
     <string name="listening_stats.forecast.today">Con il tuo ritmo, lo finisci oggi</string>
     <string name="listening_stats.forecast.tomorrow">Con il tuo ritmo, lo finisci domani</string>
     <string name="listening_stats.forecast.weekday">Con il tuo ritmo, lo finisci %s</string>
+    <string name="listening_stats.goals.title">Obiettivi</string>
+    <string name="listening_stats.goals.set">Fissa un obiettivo</string>
+    <string name="listening_stats.goals.today">%1$d di %2$d min oggi</string>
+    <string name="listening_stats.goals.year">Libri quest\'anno: %1$d di %2$d</string>
+    <string name="listening_stats.goals.daily">Minuti al giorno</string>
+    <string name="listening_stats.goals.yearly">Libri all\'anno</string>
+    <string name="listening_stats.goals.off">Disattivato</string>
     <string name="listening_stats.later">Dopo</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">in %s</string>

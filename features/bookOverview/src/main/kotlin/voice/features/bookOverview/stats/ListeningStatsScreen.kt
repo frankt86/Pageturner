@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +87,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
@@ -119,6 +121,7 @@ fun ListeningStatsScreen() {
     rootGraphAs<ListeningStatsViewModel.Provider>().listeningStatsViewModel
   }
   val viewState = viewModel.viewState() ?: return
+  val scope = rememberCoroutineScope()
   ListeningStatsScreen(
     viewState = viewState,
     onCloseClick = viewModel::onCloseClick,
@@ -126,6 +129,7 @@ fun ListeningStatsScreen() {
     onEarlierClick = viewModel::onEarlierClick,
     onLaterClick = viewModel::onLaterClick,
     onBookClick = viewModel::onBookClick,
+    onGoalsChange = { scope.launch { viewModel.onGoalsChange(it) } },
   )
 }
 
@@ -137,6 +141,7 @@ internal fun ListeningStatsScreen(
   onEarlierClick: () -> Unit,
   onLaterClick: () -> Unit,
   onBookClick: (BookId) -> Unit,
+  onGoalsChange: (ReadingGoals) -> Unit = {},
 ) {
   Scaffold(
     topBar = {
@@ -164,6 +169,7 @@ internal fun ListeningStatsScreen(
       ) {
         KindChips(viewState.period.kind, onKindClick)
         Hero(viewState, onEarlierClick, onLaterClick)
+        if (viewState.current) GoalsTile(viewState.goals, onGoalsChange)
         if (!viewState.empty) {
           viewState.name?.let { NameTile(it) }
           viewState.wideFact?.let { WideFactTile(it, onBookClick) }

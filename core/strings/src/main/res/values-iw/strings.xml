@@ -356,6 +356,13 @@
     <string name="listening_stats.forecast.today">בקצב שלכם, תסיימו אותו היום</string>
     <string name="listening_stats.forecast.tomorrow">בקצב שלכם, תסיימו אותו מחר</string>
     <string name="listening_stats.forecast.weekday">בקצב שלכם, תסיימו אותו ב%s</string>
+    <string name="listening_stats.goals.title">יעדים</string>
+    <string name="listening_stats.goals.set">הגדרת יעד</string>
+    <string name="listening_stats.goals.today">היום %1$d מתוך %2$d דק׳</string>
+    <string name="listening_stats.goals.year">ספרים השנה: %1$d מתוך %2$d</string>
+    <string name="listening_stats.goals.daily">דקות ביום</string>
+    <string name="listening_stats.goals.yearly">ספרים בשנה</string>
+    <string name="listening_stats.goals.off">כבוי</string>
     <string name="listening_stats.later">מאוחר יותר</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">ב%s</string>

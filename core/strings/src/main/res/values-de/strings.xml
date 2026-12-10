@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">In Deinem Tempo bist Du heute fertig</string>
     <string name="listening_stats.forecast.tomorrow">In Deinem Tempo bist Du morgen fertig</string>
     <string name="listening_stats.forecast.weekday">In Deinem Tempo bist Du am %s fertig</string>
+    <string name="listening_stats.goals.title">Ziele</string>
+    <string name="listening_stats.goals.set">Ziel setzen</string>
+    <string name="listening_stats.goals.today">Heute %1$d von %2$d Min.</string>
+    <string name="listening_stats.goals.year">Bücher dieses Jahr: %1$d von %2$d</string>
+    <string name="listening_stats.goals.daily">Minuten pro Tag</string>
+    <string name="listening_stats.goals.yearly">Bücher pro Jahr</string>
+    <string name="listening_stats.goals.off">Aus</string>
     <string name="listening_stats.later">Später</string>
     <string name="listening_stats.longest.date">am %s</string>
     <string name="listening_stats.longest.month">im %s</string>

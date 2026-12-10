@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">Ebben a tempóban ma ér a végére</string>
     <string name="listening_stats.forecast.tomorrow">Ebben a tempóban holnap ér a végére</string>
     <string name="listening_stats.forecast.weekday">Ebben a tempóban ekkor ér a végére: %s</string>
+    <string name="listening_stats.goals.title">Célok</string>
+    <string name="listening_stats.goals.set">Cél beállítása</string>
+    <string name="listening_stats.goals.today">Ma %1$d/%2$d perc</string>
+    <string name="listening_stats.goals.year">Könyvek idén: %1$d/%2$d</string>
+    <string name="listening_stats.goals.daily">Perc naponta</string>
+    <string name="listening_stats.goals.yearly">Könyv évente</string>
+    <string name="listening_stats.goals.off">Ki</string>
     <string name="listening_stats.later">Később</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

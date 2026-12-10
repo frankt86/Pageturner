@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">Со вашето темпо, ќе ја завршите денес</string>
     <string name="listening_stats.forecast.tomorrow">Со вашето темпо, ќе ја завршите утре</string>
     <string name="listening_stats.forecast.weekday">Со вашето темпо, ќе ја завршите во %s</string>
+    <string name="listening_stats.goals.title">Цели</string>
+    <string name="listening_stats.goals.set">Постави цел</string>
+    <string name="listening_stats.goals.today">Денес %1$d од %2$d мин</string>
+    <string name="listening_stats.goals.year">Книги оваа година: %1$d од %2$d</string>
+    <string name="listening_stats.goals.daily">Минути на ден</string>
+    <string name="listening_stats.goals.yearly">Книги годишно</string>
+    <string name="listening_stats.goals.off">Исклучено</string>
     <string name="listening_stats.later">Подоцна</string>
     <string name="listening_stats.longest.date">на %s</string>
     <string name="listening_stats.longest.month">во %s</string>

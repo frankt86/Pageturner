@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">Bu tempoyla bugün bitirirsiniz</string>
     <string name="listening_stats.forecast.tomorrow">Bu tempoyla yarın bitirirsiniz</string>
     <string name="listening_stats.forecast.weekday">Bu tempoyla %s günü bitirirsiniz</string>
+    <string name="listening_stats.goals.title">Hedefler</string>
+    <string name="listening_stats.goals.set">Hedef belirle</string>
+    <string name="listening_stats.goals.today">Bugün %1$d/%2$d dk</string>
+    <string name="listening_stats.goals.year">Bu yılki kitaplar: %1$d/%2$d</string>
+    <string name="listening_stats.goals.daily">Günlük dakika</string>
+    <string name="listening_stats.goals.yearly">Yıllık kitap</string>
+    <string name="listening_stats.goals.off">Kapalı</string>
     <string name="listening_stats.later">Daha sonra</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s ayında</string>
