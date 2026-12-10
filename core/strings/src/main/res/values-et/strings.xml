@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Kollane</string>
     <string name="reader.highlights">Esiletõstud</string>
     <string name="reader.highlights.empty">Midagi pole veel esile tõstetud. Hoia sõnal sõrme ja lohista, et rohkem valida.</string>
+    <string name="reader.highlights.share">Jaga esiletõstusid</string>
     <string name="reader.hyphens">Poolitamine</string>
     <string name="reader.images">Pildid tumedatel lehtedel</string>
     <string name="reader.images.dimmed">Tuhmistatud</string>

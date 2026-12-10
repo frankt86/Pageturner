@@ -617,6 +617,7 @@
     <string name="reader.highlight.yellow">Жёлтый</string>
     <string name="reader.highlights">Выделения</string>
     <string name="reader.highlights.empty">Пока ничего не выделено. Нажмите на слово и удерживайте, затем потяните, чтобы выделить больше.</string>
+    <string name="reader.highlights.share">Поделиться выделениями</string>
     <string name="reader.hyphens">Перенос слов</string>
     <string name="reader.images">Изображения на тёмных страницах</string>
     <string name="reader.images.dimmed">Приглушённые</string>

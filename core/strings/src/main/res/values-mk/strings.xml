@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Жолта</string>
     <string name="reader.highlights">Означувања</string>
     <string name="reader.highlights.empty">Сè уште нема ништо означено. Држете притиснат збор, па повлечете за да опфатите повеќе.</string>
+    <string name="reader.highlights.share">Сподели означувања</string>
     <string name="reader.hyphens">Делење зборови</string>
     <string name="reader.images">Слики на темни страници</string>
     <string name="reader.images.dimmed">Пригушени</string>

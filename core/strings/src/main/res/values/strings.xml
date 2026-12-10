@@ -955,6 +955,8 @@
     <string name="reader.highlights">Highlights</string>
     <!-- Shown in the highlights tab of the ebook reader while nothing is highlighted. -->
     <string name="reader.highlights.empty">Nothing highlighted yet. Press and hold a word, then drag to take in more.</string>
+    <!-- Button on the highlights list of the ebook reader. It sends the highlights and notes of the book as text to another app, like a notes app. -->
+    <string name="reader.highlights.share">Share highlights</string>
     <!-- Switch in the display sheet of the ebook reader. When it's on, long words are split at the end of a line with a hyphen, so the lines are more even. -->
     <string name="reader.hyphens">Hyphenate words</string>
     <!-- Label of the options in the colors sheet of the ebook reader for how pictures in books and PDF pages look with a dark theme. -->

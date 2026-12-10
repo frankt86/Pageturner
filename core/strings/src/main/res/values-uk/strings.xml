@@ -617,6 +617,7 @@
     <string name="reader.highlight.yellow">Жовтий</string>
     <string name="reader.highlights">Виділення</string>
     <string name="reader.highlights.empty">Поки нічого не виділено. Натисніть і втримуйте слово, а потім потягніть, щоб виділити більше.</string>
+    <string name="reader.highlights.share">Поділитися виділеннями</string>
     <string name="reader.hyphens">Перенесення слів</string>
     <string name="reader.images">Зображення на темних сторінках</string>
     <string name="reader.images.dimmed">Приглушені</string>

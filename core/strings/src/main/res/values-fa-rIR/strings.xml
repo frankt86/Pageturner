@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">زرد</string>
     <string name="reader.highlights">هایلایت‌ها</string>
     <string name="reader.highlights.empty">هنوز چیزی را هایلایت نکرده‌اید. انگشتتان را روی یک کلمه نگه دارید و بکشید تا بیشتر انتخاب شود.</string>
+    <string name="reader.highlights.share">هم‌رسانی هایلایت‌ها</string>
     <string name="reader.hyphens">شکستن کلمات با خط تیره</string>
     <string name="reader.images">تصویرها در صفحه‌های تیره</string>
     <string name="reader.images.dimmed">کم‌نور</string>

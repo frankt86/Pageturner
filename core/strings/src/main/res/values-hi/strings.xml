@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">पीला</string>
     <string name="reader.highlights">हाइलाइट</string>
     <string name="reader.highlights.empty">अभी कुछ हाइलाइट नहीं हुआ है। किसी शब्द को दबाकर रखें, फिर और चुनने के लिए खींचें।</string>
+    <string name="reader.highlights.share">हाइलाइट शेयर करें</string>
     <string name="reader.hyphens">शब्दों को हाइफ़न से बाँटें</string>
     <string name="reader.images">गहरे पेजों पर तस्वीरें</string>
     <string name="reader.images.dimmed">धीमी</string>

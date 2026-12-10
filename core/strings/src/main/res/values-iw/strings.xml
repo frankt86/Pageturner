@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">צהוב</string>
     <string name="reader.highlights">הדגשות</string>
     <string name="reader.highlights.empty">עדיין לא הודגש כלום. לוחצים לחיצה ארוכה על מילה וגוררים כדי לסמן עוד.</string>
+    <string name="reader.highlights.share">שיתוף הדגשות</string>
     <string name="reader.hyphens">חלוקת מילים במקף</string>
     <string name="reader.images">תמונות בדפים כהים</string>
     <string name="reader.images.dimmed">מעומעמות</string>

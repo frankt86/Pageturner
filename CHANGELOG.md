@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- Share the highlights and notes of an ebook with another app, as Markdown.
 - The Shelf widget shows the ebooks you're reading next to your audiobooks. Tap one to open it in the reader.
 - Reading aloud goes on in the background. The notification, the lock screen and headphone buttons pause and continue it.
 - A sleep timer for reading aloud: 15 to 60 minutes, or the end of the chapter.

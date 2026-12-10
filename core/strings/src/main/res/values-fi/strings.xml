@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Keltainen</string>
     <string name="reader.highlights">Korostukset</string>
     <string name="reader.highlights.empty">Mitään ei ole vielä korostettu. Paina sanaa pitkään ja vedä, niin saat mukaan enemmän.</string>
+    <string name="reader.highlights.share">Jaa korostukset</string>
     <string name="reader.hyphens">Tavutus</string>
     <string name="reader.images">Kuvat tummilla sivuilla</string>
     <string name="reader.images.dimmed">Himmennetty</string>

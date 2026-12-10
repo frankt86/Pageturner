@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Groc</string>
     <string name="reader.highlights">Subratllats</string>
     <string name="reader.highlights.empty">Encara no heu subratllat res. Manteniu premuda una paraula i arrossegueu per agafar-ne més.</string>
+    <string name="reader.highlights.share">Comparteix els subratllats</string>
     <string name="reader.hyphens">Partició de mots</string>
     <string name="reader.images">Imatges en pàgines fosques</string>
     <string name="reader.images.dimmed">Atenuades</string>

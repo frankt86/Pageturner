@@ -94,6 +94,7 @@ internal fun ContentsSheet(
           if (content is ReaderContent.Epub) {
             Highlights(
               content,
+              state.content.title,
               state.highlights,
               state.settings.highlightOpacity,
               onMarkClick,
@@ -172,6 +173,7 @@ private fun Bookmarks(
 @Composable
 private fun Highlights(
   content: ReaderContent.Epub,
+  title: String,
   highlights: List<Highlight>,
   opacity: Float,
   onHighlightClick: (EbookPosition) -> Unit,
@@ -183,6 +185,17 @@ private fun Highlights(
   }
   val deleteLabel = stringResource(StringsR.string.reader_highlight_delete)
   LazyColumn {
+    item {
+      ShareHighlightsButton(title) {
+        highlights.map { highlight ->
+          ExportedHighlight(
+            chapter = content.chapterTitles.getOrNull(highlight.section),
+            quote = content.text(BookRange(highlight.section, highlight.start, highlight.end)),
+            note = highlight.note,
+          )
+        }
+      }
+    }
     items(highlights) { highlight ->
       val quote =
         content

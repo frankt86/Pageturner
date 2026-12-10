@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Giallo</string>
     <string name="reader.highlights">Evidenziazioni</string>
     <string name="reader.highlights.empty">Non hai ancora evidenziato niente. Tieni premuta una parola, poi trascina per prenderne di più.</string>
+    <string name="reader.highlights.share">Condividi evidenziazioni</string>
     <string name="reader.hyphens">Sillabazione</string>
     <string name="reader.images">Immagini su pagine scure</string>
     <string name="reader.images.dimmed">Attenuate</string>

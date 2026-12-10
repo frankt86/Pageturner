@@ -788,6 +788,17 @@ private fun ReadiumHighlights(
   }
   val deleteLabel = stringResource(StringsR.string.reader_highlight_delete)
   LazyColumn {
+    item {
+      ShareHighlightsButton(book.publication.metadata.title.orEmpty()) {
+        book.highlights.map { highlight ->
+          ExportedHighlight(
+            chapter = book.chapterTitle(highlight.locator),
+            quote = highlight.locator.text.highlight.orEmpty(),
+            note = highlight.note,
+          )
+        }
+      }
+    }
     items(book.highlights) { highlight ->
       val quote = highlight.locator.text.highlight.orEmpty().replace('\n', ' ')
       MarkRow(

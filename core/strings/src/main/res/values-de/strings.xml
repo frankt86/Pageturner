@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Gelb</string>
     <string name="reader.highlights">Markierungen</string>
     <string name="reader.highlights.empty">Noch nichts markiert. Halte ein Wort gedrückt und ziehe, um mehr zu markieren.</string>
+    <string name="reader.highlights.share">Markierungen teilen</string>
     <string name="reader.hyphens">Silbentrennung</string>
     <string name="reader.images">Bilder auf dunklen Seiten</string>
     <string name="reader.images.dimmed">Gedimmt</string>

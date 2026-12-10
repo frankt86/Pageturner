@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">மஞ்சள்</string>
     <string name="reader.highlights">ஹைலைட்கள்</string>
     <string name="reader.highlights.empty">இன்னும் எதுவும் ஹைலைட் செய்யப்படவில்லை. ஒரு சொல்லை அழுத்திப் பிடித்து, மேலும் சேர்க்க இழுக்கவும்.</string>
+    <string name="reader.highlights.share">ஹைலைட்களைப் பகிர்</string>
     <string name="reader.hyphens">சொற்களை இணைப்புக்குறியுடன் பிரி</string>
     <string name="reader.images">இருண்ட பக்கங்களில் படங்கள்</string>
     <string name="reader.images.dimmed">மங்கலாக</string>

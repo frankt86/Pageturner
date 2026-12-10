@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Amarillo</string>
     <string name="reader.highlights">Subrayados</string>
     <string name="reader.highlights.empty">Aún no has subrayado nada. Mantén pulsada una palabra y arrastra para abarcar más.</string>
+    <string name="reader.highlights.share">Compartir subrayados</string>
     <string name="reader.hyphens">Separar palabras con guiones</string>
     <string name="reader.images">Imágenes en páginas oscuras</string>
     <string name="reader.images.dimmed">Atenuadas</string>

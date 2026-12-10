@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Geel</string>
     <string name="reader.highlights">Markeringen</string>
     <string name="reader.highlights.empty">Nog niets gemarkeerd. Houd een woord ingedrukt en sleep om meer te pakken.</string>
+    <string name="reader.highlights.share">Markeringen delen</string>
     <string name="reader.hyphens">Woordafbreking</string>
     <string name="reader.images">Afbeeldingen op donkere pagina\'s</string>
     <string name="reader.images.dimmed">Gedimd</string>

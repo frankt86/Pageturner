@@ -515,6 +515,7 @@
     <string name="reader.highlight.yellow">黄色</string>
     <string name="reader.highlights">划线</string>
     <string name="reader.highlights.empty">还没有划线。长按一个词，然后拖动即可选取更多。</string>
+    <string name="reader.highlights.share">分享划线</string>
     <string name="reader.hyphens">连字符断词</string>
     <string name="reader.images">深色页面上的图片</string>
     <string name="reader.images.dimmed">调暗</string>

@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Amarelo</string>
     <string name="reader.highlights">Destaques</string>
     <string name="reader.highlights.empty">Ainda não há destaques. Mantenha premida uma palavra e arraste para abranger mais.</string>
+    <string name="reader.highlights.share">Partilhar destaques</string>
     <string name="reader.hyphens">Hifenização</string>
     <string name="reader.images">Imagens em páginas escuras</string>
     <string name="reader.images.dimmed">Escurecidas</string>

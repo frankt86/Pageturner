@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Κίτρινο</string>
     <string name="reader.highlights">Επισημάνσεις</string>
     <string name="reader.highlights.empty">Δεν έχετε επισημάνει τίποτα ακόμα. Πατήστε παρατεταμένα μια λέξη και σύρετε για να πιάσετε περισσότερο κείμενο.</string>
+    <string name="reader.highlights.share">Κοινοποίηση επισημάνσεων</string>
     <string name="reader.hyphens">Συλλαβισμός λέξεων</string>
     <string name="reader.images">Εικόνες σε σκούρες σελίδες</string>
     <string name="reader.images.dimmed">Χαμηλωμένες</string>

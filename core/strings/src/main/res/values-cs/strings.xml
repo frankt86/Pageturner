@@ -617,6 +617,7 @@
     <string name="reader.highlight.yellow">Žlutá</string>
     <string name="reader.highlights">Zvýraznění</string>
     <string name="reader.highlights.empty">Zatím nic zvýrazněného. Podržte prst na slově a tažením přidejte další.</string>
+    <string name="reader.highlights.share">Sdílet zvýraznění</string>
     <string name="reader.hyphens">Dělení slov</string>
     <string name="reader.images">Obrázky na tmavých stránkách</string>
     <string name="reader.images.dimmed">Ztlumené</string>
