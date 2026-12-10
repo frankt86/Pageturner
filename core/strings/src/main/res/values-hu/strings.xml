@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Sárga</string>
     <string name="reader.highlights">Kiemelések</string>
     <string name="reader.highlights.empty">Még nincs kiemelés. Tartsa lenyomva egy szót, majd húzza tovább, hogy többet kijelöljön.</string>
+    <string name="reader.highlights.share">Kiemelések megosztása</string>
     <string name="reader.hyphens">Elválasztás</string>
     <string name="reader.images">Képek sötét oldalakon</string>
     <string name="reader.images.dimmed">Tompított</string>

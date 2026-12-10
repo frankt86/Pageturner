@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Sarı</string>
     <string name="reader.highlights">Vurgular</string>
     <string name="reader.highlights.empty">Henüz vurgulanan bir şey yok. Bir kelimeye basılı tutun, sonra daha fazlasını seçmek için sürükleyin.</string>
+    <string name="reader.highlights.share">Vurguları paylaş</string>
     <string name="reader.hyphens">Sözcükleri tireyle böl</string>
     <string name="reader.images">Koyu sayfalarda görseller</string>
     <string name="reader.images.dimmed">Kısık</string>

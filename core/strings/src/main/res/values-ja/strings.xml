@@ -515,6 +515,7 @@
     <string name="reader.highlight.yellow">黄</string>
     <string name="reader.highlights">ハイライト</string>
     <string name="reader.highlights.empty">まだハイライトはありません。単語を長押しして、ドラッグすると範囲を広げられます。</string>
+    <string name="reader.highlights.share">ハイライトを共有</string>
     <string name="reader.hyphens">ハイフネーション</string>
     <string name="reader.images">暗いページの画像</string>
     <string name="reader.images.dimmed">暗め</string>

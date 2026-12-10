@@ -515,6 +515,7 @@
     <string name="reader.highlight.yellow">Kuning</string>
     <string name="reader.highlights">Sorotan</string>
     <string name="reader.highlights.empty">Belum ada yang disorot. Tekan lama sebuah kata, lalu seret untuk memilih lebih banyak.</string>
+    <string name="reader.highlights.share">Bagikan sorotan</string>
     <string name="reader.hyphens">Pemenggalan kata</string>
     <string name="reader.images">Gambar di halaman gelap</string>
     <string name="reader.images.dimmed">Diredupkan</string>

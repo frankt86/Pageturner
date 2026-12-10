@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Gul</string>
     <string name="reader.highlights">Uthevinger</string>
     <string name="reader.highlights.empty">Ingenting er uthevet ennå. Hold fingeren på et ord, og dra for å ta med mer.</string>
+    <string name="reader.highlights.share">Del uthevinger</string>
     <string name="reader.hyphens">Orddeling</string>
     <string name="reader.images">Bilder på mørke sider</string>
     <string name="reader.images.dimmed">Dempet</string>

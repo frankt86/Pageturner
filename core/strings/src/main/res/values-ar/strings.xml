@@ -685,6 +685,7 @@
     <string name="reader.highlight.yellow">أصفر</string>
     <string name="reader.highlights">النصوص المميَّزة</string>
     <string name="reader.highlights.empty">لا يوجد نص مميَّز بعد. يمكنك الضغط مطولًا على كلمة ثم السحب لتحديد المزيد.</string>
+    <string name="reader.highlights.share">مشاركة النصوص المميَّزة</string>
     <string name="reader.hyphens">تقسيم الكلمات بواصلة</string>
     <string name="reader.images">الصور في الصفحات الداكنة</string>
     <string name="reader.images.dimmed">معتّمة</string>

@@ -515,6 +515,7 @@
     <string name="reader.highlight.yellow">黃色</string>
     <string name="reader.highlights">畫線</string>
     <string name="reader.highlights.empty">還沒有畫線。長按一個詞，然後拖動即可選取更多。</string>
+    <string name="reader.highlights.share">分享畫線</string>
     <string name="reader.hyphens">連字元斷詞</string>
     <string name="reader.images">深色頁面上的圖片</string>
     <string name="reader.images.dimmed">調暗</string>

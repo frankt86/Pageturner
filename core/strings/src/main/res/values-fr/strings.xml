@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Jaune</string>
     <string name="reader.highlights">Surlignages</string>
     <string name="reader.highlights.empty">Rien de surligné pour l\'instant. Appuyez longuement sur un mot, puis faites glisser pour en prendre plus.</string>
+    <string name="reader.highlights.share">Partager les surlignages</string>
     <string name="reader.hyphens">Césure</string>
     <string name="reader.images">Images sur pages sombres</string>
     <string name="reader.images.dimmed">Atténuées</string>

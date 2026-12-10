@@ -583,6 +583,7 @@
     <string name="reader.highlight.yellow">Galben</string>
     <string name="reader.highlights">Evidențieri</string>
     <string name="reader.highlights.empty">Nimic evidențiat încă. Ține apăsat pe un cuvânt, apoi trage ca să cuprinzi mai mult.</string>
+    <string name="reader.highlights.share">Distribuie evidențierile</string>
     <string name="reader.hyphens">Despărțire în silabe</string>
     <string name="reader.images">Imagini pe pagini întunecate</string>
     <string name="reader.images.dimmed">Estompate</string>

@@ -549,6 +549,7 @@
     <string name="reader.highlight.yellow">Gul</string>
     <string name="reader.highlights">Markeringer</string>
     <string name="reader.highlights.empty">Intet er markeret endnu. Hold fingeren på et ord, og træk for at få mere med.</string>
+    <string name="reader.highlights.share">Del markeringer</string>
     <string name="reader.hyphens">Orddeling</string>
     <string name="reader.images">Billeder på mørke sider</string>
     <string name="reader.images.dimmed">Dæmpet</string>

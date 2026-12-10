@@ -225,6 +225,8 @@ needs to be chosen again under **Settings > Library > Book folders**.
 - Long-press a word to select it and drag to select more. Pick one of four highlight colors, add a **Note**, or **Look up** the
   word in your dictionary or translation app.
 - Tap a highlight to change its color, edit its note or delete it.
+- **Share highlights**, at the top of the highlights tab, sends all highlights and notes of the book to another app,
+  like a notes app. They go as Markdown, with a heading for each chapter.
 
 ### Search
 

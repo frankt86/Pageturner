@@ -617,6 +617,7 @@
     <string name="reader.highlight.yellow">Żółty</string>
     <string name="reader.highlights">Zakreślenia</string>
     <string name="reader.highlights.empty">Nic jeszcze nie zostało zakreślone. Przytrzymaj słowo i przeciągnij, aby objąć więcej.</string>
+    <string name="reader.highlights.share">Udostępnij zakreślenia</string>
     <string name="reader.hyphens">Dzielenie wyrazów</string>
     <string name="reader.images">Obrazy na ciemnych stronach</string>
     <string name="reader.images.dimmed">Przyciemnione</string>
