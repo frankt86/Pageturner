@@ -52,7 +52,7 @@ Pageturner needs Android 9 or newer.
 - Select several books to set their series or author, to hide them, or to delete them. Hide a book, a series or a
   folder. Delete an audiobook or an ebook with its files. Mark a whole series as completed or not started yet.
 - The search finds audiobooks and ebooks by title, author and series, and accepts one typo per word.
-- The **Continue reading** card takes you back to the ebook you read last.
+- The **Continue reading** card takes you back to the ebook you read last. The Shelf widget shows your ebooks too.
 
 ### Ebooks and the reader
 

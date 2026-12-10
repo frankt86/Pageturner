@@ -27,6 +27,9 @@ class WidgetActions(
   internal fun openPlayer(): Action =
     actionStartActivity(mainActivityIntentProvider.currentBookIntent())
 
+  internal fun openEbook(uri: String): Action =
+    actionStartActivity(mainActivityIntentProvider.ebookIntent(uri))
+
   internal fun openLibrary(): Action =
     actionStartActivity(mainActivityIntentProvider.libraryIntent())
 }

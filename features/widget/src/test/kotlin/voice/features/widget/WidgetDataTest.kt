@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.SleepTimerState
@@ -87,6 +88,7 @@ class WidgetDataTest {
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
       currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
+      ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
       playStateManager = playStateManager,
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },

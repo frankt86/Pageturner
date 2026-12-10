@@ -1,6 +1,7 @@
 package voice.app.navigation
 
 import android.content.Intent
+import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -38,6 +39,11 @@ class StartDestinationProvider(
       if (bookId != null) {
         return listOf(Destination.BookOverview, Destination.Playback(bookId))
       }
+    }
+
+    val ebook = intent.getStringExtra(MainActivity.Companion.OPEN_EBOOK)
+    if (ebook != null) {
+      return listOf(Destination.BookOverview, Destination.Reader(ebook.toUri()))
     }
 
     if (intent.action == "playCurrent") {

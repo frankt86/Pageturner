@@ -283,11 +283,23 @@ class MainActivity : AppCompatActivity() {
     private const val SPLASH_SCREEN_TIMEOUT_MS = 2000L
 
     const val NI_GO_TO_BOOK = "niGotoBook"
+    const val OPEN_EBOOK = "openEbook"
     const val DEBUG_BACK_STACK = "debugBackStack"
 
     fun goToBookIntent(context: Context) =
       Intent(context, MainActivity::class.java).apply {
         putExtra(NI_GO_TO_BOOK, true)
+        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+      }
+
+    fun openEbookIntent(
+      context: Context,
+      uri: String,
+    ) =
+      Intent(context, MainActivity::class.java).apply {
+        // widget actions that differ only in their extras would share one PendingIntent
+        data = uri.toUri()
+        putExtra(OPEN_EBOOK, uri)
         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
       }
   }

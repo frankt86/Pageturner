@@ -229,11 +229,16 @@ private fun ShelfCover(
   images: WidgetImages,
   actions: WidgetActions,
 ) {
-  val description =
-    LocalContext.current.getString(StringsR.string.widget_shelf_play, item.book.title)
+  val (action, description) =
+    when (val target = item.book.target) {
+      is ShelfTarget.Audiobook ->
+        actions.playBook(target.id) to
+          LocalContext.current.getString(StringsR.string.widget_shelf_play, item.book.title)
+      is ShelfTarget.Ebook -> actions.openEbook(target.uri) to item.book.title
+    }
   Box(
     modifier =
-      GlanceModifier.width(size).height(size).clickable(actions.playBook(item.book.id)).semantics {
+      GlanceModifier.width(size).height(size).clickable(action).semantics {
         contentDescription = description
       },
     contentAlignment = Alignment.TopEnd,

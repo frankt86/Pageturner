@@ -28,6 +28,7 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
@@ -49,6 +50,7 @@ class WidgetData(
   private val customMetadataRepo: CustomMetadataRepo,
   private val currentBookResolver: Lazy<CurrentBookResolver>,
   private val currentBookStore: CurrentBookStore,
+  private val ebooksStore: EbooksStore,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
@@ -121,12 +123,13 @@ class WidgetData(
   internal val shelf: Flow<ShelfModel> =
     combine(
         library(),
+        ebooksStore.data,
         currentBookId,
         playing,
         colorSettings,
-      ) { books, currentBookId, playing, colorSettings ->
+      ) { books, ebooks, currentBookId, playing, colorSettings ->
         ShelfModel(
-          books = shelfBooks(books, currentBookId, playing),
+          books = shelfBooks(books, ebooks, currentBookId, playing),
           colorSettings = colorSettings,
         )
       }

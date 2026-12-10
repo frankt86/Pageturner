@@ -9,4 +9,6 @@ interface MainActivityIntentProvider {
   fun currentBookIntent(): Intent
 
   fun libraryIntent(): Intent
+
+  fun ebookIntent(uri: String): Intent
 }
