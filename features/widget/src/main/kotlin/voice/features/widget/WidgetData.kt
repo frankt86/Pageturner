@@ -103,16 +103,34 @@ class WidgetData(
       }
       .shareIn(scope, sharing, replay = 1)
 
+  private val audiobookLastPlayed: Flow<Long> =
+    currentBookId
+      .flatMapLatest { id ->
+        if (id == null) {
+          flowOf(0L)
+        } else {
+          bookRepository.flow(id).map { it?.content?.lastPlayedAt?.toEpochMilliseconds() ?: 0L }
+        }
+      }
+      .distinctUntilChanged()
+
+  private val readingEbook: Flow<NowPlayingBook?> =
+    combine(ebooksStore.data, audiobookLastPlayed, playing) { ebooks, lastPlayed, playing ->
+        readingEbook(ebooks, lastPlayed, playing)?.let(::nowPlayingEbook)
+      }
+      .distinctUntilChanged()
+
   internal val nowPlaying: Flow<NowPlayingModel> =
     combine(
-        currentBook,
+        combine(currentBook, readingEbook, ::Pair),
         playing,
         sleepTimer.state,
         colorSettings,
         libraryEmpty(),
-      ) { book, playing, sleepTimerState, colorSettings, libraryEmpty ->
+      ) { (book, ebook), playing, sleepTimerState, colorSettings, libraryEmpty ->
         NowPlayingModel(
-          book = book?.let { nowPlayingBook(it, playing, sleepTimerState, Clock.System.now()) },
+          book =
+            ebook ?: book?.let { nowPlayingBook(it, playing, sleepTimerState, Clock.System.now()) },
           libraryEmpty = libraryEmpty,
           colorSettings = colorSettings,
         )
@@ -173,7 +191,9 @@ class WidgetData(
       .flatMapLatest { id ->
         // only an empty widget asks, so the whole library isn't followed while a book plays
         if (id == null) {
-          bookRepository.flow().map { it.isEmpty() }
+          combine(bookRepository.flow(), ebooksStore.data) { books, ebooks ->
+            books.isEmpty() && ebooks.none { it.available && !it.hidden }
+          }
         } else {
           flowOf(false)
         }

@@ -21,6 +21,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -41,6 +42,7 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.unit.ColorProvider
+import java.text.NumberFormat
 import kotlinx.coroutines.flow.first
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -130,7 +132,12 @@ internal fun NowPlayingContent(
             NowPlayingLayout.Cover -> CoverLayout(state.book, state.cover, images, actions)
             NowPlayingLayout.Bar,
             NowPlayingLayout.Strip -> {
-              val sizes = stripSizes(size, LocalContext.current.resources.configuration.fontScale)
+              val sizes =
+                stripSizes(
+                  size,
+                  LocalContext.current.resources.configuration.fontScale,
+                  skippable = state.book.ebook == null,
+                )
               if (sizes == null) {
                 CoverLayout(state.book, state.cover, images, actions)
               } else {
@@ -159,12 +166,15 @@ private fun CoverLayout(
   val coverSize = min(size.width, size.height) - 8.dp
   val description =
     LocalContext.current.getString(
-      if (book.playing) StringsR.string.playback_action_pause
-      else StringsR.string.playback_action_play,
+      when {
+        book.ebook != null -> StringsR.string.playback_read_ebook
+        book.playing -> StringsR.string.playback_action_pause
+        else -> StringsR.string.playback_action_play
+      },
     )
   Box(
     modifier =
-      GlanceModifier.fillMaxSize().appWidgetBackground().clickable(actions.playPause()).semantics {
+      GlanceModifier.fillMaxSize().appWidgetBackground().clickable(actions.main(book)).semantics {
         contentDescription = description
       },
     contentAlignment = Alignment.Center,
@@ -179,7 +189,12 @@ private fun CoverLayout(
         size = coverSize,
         images = images,
       )
-      PlayBadge(playing = book.playing, size = coverSize * 0.55F, images = images)
+      PlayBadge(
+        playing = book.playing,
+        size = coverSize * 0.55F,
+        images = images,
+        read = book.ebook != null,
+      )
     }
   }
 }
@@ -198,7 +213,7 @@ private fun StripLayout(
       GlanceModifier.fillMaxSize()
         .appWidgetBackground()
         .widgetSurface(GlanceTheme.colors.widgetBackground, pill = true)
-        .clickable(actions.openPlayer())
+        .clickable(actions.open(book))
         .padding(STRIP_PADDING),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -254,6 +269,7 @@ internal data class StripSizes(
 internal fun stripSizes(
   size: DpSize,
   fontScale: Float = 1F,
+  skippable: Boolean = true,
 ): StripSizes? {
   val cover = (size.height - STRIP_PADDING * 2).coerceIn(36.dp, 72.dp)
   val button = (size.height - 24.dp).coerceIn(36.dp, 52.dp)
@@ -270,7 +286,8 @@ internal fun stripSizes(
   // the cover stays before the title: sighted listeners recognize their book faster by it, and it
   // needs less room
   val title = middle >= minTitle
-  val skips = if (title) skipButtons(room = middle - minTitle, button, STRIP_CONTROLS_GAP) else 0
+  val skips =
+    if (title && skippable) skipButtons(room = middle - minTitle, button, STRIP_CONTROLS_GAP) else 0
   return StripSizes(
     cover = cover,
     button = button,
@@ -322,7 +339,7 @@ private fun ArtLayout(
       GlanceModifier.fillMaxSize()
         .appWidgetBackground()
         .widgetSurface(GlanceTheme.colors.widgetBackground)
-        .clickable(actions.openPlayer()),
+        .clickable(actions.open(book)),
   ) {
     Image(
       provider =
@@ -350,7 +367,7 @@ private fun ArtLayout(
     ) {
       Column(modifier = GlanceModifier.defaultWeight()) {
         TitleText(
-          text = context.formatTimeLeft(book.remaining, compact = true),
+          text = context.leftText(book, compact = true),
           color = White,
           fontSize = 15.sp,
         )
@@ -365,12 +382,7 @@ private fun ArtLayout(
         )
       }
       Spacer(GlanceModifier.width(10.dp))
-      PlayButton(
-        playing = book.playing,
-        size = playSize,
-        images = images,
-        onClick = actions.playPause(),
-      )
+      MainButton(book = book, size = playSize, images = images, actions = actions)
     }
   }
 }
@@ -397,7 +409,7 @@ private fun HeroLayout(
       GlanceModifier.fillMaxSize()
         .appWidgetBackground()
         .widgetSurface(GlanceTheme.colors.widgetBackground)
-        .clickable(actions.openPlayer())
+        .clickable(actions.open(book))
         .padding(padding),
   ) {
     if (tall) {
@@ -502,7 +514,7 @@ private fun HeroProgress(
         } else {
           Spacer(GlanceModifier.defaultWeight())
         }
-        SubtitleText(text = context.formatTimeLeft(book.remaining), fontSize = 12.sp)
+        SubtitleText(text = context.leftText(book, compact = false), fontSize = 12.sp)
       }
     }
   }
@@ -517,6 +529,7 @@ private fun Controls(
   actions: WidgetActions,
   gap: Dp,
 ) {
+  val skips = if (book.ebook != null) 0 else skips
   Row(verticalAlignment = Alignment.CenterVertically) {
     if (skips >= 1) {
       SkipButton(
@@ -527,12 +540,7 @@ private fun Controls(
       )
       Spacer(GlanceModifier.width(gap))
     }
-    PlayButton(
-      playing = book.playing,
-      size = buttonSize,
-      images = images,
-      onClick = actions.playPause(),
-    )
+    MainButton(book = book, size = buttonSize, images = images, actions = actions)
     if (skips == 2) {
       Spacer(GlanceModifier.width(gap))
       SkipButton(
@@ -570,7 +578,8 @@ private fun Subtitle(
           },
       )
     compact || book.chapterName == null ->
-      SubtitleText(text = context.formatTimeLeft(book.remaining, compact = compact))
+      SubtitleText(text = context.leftText(book, compact = compact))
+    book.chapterNumber == 0 -> SubtitleText(text = book.chapterName, maxLines = maxLines)
     else ->
       SubtitleText(
         text =
@@ -860,3 +869,50 @@ private fun EmptyIcon(
 
 internal val WIDGET_RADIUS_BEFORE_S = 16.dp
 private val WhiteTrack = ColorProvider(Color.White.copy(alpha = 0.4F))
+
+/** An ebook opens in the reader, as it can't play. */
+@Composable
+private fun MainButton(
+  book: NowPlayingBook,
+  size: Dp,
+  images: WidgetImages,
+  actions: WidgetActions,
+) {
+  if (book.ebook != null) {
+    ShapeButton(
+      shape = WidgetShape.Cookie9,
+      size = size,
+      icon = UiR.drawable.ic_book,
+      contentDescription = LocalContext.current.getString(StringsR.string.playback_read_ebook),
+      images = images,
+      onClick = actions.openEbook(book.ebook),
+    )
+  } else {
+    PlayButton(
+      playing = book.playing,
+      size = size,
+      images = images,
+      onClick = actions.playPause(),
+    )
+  }
+}
+
+private fun WidgetActions.open(book: NowPlayingBook): Action =
+  book.ebook?.let(::openEbook) ?: openPlayer()
+
+private fun WidgetActions.main(book: NowPlayingBook): Action =
+  book.ebook?.let(::openEbook) ?: playPause()
+
+/** The time left in an audiobook, how much of an ebook is read. */
+private fun Context.leftText(
+  book: NowPlayingBook,
+  compact: Boolean,
+): String =
+  if (book.ebook != null) {
+    getString(
+      StringsR.string.playback_book_progress_read,
+      NumberFormat.getPercentInstance().format(book.progress.toDouble()),
+    )
+  } else {
+    formatTimeLeft(book.remaining, compact = compact)
+  }

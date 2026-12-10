@@ -137,6 +137,7 @@ internal fun PlayBadge(
   size: Dp,
   images: WidgetImages,
   modifier: GlanceModifier = GlanceModifier,
+  read: Boolean = false,
 ) {
   val shape = if (playing) WidgetShape.Square else WidgetShape.Cookie9
   Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
@@ -150,8 +151,11 @@ internal fun PlayBadge(
       shape = shape,
       size = size - 4.dp,
       icon =
-        if (playing) UiR.drawable.ic_pause_rounded_filled
-        else UiR.drawable.ic_play_arrow_rounded_filled,
+        when {
+          read -> UiR.drawable.ic_book
+          playing -> UiR.drawable.ic_pause_rounded_filled
+          else -> UiR.drawable.ic_play_arrow_rounded_filled
+        },
       contentDescription = null,
       images = images,
       onClick = null,
