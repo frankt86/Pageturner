@@ -85,6 +85,8 @@ internal fun ActionToolbar(
   onSkipSilenceClick: () -> Unit,
   onVolumeBoostClick: () -> Unit,
   modifier: Modifier = Modifier,
+  hasEbook: Boolean = false,
+  onReadEbookClick: () -> Unit = {},
 ) {
   val speedFormat = remember { DecimalFormat("0.0#") }
   HorizontalFloatingToolbar(
@@ -135,6 +137,15 @@ internal fun ActionToolbar(
         contentDescription = stringResource(R.string.playback_option_volume_boost),
         onClick = onVolumeBoostClick,
       )
+      if (hasEbook) {
+        ToolbarAction(
+          active = false,
+          icon = UiR.drawable.ic_book,
+          contentDescription = stringResource(R.string.playback_read_ebook),
+          onClick = onReadEbookClick,
+          selectable = false,
+        )
+      }
     }
   }
 }

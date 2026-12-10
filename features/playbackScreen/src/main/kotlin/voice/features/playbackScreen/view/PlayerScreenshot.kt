@@ -53,6 +53,7 @@ private fun PlayerScreenshot() {
         onSpeedChangeClick = {},
         onSkipSilenceClick = {},
         onVolumeBoostClick = {},
+        onReadEbookClick = {},
         onSkipToNext = {},
         onSkipToPrevious = {},
         onCloseClick = {},

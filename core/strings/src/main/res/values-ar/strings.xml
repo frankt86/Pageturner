@@ -577,6 +577,7 @@
     <string name="playback.jump_back.chapter">العودة إلى الفصل %1$d · %2$s</string>
     <string name="playback.option.skip_silence">تخطي الصمت</string>
     <string name="playback.option.volume_boost">تعزيز الصوت</string>
+    <string name="playback.read_ebook">اقرأ الكتاب الإلكتروني</string>
     <string name="playback.seek_bar">الموضع</string>
     <string name="playback.seek_bar.position">%1$s من %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -709,6 +710,7 @@
     <string name="reader.letter_spacing">تباعد الأحرف</string>
     <string name="reader.ligatures">الحروف المركّبة</string>
     <string name="reader.line_spacing">تباعد الأسطر</string>
+    <string name="reader.listen">استمع إلى الكتاب الصوتي</string>
     <string name="reader.look_up">البحث عن المعنى</string>
     <string name="reader.margin_bottom">الهامش السفلي</string>
     <string name="reader.margin_top">الهامش العلوي</string>

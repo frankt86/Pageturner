@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">Назад на погл. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Прескокни тишина</string>
     <string name="playback.option.volume_boost">Појачување на звук</string>
+    <string name="playback.read_ebook">Читај ја е-книгата</string>
     <string name="playback.seek_bar">Позиција</string>
     <string name="playback.seek_bar.position">%1$s од %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">Растојание меѓу буквите</string>
     <string name="reader.ligatures">Лигатури</string>
     <string name="reader.line_spacing">Проред</string>
+    <string name="reader.listen">Слушај ја аудиокнигата</string>
     <string name="reader.look_up">Побарај значење</string>
     <string name="reader.margin_bottom">Долна маргина</string>
     <string name="reader.margin_top">Горна маргина</string>

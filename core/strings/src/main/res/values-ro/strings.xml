@@ -484,6 +484,7 @@
     <string name="playback.jump_back.chapter">Înapoi la cap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Omitere liniște</string>
     <string name="playback.option.volume_boost">Amplificare volum</string>
+    <string name="playback.read_ebook">Citește cartea electronică</string>
     <string name="playback.seek_bar">Poziție</string>
     <string name="playback.seek_bar.position">%1$s din %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -607,6 +608,7 @@
     <string name="reader.letter_spacing">Spațiere între litere</string>
     <string name="reader.ligatures">Ligaturi</string>
     <string name="reader.line_spacing">Spațiere între rânduri</string>
+    <string name="reader.listen">Ascultă cartea audio</string>
     <string name="reader.look_up">Caută sensul</string>
     <string name="reader.margin_bottom">Margine jos</string>
     <string name="reader.margin_top">Margine sus</string>

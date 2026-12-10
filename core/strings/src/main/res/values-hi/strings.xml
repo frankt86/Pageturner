@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">अध्याय %1$d · %2$s पर वापस जाएँ</string>
     <string name="playback.option.skip_silence">मौन भाग छोड़ें</string>
     <string name="playback.option.volume_boost">आवाज बढ़ाएँ</string>
+    <string name="playback.read_ebook">ई-बुक पढ़ें</string>
     <string name="playback.seek_bar">स्थान</string>
     <string name="playback.seek_bar.position">%2$s में से %1$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">अक्षरों के बीच की दूरी</string>
     <string name="reader.ligatures">लिगेचर</string>
     <string name="reader.line_spacing">पंक्तियों के बीच की दूरी</string>
+    <string name="reader.listen">ऑडियोबुक सुनें</string>
     <string name="reader.look_up">मतलब देखें</string>
     <string name="reader.margin_bottom">नीचे का मार्जिन</string>
     <string name="reader.margin_top">ऊपर का मार्जिन</string>

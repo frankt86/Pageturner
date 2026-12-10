@@ -140,16 +140,19 @@ object ReaderProvider {
   fun readerNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.Reader> { key ->
       NavEntry(key) {
-        ReaderScreen(uri = key.uri)
+        ReaderScreen(uri = key.uri, startAt = key.startAt)
       }
     }
 }
 
 @Composable
-internal fun ReaderScreen(uri: Uri) {
+internal fun ReaderScreen(
+  uri: Uri,
+  startAt: Float?,
+) {
   val viewModel =
     retain(uri.toString()) {
-      rootGraphAs<ReaderGraph>().readerViewModelFactory.create(uri)
+      rootGraphAs<ReaderGraph>().readerViewModelFactory.create(uri, startAt)
     }
   val activity = LocalActivity.current
   DisposableEffect(viewModel) {
@@ -476,6 +479,8 @@ internal fun ReaderScreen(uri: Uri) {
         actions = settings.toolbarActions(),
         loaded = loaded != null,
         readingAloud = loaded?.readingAloud,
+        canListen = loaded?.audiobook == true,
+        onListenClick = viewModel::onListenClick,
         bookmarked =
           if (readium != null) {
             readium.bookmarks.any { readium.isOnPage(it, readium.locator) }
@@ -838,6 +843,8 @@ internal fun RowScope.ReaderActionButtons(
   loaded: Boolean,
   // null while the book loads
   readingAloud: Boolean?,
+  canListen: Boolean,
+  onListenClick: () -> Unit,
   // null while the book loads
   bookmarked: Boolean?,
   showSearch: Boolean,
@@ -925,6 +932,15 @@ internal fun RowScope.ReaderActionButtons(
                   if (readingAloud) StringsR.string.reader_stop_reading_aloud
                   else StringsR.string.reader_read_aloud,
                 ),
+            )
+          }
+        }
+      ReaderAction.Listen ->
+        if (canListen) {
+          IconButton(onClick = onListenClick) {
+            Icon(
+              painter = painterResource(UiR.drawable.ic_headphones),
+              contentDescription = stringResource(StringsR.string.reader_listen),
             )
           }
         }

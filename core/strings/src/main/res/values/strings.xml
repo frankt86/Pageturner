@@ -772,6 +772,8 @@
     <string name="playback.option.skip_silence">Skip Silence</string>
     <!-- Menu and dialog title for changing volume gain. -->
     <string name="playback.option.volume_boost">Volume boost</string>
+    <!-- Button on the player of an audiobook when the library also has its ebook. It opens the ebook in the reader at about the same place. -->
+    <string name="playback.read_ebook">Read the ebook</string>
     <!-- Content description for the seek bar on the playback screen, TalkBack reads it before the position. -->
     <string name="playback.seek_bar">Position</string>
     <!-- What TalkBack reads for the seek bar on the playback screen: the time in the chapter and its length, e.g. "2:10 of 9:56". -->
@@ -1003,6 +1005,8 @@
     <string name="reader.ligatures">Ligatures</string>
     <!-- Label of the slider in the display sheet of the ebook reader that sets the space between the lines of text. -->
     <string name="reader.line_spacing">Line spacing</string>
+    <!-- Button in the top bar of the ebook reader when the library also has the audiobook of the book. It plays the audiobook from about the same place. -->
+    <string name="reader.listen">Listen to the audiobook</string>
     <!-- Button under selected text in the ebook reader that opens the phone's dictionary or translation app for it. -->
     <string name="reader.look_up">Look up</string>
     <!-- Label of the slider in the display sheet of the ebook reader that sets the empty space below the text. -->

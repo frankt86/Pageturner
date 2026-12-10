@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">Tilbake til kap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Hopp over stillhet</string>
     <string name="playback.option.volume_boost">Lydstyrkeforsterkning</string>
+    <string name="playback.read_ebook">Les e-boka</string>
     <string name="playback.seek_bar">Posisjon</string>
     <string name="playback.seek_bar.position">%1$s av %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">Bokstavavstand</string>
     <string name="reader.ligatures">Ligaturer</string>
     <string name="reader.line_spacing">Linjeavstand</string>
+    <string name="reader.listen">Lytt til lydboka</string>
     <string name="reader.look_up">Slå opp</string>
     <string name="reader.margin_bottom">Nedre marg</string>
     <string name="reader.margin_top">Øvre marg</string>

@@ -484,6 +484,7 @@
     <string name="playback.jump_back.chapter">Retour au chap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Sauter les silences</string>
     <string name="playback.option.volume_boost">Augmentation du volume</string>
+    <string name="playback.read_ebook">Lire le livre numérique</string>
     <string name="playback.seek_bar">Position</string>
     <string name="playback.seek_bar.position">%1$s sur %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -607,6 +608,7 @@
     <string name="reader.letter_spacing">Espacement des lettres</string>
     <string name="reader.ligatures">Ligatures</string>
     <string name="reader.line_spacing">Interligne</string>
+    <string name="reader.listen">Écouter le livre audio</string>
     <string name="reader.look_up">Rechercher le sens</string>
     <string name="reader.margin_bottom">Marge inférieure</string>
     <string name="reader.margin_top">Marge supérieure</string>

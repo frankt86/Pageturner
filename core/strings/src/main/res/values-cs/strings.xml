@@ -515,6 +515,7 @@
     <string name="playback.jump_back.chapter">Zpět na kap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Přeskočit ticho</string>
     <string name="playback.option.volume_boost">Zesílení hlasitosti</string>
+    <string name="playback.read_ebook">Číst e-knihu</string>
     <string name="playback.seek_bar">Pozice</string>
     <string name="playback.seek_bar.position">%1$s z %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -641,6 +642,7 @@
     <string name="reader.letter_spacing">Mezery mezi písmeny</string>
     <string name="reader.ligatures">Ligatury</string>
     <string name="reader.line_spacing">Řádkování</string>
+    <string name="reader.listen">Poslechnout audioknihu</string>
     <string name="reader.look_up">Vyhledat význam</string>
     <string name="reader.margin_bottom">Dolní okraj</string>
     <string name="reader.margin_top">Horní okraj</string>

@@ -422,6 +422,7 @@
     <string name="playback.jump_back.chapter">Kembali ke Bab %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Lewati keheningan</string>
     <string name="playback.option.volume_boost">Peningkatan volume</string>
+    <string name="playback.read_ebook">Baca e-book</string>
     <string name="playback.seek_bar">Posisi</string>
     <string name="playback.seek_bar.position">%1$s dari %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -539,6 +540,7 @@
     <string name="reader.letter_spacing">Spasi huruf</string>
     <string name="reader.ligatures">Ligatur</string>
     <string name="reader.line_spacing">Spasi baris</string>
+    <string name="reader.listen">Dengarkan buku audio</string>
     <string name="reader.look_up">Cari arti</string>
     <string name="reader.margin_bottom">Margin bawah</string>
     <string name="reader.margin_top">Margin atas</string>

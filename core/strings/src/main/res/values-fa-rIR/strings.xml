@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">بازگشت به فصل %1$d · %2$s</string>
     <string name="playback.option.skip_silence">رد کردن بخش های حاوی سکوت</string>
     <string name="playback.option.volume_boost">افزایش ولوم صدا</string>
+    <string name="playback.read_ebook">خواندن کتاب الکترونیکی</string>
     <string name="playback.seek_bar">موقعیت</string>
     <string name="playback.seek_bar.position">%1$s از %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">فاصلهٔ حروف</string>
     <string name="reader.ligatures">حروف پیوسته</string>
     <string name="reader.line_spacing">فاصلهٔ خطوط</string>
+    <string name="reader.listen">گوش دادن به کتاب صوتی</string>
     <string name="reader.look_up">یافتن معنی</string>
     <string name="reader.margin_bottom">حاشیهٔ پایین</string>
     <string name="reader.margin_top">حاشیهٔ بالا</string>

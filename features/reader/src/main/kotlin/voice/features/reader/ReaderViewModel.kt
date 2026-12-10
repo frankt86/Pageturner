@@ -17,6 +17,8 @@ import dev.zacsweers.metro.AssistedInject
 import java.io.File
 import java.io.IOException
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -47,6 +49,10 @@ import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingPace
 import voice.core.data.ReadiumHighlight
+import voice.core.data.audiobookOf
+import voice.core.data.positionAtFraction
+import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.PdfOpenException
 import voice.core.ebook.PdfProblem
@@ -58,6 +64,8 @@ import voice.core.logging.api.Logger
 import voice.core.opds.komga.KomgaSync
 import voice.core.opds.komga.RemotePlace
 import voice.core.opds.komga.isSamePlaceAs
+import voice.core.playback.PlayerController
+import voice.navigation.Destination
 import voice.navigation.Navigator
 
 internal sealed interface ReaderContent {
@@ -112,6 +120,8 @@ internal sealed interface ReaderState {
     val fontImportFailed: Boolean = false,
     /** A themes file couldn't be written or had no themes. */
     val themesFileFailed: Boolean = false,
+    /** The library has the audiobook of this book. */
+    val audiobook: Boolean = false,
   ) : ReaderState
 }
 
@@ -155,7 +165,11 @@ class ReaderViewModel(
   private val komgaSync: KomgaSync,
   private val readingTime: ReadingTimeRecorder,
   private val readAloudSession: ReadAloudSession,
+  private val bookRepository: BookRepository,
+  private val playerController: PlayerController,
+  private val currentBookStore: CurrentBookStore,
   @Assisted private val uri: Uri,
+  @Assisted private val startAt: Float?,
 ) {
 
   private val bookId = BookId(uri)
@@ -186,6 +200,7 @@ class ReaderViewModel(
   private var fonts by mutableStateOf(emptyList<String>())
   private var fontImportFailed by mutableStateOf(false)
   private var themesFileFailed by mutableStateOf(false)
+  private var audiobook by mutableStateOf<BookId?>(null)
   private val neuralVoice by lazy { NeuralVoice(application) }
   private var naturalVoice by mutableStateOf(true)
   private var naturalReady by mutableStateOf(false)
@@ -263,6 +278,8 @@ class ReaderViewModel(
         return@launch
       }
       open(stored, stored.pdfPassword, typed = false)
+      audiobook =
+        withContext(dispatcherProvider.io) { bookRepository.all().audiobookOf(stored)?.id }
     }
   }
 
@@ -293,7 +310,7 @@ class ReaderViewModel(
         }
     }
     val newEngine = epub && settingsStore.data.first().newBookEngine
-    val book = if (newEngine) openReadium(stored) else null
+    val book = if (newEngine) openReadium(stored, startPlace()) else null
     val loaded =
       if (book == null) {
         try {
@@ -333,6 +350,7 @@ class ReaderViewModel(
     }
     readium = book
     content = loaded
+    if (startAt != null && loaded != null) moveTo(positionAt(loaded, startAt))
     Logger.d(
       "Showing the ${stored.format} after ${SystemClock.elapsedRealtime() - started} ms, in the new engine: ${book != null}",
     )
@@ -373,7 +391,7 @@ class ReaderViewModel(
     if (epub && !newEngine) {
       val _ = settingsStore.data.first { it.newBookEngine }
       val latest = store.data.first().firstOrNull { it.uri == uri } ?: stored
-      readium = openReadium(latest, remotePlace)
+      readium = openReadium(latest, remotePlace ?: startPlace())
     }
   }
 
@@ -394,6 +412,61 @@ class ReaderViewModel(
       }
     }
     return book
+  }
+
+  // the place in the audiobook it opened from, found like a place from Komga
+  private fun startPlace(): RemotePlace? = startAt?.let {
+    RemotePlace(
+      modified = System.currentTimeMillis(),
+      totalProgression = it.toDouble(),
+      href = null,
+      progression = null,
+      page = null,
+      completed = false,
+    )
+  }
+
+  private fun positionAt(
+    content: ReaderContent,
+    fraction: Float,
+  ): EbookPosition =
+    when (content) {
+      is ReaderContent.Epub -> {
+        var left = (content.totalLength * fraction.coerceIn(0F, 1F)).toInt()
+        val section =
+          content.chapters.indexOfFirst { chapter ->
+            (left < chapter.length).also { inside -> if (!inside) left -= chapter.length }
+          }
+        if (section == -1) EbookPosition(content.sectionCount - 1, 0)
+        else EbookPosition(section, left)
+      }
+      is ReaderContent.Pdf ->
+        EbookPosition((fraction * (content.sectionCount - 1)).roundToInt().coerceAtLeast(0), 0)
+    }
+
+  internal fun onListenClick() {
+    val id = audiobook ?: return
+    val fraction = readProgress ?: 0F
+    stopReadingAloud()
+    scope.launch {
+      val book = bookRepository.get(id) ?: return@launch
+      val (chapter, time) = book.positionAtFraction(fraction)
+      playerController.pauseIfCurrentBookDifferentFrom(id)
+      bookRepository.updateBook(id) {
+        it.copy(
+          currentChapter = chapter,
+          positionInChapter = time,
+          lastPlayedAt = Clock.System.now(),
+        )
+      }
+      // the player keeps the place of the book it has loaded and would write it back
+      if (currentBookStore.data.first() == id && playerController.livePlaybackState(id) != null) {
+        playerController.setPosition(time, chapter)
+      }
+      currentBookStore.updateData { id }
+      playerController.play()
+      navigator.goTo(Destination.Playback(id))
+    }
   }
 
   private suspend fun takeRemotePlace(
@@ -554,6 +627,7 @@ class ReaderViewModel(
           fonts = fonts,
           fontImportFailed = fontImportFailed,
           themesFileFailed = themesFileFailed,
+          audiobook = audiobook != null,
         )
     }
   }
@@ -1136,7 +1210,10 @@ class ReaderViewModel(
 
   @AssistedFactory
   interface Factory {
-    fun create(uri: Uri): ReaderViewModel
+    fun create(
+      uri: Uri,
+      startAt: Float?,
+    ): ReaderViewModel
   }
 }
 

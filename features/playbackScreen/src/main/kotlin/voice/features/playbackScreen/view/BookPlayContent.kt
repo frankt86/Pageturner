@@ -68,6 +68,7 @@ internal fun BookPlayContent(
   onBookmarkLongClick: () -> Unit,
   onSkipSilenceClick: () -> Unit,
   onVolumeBoostClick: () -> Unit,
+  onReadEbookClick: () -> Unit,
   onCloseClick: () -> Unit,
   onBookActionsClick: () -> Unit,
   onAuthorClick: (String) -> Unit,
@@ -197,6 +198,8 @@ internal fun BookPlayContent(
           onBookmarkLongClick = onBookmarkLongClick,
           onSkipSilenceClick = onSkipSilenceClick,
           onVolumeBoostClick = onVolumeBoostClick,
+          hasEbook = viewState.ebook != null,
+          onReadEbookClick = onReadEbookClick,
           // with labels the toolbar may get wider than the padded column on narrow phones
           modifier = Modifier.wrapContentWidth(unbounded = true).entrance(entrance, 4),
         )

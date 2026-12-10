@@ -453,6 +453,7 @@
     <string name="playback.jump_back.chapter">Πίσω στο κεφ. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Παράλειψη σιωπής</string>
     <string name="playback.option.volume_boost">Ενίσχυση έντασης</string>
+    <string name="playback.read_ebook">Διάβασε το ηλεκτρονικό βιβλίο</string>
     <string name="playback.seek_bar">Θέση</string>
     <string name="playback.seek_bar.position">%1$s από %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -573,6 +574,7 @@
     <string name="reader.letter_spacing">Απόσταση γραμμάτων</string>
     <string name="reader.ligatures">Συμπλέγματα χαρακτήρων</string>
     <string name="reader.line_spacing">Διάστιχο</string>
+    <string name="reader.listen">Άκου το ηχητικό βιβλίο</string>
     <string name="reader.look_up">Αναζήτηση σημασίας</string>
     <string name="reader.margin_bottom">Κάτω περιθώριο</string>
     <string name="reader.margin_top">Πάνω περιθώριο</string>

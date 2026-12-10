@@ -354,6 +354,7 @@ class BookPlayViewTest {
       onSpeedChangeClick = {},
       onSkipSilenceClick = {},
       onVolumeBoostClick = {},
+      onReadEbookClick = {},
       onSkipToNext = {},
       onSkipToPrevious = {},
       onCloseClick = {},

@@ -515,6 +515,7 @@
     <string name="playback.jump_back.chapter">Повернутися до розд. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Пропускати тишу</string>
     <string name="playback.option.volume_boost">Збільшення гучності</string>
+    <string name="playback.read_ebook">Читати електронну книгу</string>
     <string name="playback.seek_bar">Позиція</string>
     <string name="playback.seek_bar.position">%1$s з %2$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -641,6 +642,7 @@
     <string name="reader.letter_spacing">Міжлітерний інтервал</string>
     <string name="reader.ligatures">Лігатури</string>
     <string name="reader.line_spacing">Міжрядковий інтервал</string>
+    <string name="reader.listen">Слухати аудіокнигу</string>
     <string name="reader.look_up">Знайти значення</string>
     <string name="reader.margin_bottom">Нижнє поле</string>
     <string name="reader.margin_top">Верхнє поле</string>

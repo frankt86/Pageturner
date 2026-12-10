@@ -90,6 +90,7 @@ class ControlsTest {
         ReaderAction.Bookmark,
         ReaderAction.Contents,
         ReaderAction.HandsFree,
+        ReaderAction.Listen,
       ),
       settings.toolbarActions(),
     )

@@ -58,6 +58,8 @@ sealed interface Destination {
   @Serializable
   data class Reader(
     val uri: @Serializable(with = UriSerializer::class) Uri,
+    /** Opens the book at this part of it, from 0 to 1, instead of where it was left. */
+    val startAt: Float? = null,
   ) : Compose {
     override val trackingName: String
       get() = "Reader"

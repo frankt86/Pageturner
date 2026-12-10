@@ -140,6 +140,8 @@ private fun ReaderPreview(
             actions = settings.toolbarActions(),
             loaded = true,
             readingAloud = true,
+            canListen = false,
+            onListenClick = {},
             bookmarked = true,
             showSearch = true,
             auto = AutoMode.Turn,

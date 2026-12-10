@@ -422,6 +422,7 @@
     <string name="playback.jump_back.chapter">第%1$d章 · %2$s に戻る</string>
     <string name="playback.option.skip_silence">無音をスキップ</string>
     <string name="playback.option.volume_boost">音量ブースト</string>
+    <string name="playback.read_ebook">電子書籍で読む</string>
     <string name="playback.seek_bar">再生位置</string>
     <string name="playback.seek_bar.position">%2$s 中 %1$s</string>
     <plurals name="playback.seek_bar.position_minutes">
@@ -539,6 +540,7 @@
     <string name="reader.letter_spacing">文字間隔</string>
     <string name="reader.ligatures">合字</string>
     <string name="reader.line_spacing">行間</string>
+    <string name="reader.listen">オーディオブックで聴く</string>
     <string name="reader.look_up">意味を調べる</string>
     <string name="reader.margin_bottom">下の余白</string>
     <string name="reader.margin_top">上の余白</string>
