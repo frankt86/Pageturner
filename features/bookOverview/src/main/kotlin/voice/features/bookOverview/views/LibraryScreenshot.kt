@@ -20,6 +20,7 @@ private fun LibraryScreenshot() {
     BookOverview(
       viewState = screenshotState(),
       onSettingsClick = {},
+      onReadLogClick = {},
       onListeningClick = {},
       onBookClick = {},
       onBookLongClick = {},

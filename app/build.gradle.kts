@@ -240,6 +240,7 @@ dependencies {
   implementation(projects.core.foldersync)
   implementation(projects.core.opds)
   implementation(projects.features.opds)
+  implementation(projects.features.readLog)
 
   implementation(libs.appCompat)
   implementation(libs.lifecycle.compose)

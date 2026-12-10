@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Schneller</string>
     <string name="playback.speed.title">Abspielgeschwindigkeit</string>
     <string name="playback.volume_boost.off">Aus</string>
+    <string name="read_log.add">Buch hinzufügen</string>
+    <string name="read_log.empty.message">Bücher, die Du beendest, erscheinen hier von selbst. Du kannst auch die hinzufügen, die Du schon früher beendet hast.</string>
+    <string name="read_log.empty.title">Noch nichts beendet</string>
+    <string name="read_log.filter.all">Alle</string>
+    <string name="read_log.filter.listened">Gehört</string>
+    <string name="read_log.filter.read">Gelesen</string>
+    <string name="read_log.finished_on">Beendet am %s</string>
+    <string name="read_log.finished_on.label">Beendet am</string>
+    <string name="read_log.format.audiobook">Hörbuch</string>
+    <string name="read_log.format.ebook">E-Book</string>
+    <string name="read_log.format.print">Gedruckt</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d Stern</item>
+        <item quantity="other">%d Sterne</item>
+    </plurals>
+    <string name="read_log.remove">Von der Liste entfernen</string>
+    <string name="read_log.search.add_own">„%s“ selbst hinzufügen</string>
+    <string name="read_log.search.attribution">Buchdaten von Open Library</string>
+    <string name="read_log.search.error">Open Library ist nicht erreichbar</string>
+    <string name="read_log.search.hint">Titel oder Autor</string>
+    <string name="read_log.search.no_results">Keine Bücher gefunden</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d Buch dieses Jahr</item>
+        <item quantity="other">%d Bücher dieses Jahr</item>
+    </plurals>
+    <string name="read_log.title">Gelesen &amp; gehört</string>
     <string name="reader.auto_scroll">Automatisch scrollen</string>
     <string name="reader.auto_scroll.speed">Scrollgeschwindigkeit</string>
     <string name="reader.auto_turn">Automatisch blättern</string>

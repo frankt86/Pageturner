@@ -521,6 +521,36 @@
     <string name="playback.speed.increase">Rýchlejšie</string>
     <string name="playback.speed.title">Rýchlosť prehrávania</string>
     <string name="playback.volume_boost.off">Vypnuté</string>
+    <string name="read_log.add">Pridať knihu</string>
+    <string name="read_log.empty.message">Knihy, ktoré dočítate alebo dopočúvate, sa tu zobrazia samy. Môžete sem pridať aj knihy dokončené skôr.</string>
+    <string name="read_log.empty.title">Zatiaľ žiadne dokončené knihy</string>
+    <string name="read_log.filter.all">Všetky</string>
+    <string name="read_log.filter.listened">Vypočuté</string>
+    <string name="read_log.filter.read">Prečítané</string>
+    <string name="read_log.finished_on">Dokončené %s</string>
+    <string name="read_log.finished_on.label">Dátum dokončenia</string>
+    <string name="read_log.format.audiobook">Zvuková kniha</string>
+    <string name="read_log.format.ebook">E-kniha</string>
+    <string name="read_log.format.print">Tlačená</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d hviezdička</item>
+        <item quantity="few">%d hviezdičky</item>
+        <item quantity="many">%d hviezdičky</item>
+        <item quantity="other">%d hviezdičiek</item>
+    </plurals>
+    <string name="read_log.remove">Odstrániť zo zoznamu</string>
+    <string name="read_log.search.add_own">Pridať „%s“ ručne</string>
+    <string name="read_log.search.attribution">Údaje o knihách z Open Library</string>
+    <string name="read_log.search.error">Nedá sa pripojiť k Open Library</string>
+    <string name="read_log.search.hint">Názov alebo autor</string>
+    <string name="read_log.search.no_results">Nenašli sa žiadne knihy</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d kniha tento rok</item>
+        <item quantity="few">%d knihy tento rok</item>
+        <item quantity="many">%d knihy tento rok</item>
+        <item quantity="other">%d kníh tento rok</item>
+    </plurals>
+    <string name="read_log.title">Prečítané a vypočuté</string>
     <string name="reader.auto_scroll">Automaticky posúvať</string>
     <string name="reader.auto_scroll.speed">Rýchlosť posúvania</string>
     <string name="reader.auto_turn">Automaticky otáčať strany</string>

@@ -59,6 +59,7 @@ internal fun LibraryTopBar(
   scrollBehavior: SearchBarScrollBehavior?,
   onSearchClick: () -> Unit,
   onFilterClick: () -> Unit,
+  onReadLogClick: () -> Unit,
   onSettingsClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -89,6 +90,12 @@ internal fun LibraryTopBar(
               contentDescription = stringResource(StringsR.string.library_filter),
             )
           }
+        }
+        IconButton(onClick = onReadLogClick) {
+          Icon(
+            painter = painterResource(UiR.drawable.ic_history),
+            contentDescription = stringResource(StringsR.string.read_log_title),
+          )
         }
         SettingsIcon(
           showFolderAccessBadge = showFolderAccessBadge,
@@ -169,6 +176,7 @@ private fun LibraryTopBarPreview() {
       scrollBehavior = null,
       onSearchClick = {},
       onFilterClick = {},
+      onReadLogClick = {},
       onSettingsClick = {},
     )
   }

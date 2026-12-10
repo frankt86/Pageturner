@@ -521,6 +521,36 @@
     <string name="playback.speed.increase">Быстрее</string>
     <string name="playback.speed.title">Скорость воспроизведения</string>
     <string name="playback.volume_boost.off">Выкл.</string>
+    <string name="read_log.add">Добавить книгу</string>
+    <string name="read_log.empty.message">Дочитанные и дослушанные книги появятся здесь сами. Можно добавить и те, что вы закончили раньше.</string>
+    <string name="read_log.empty.title">Законченных книг пока нет</string>
+    <string name="read_log.filter.all">Все</string>
+    <string name="read_log.filter.listened">Прослушанные</string>
+    <string name="read_log.filter.read">Прочитанные</string>
+    <string name="read_log.finished_on">Закончена %s</string>
+    <string name="read_log.finished_on.label">Дата окончания</string>
+    <string name="read_log.format.audiobook">Аудиокнига</string>
+    <string name="read_log.format.ebook">Электронная книга</string>
+    <string name="read_log.format.print">Бумажная</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d звезда</item>
+        <item quantity="few">%d звезды</item>
+        <item quantity="many">%d звёзд</item>
+        <item quantity="other">%d звезды</item>
+    </plurals>
+    <string name="read_log.remove">Убрать из списка</string>
+    <string name="read_log.search.add_own">Добавить «%s» вручную</string>
+    <string name="read_log.search.attribution">Данные о книгах из Open Library</string>
+    <string name="read_log.search.error">Нет связи с Open Library</string>
+    <string name="read_log.search.hint">Название или автор</string>
+    <string name="read_log.search.no_results">Книги не найдены</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d книга за этот год</item>
+        <item quantity="few">%d книги за этот год</item>
+        <item quantity="many">%d книг за этот год</item>
+        <item quantity="other">%d книги за этот год</item>
+    </plurals>
+    <string name="read_log.title">Прочитано и прослушано</string>
     <string name="reader.auto_scroll">Автопрокрутка</string>
     <string name="reader.auto_scroll.speed">Скорость прокрутки</string>
     <string name="reader.auto_turn">Листать автоматически</string>

@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Sneller</string>
     <string name="playback.speed.title">Afspeelsnelheid</string>
     <string name="playback.volume_boost.off">Uit</string>
+    <string name="read_log.add">Boek toevoegen</string>
+    <string name="read_log.empty.message">Boeken die je uit hebt, verschijnen hier vanzelf. Je kunt ook boeken toevoegen die je eerder al uit had.</string>
+    <string name="read_log.empty.title">Nog niets voltooid</string>
+    <string name="read_log.filter.all">Alle</string>
+    <string name="read_log.filter.listened">Geluisterd</string>
+    <string name="read_log.filter.read">Gelezen</string>
+    <string name="read_log.finished_on">Voltooid op %s</string>
+    <string name="read_log.finished_on.label">Datum voltooid</string>
+    <string name="read_log.format.audiobook">Luisterboek</string>
+    <string name="read_log.format.ebook">E-book</string>
+    <string name="read_log.format.print">Gedrukt</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d ster</item>
+        <item quantity="other">%d sterren</item>
+    </plurals>
+    <string name="read_log.remove">Van de lijst verwijderen</string>
+    <string name="read_log.search.add_own">“%s” zelf toevoegen</string>
+    <string name="read_log.search.attribution">Boekgegevens van Open Library</string>
+    <string name="read_log.search.error">Open Library is niet bereikbaar</string>
+    <string name="read_log.search.hint">Titel of auteur</string>
+    <string name="read_log.search.no_results">Geen boeken gevonden</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d boek dit jaar</item>
+        <item quantity="other">%d boeken dit jaar</item>
+    </plurals>
+    <string name="read_log.title">Gelezen &amp; geluisterd</string>
     <string name="reader.auto_scroll">Automatisch scrollen</string>
     <string name="reader.auto_scroll.speed">Scrollsnelheid</string>
     <string name="reader.auto_turn">Automatisch bladeren</string>

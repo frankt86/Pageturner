@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Nopeammin</string>
     <string name="playback.speed.title">Toiston nopeus</string>
     <string name="playback.volume_boost.off">Pois</string>
+    <string name="read_log.add">Lisää kirja</string>
+    <string name="read_log.empty.message">Kirjat, jotka saat loppuun, näkyvät täällä itsestään. Voit lisätä myös aiemmin loppuun saamasi kirjat.</string>
+    <string name="read_log.empty.title">Ei vielä valmiita kirjoja</string>
+    <string name="read_log.filter.all">Kaikki</string>
+    <string name="read_log.filter.listened">Kuunnellut</string>
+    <string name="read_log.filter.read">Luetut</string>
+    <string name="read_log.finished_on">Valmis %s</string>
+    <string name="read_log.finished_on.label">Valmistumispäivä</string>
+    <string name="read_log.format.audiobook">Äänikirja</string>
+    <string name="read_log.format.ebook">E-kirja</string>
+    <string name="read_log.format.print">Painettu</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d tähti</item>
+        <item quantity="other">%d tähteä</item>
+    </plurals>
+    <string name="read_log.remove">Poista listalta</string>
+    <string name="read_log.search.add_own">Lisää ”%s” itse</string>
+    <string name="read_log.search.attribution">Kirjojen tiedot: Open Library</string>
+    <string name="read_log.search.error">Open Libraryyn ei saada yhteyttä</string>
+    <string name="read_log.search.hint">Nimi tai tekijä</string>
+    <string name="read_log.search.no_results">Kirjoja ei löytynyt</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d kirja tänä vuonna</item>
+        <item quantity="other">%d kirjaa tänä vuonna</item>
+    </plurals>
+    <string name="read_log.title">Luetut &amp; kuunnellut</string>
     <string name="reader.auto_scroll">Vieritä automaattisesti</string>
     <string name="reader.auto_scroll.speed">Vierityksen nopeus</string>
     <string name="reader.auto_turn">Käännä sivuja automaattisesti</string>
