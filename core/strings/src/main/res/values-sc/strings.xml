@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">Sèrie</string>
     <string name="book.edit.title.label">Tìtulu</string>
     <string name="book.hide">Cua dae sa biblioteca</string>
+    <string name="book.pair.audiobook">Acàpia cun un audiolibru</string>
+    <string name="book.pair.ebook">Acàpia cun un libru eletrònicu</string>
+    <string name="book.pair.empty">Galu non b\'at nudda de acapiare</string>
+    <string name="book.pair.none">Peruna acapiadura</string>
     <string name="book.select">Seletziona</string>
     <string name="book.show">Mustra in sa biblioteca</string>
     <plurals name="book.split.action">

@@ -31,6 +31,10 @@
     <string name="book.edit.series.label">Série</string>
     <string name="book.edit.title.label">Título</string>
     <string name="book.hide">Ocultar da biblioteca</string>
+    <string name="book.pair.audiobook">Vincular a um audiolivro</string>
+    <string name="book.pair.ebook">Vincular a um e-book</string>
+    <string name="book.pair.empty">Ainda não há nada para vincular</string>
+    <string name="book.pair.none">Sem vínculo</string>
     <string name="book.select">Selecionar</string>
     <string name="book.show">Mostrar na biblioteca</string>
     <plurals name="book.split.action">

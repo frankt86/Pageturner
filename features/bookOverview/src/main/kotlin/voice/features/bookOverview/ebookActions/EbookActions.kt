@@ -31,6 +31,7 @@ import voice.features.bookOverview.bottomSheet.BookActionsContent
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.DeleteBookSheet
 import voice.features.bookOverview.editBook.EditBookSheet
+import voice.features.bookOverview.pair.PairSheet
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.OverlayNav
@@ -66,7 +67,11 @@ private fun EbookActions(uri: Uri) {
   var pickingCover by rememberSaveable { mutableStateOf(false) }
   fun closeIfDone() {
     if (
-      !showMenu && !pickingCover && viewModel.editState == null && viewModel.deleteState == null
+      !showMenu &&
+        !pickingCover &&
+        viewModel.editState == null &&
+        viewModel.deleteState == null &&
+        viewModel.pairState == null
     ) {
       viewModel.onClose()
     }
@@ -103,6 +108,20 @@ private fun EbookActions(uri: Uri) {
         onDeleteCheckBoxCheck = viewModel::onDeleteCheckBoxCheck,
       )
     }
+  }
+  val pairState = viewModel.pairState
+  if (pairState != null) {
+    PairSheet(
+      state = pairState,
+      onPick = {
+        viewModel.onPairPick(it)
+        closeIfDone()
+      },
+      onDismiss = {
+        viewModel.onPairDismiss()
+        closeIfDone()
+      },
+    )
   }
   val editState = viewModel.editState
   if (editState != null) {
@@ -169,6 +188,7 @@ private fun EbookActions(uri: Uri) {
                   getContentLauncher.launch("image/*")
                   hideThen {}
                 }
+              BottomSheetItem.PairAudiobook -> hideThen(viewModel::onPair)
               BottomSheetItem.Hide -> hideThen(viewModel::onHide)
               BottomSheetItem.Show -> hideThen(viewModel::onShow)
               BottomSheetItem.Select -> hideThen(viewModel::onSelect)

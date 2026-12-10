@@ -60,6 +60,10 @@ public data class Ebook(
   val chapterNames: List<String> = emptyList(),
   // books read before chapter names were, read their file once more
   val chaptersRead: Boolean = false,
+  /** The audiobook the listener paired with this book, as a [BookId] value. */
+  val pairedAudiobook: String? = null,
+  /** Set when the listener said that no audiobook is the same book, so none is found by title. */
+  val unpaired: Boolean = false,
 ) {
 
   val title: String

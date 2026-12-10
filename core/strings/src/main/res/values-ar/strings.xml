@@ -37,6 +37,10 @@
     <string name="book.edit.series.label">السلسلة</string>
     <string name="book.edit.title.label">العنوان</string>
     <string name="book.hide">إخفاء من المكتبة</string>
+    <string name="book.pair.audiobook">ربط بكتاب صوتي</string>
+    <string name="book.pair.ebook">ربط بكتاب إلكتروني</string>
+    <string name="book.pair.empty">لا يوجد ما يمكن ربطه بعد</string>
+    <string name="book.pair.none">بلا ربط</string>
     <string name="book.select">تحديد</string>
     <string name="book.show">إظهار في المكتبة</string>
     <plurals name="book.split.action">

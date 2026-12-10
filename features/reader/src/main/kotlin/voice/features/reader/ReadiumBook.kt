@@ -26,8 +26,10 @@ import org.readium.r2.shared.util.use
 import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 import voice.core.data.Ebook
+import voice.core.data.EditionPlace
 import voice.core.data.HighlightColor
 import voice.core.data.ReadingPace
+import voice.core.data.chapterIn
 import voice.core.logging.api.Logger
 import voice.core.opds.komga.RemotePlace
 
@@ -178,6 +180,34 @@ internal class ReadiumBook(
   }
 }
 
+/**
+ * The chapter of the table of contents with the title of the chapter of [place], else the same part
+ * of the whole book.
+ */
+internal suspend fun Publication.locatorAt(
+  place: EditionPlace,
+  positions: List<Locator>,
+): Locator? {
+  val links = tableOfContents.ifEmpty { readingOrder }.flattenWithDepth().map { it.second }
+  val starts = links.map { link ->
+    val href = link.url().removeFragment()
+    positions
+      .firstOrNull { it.href.removeFragment() == href }
+      ?.locations
+      ?.totalProgression
+      ?.toFloat() ?: place.fraction
+  }
+  val chapter = place.chapterIn(titles = links.map { it.title }, starts = starts)?.let { links[it] }
+  val locator = chapter?.let { locatorFromLink(it) }
+  return when {
+    locator == null -> locateProgression(place.fraction.toDouble())
+    // a file can hold several chapters, so the part of the file only fits a chapter of its own
+    chapter.url().fragment == null ->
+      locator.copyWithLocations(progression = place.inChapter.toDouble())
+    else -> locator
+  }
+}
+
 private fun List<Link>.flattenWithDepth(depth: Int = 0): List<Pair<Int, Link>> {
   return flatMap { link -> listOf(depth to link) + link.children.flattenWithDepth(depth + 1) }
 }
@@ -236,6 +266,8 @@ internal suspend fun openReadiumBook(
   ebook: Ebook,
   /** A newer place from the server, which wins over the one saved. */
   remotePlace: RemotePlace? = null,
+  /** The place of the other edition of the book, which wins over all others. */
+  start: EditionPlace? = null,
 ): ReadiumBook? {
   val url = uri.toAbsoluteUrl() ?: return null
   val httpClient = DefaultHttpClient()
@@ -267,13 +299,15 @@ internal suspend fun openReadiumBook(
     return null
   }
   // without a place from the new engine, start about where the old one was
+  val positions = publication.positions()
   val locator =
-    remotePlace?.let { publication.locatorAt(it) }
+    start?.let { publication.locatorAt(it, positions) }
+      ?: remotePlace?.let { publication.locatorAt(it) }
       ?: ebook.readiumLocator?.toLocator()
       ?: ebook.progress.takeIf { it > 0F }?.let { publication.locateProgression(it.toDouble()) }
   return ReadiumBook(
     publication = publication,
-    positions = publication.positions(),
+    positions = positions,
     locator = locator,
     bookmarks = ebook.readiumBookmarks.mapNotNull { it.toLocator() },
     highlights =

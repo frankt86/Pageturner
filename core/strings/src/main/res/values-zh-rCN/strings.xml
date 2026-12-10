@@ -27,6 +27,10 @@
     <string name="book.edit.series.label">系列</string>
     <string name="book.edit.title.label">书名</string>
     <string name="book.hide">从书库中隐藏</string>
+    <string name="book.pair.audiobook">与有声书配对</string>
+    <string name="book.pair.ebook">与电子书配对</string>
+    <string name="book.pair.empty">暂时没有可配对的书</string>
+    <string name="book.pair.none">不配对</string>
     <string name="book.select">选择</string>
     <string name="book.show">在书库中显示</string>
     <plurals name="book.split.action">

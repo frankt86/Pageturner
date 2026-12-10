@@ -42,9 +42,9 @@ import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
 import voice.core.data.ebookOf
+import voice.core.data.editionPlace
 import voice.core.data.markForPosition
 import voice.core.data.nameKey
-import voice.core.data.playedFraction
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.seriesLine
@@ -360,9 +360,9 @@ class BookPlayViewModel(
       val book = bookRepository.get(bookId) ?: return@launch
       val ebook = ebooksStore.data.first().ebookOf(book) ?: return@launch
       val live = player.livePlaybackState(bookId)
-      val fraction = live?.let(book::overlay)?.playedFraction ?: book.playedFraction
+      val place = (live?.let(book::overlay) ?: book).editionPlace()
       if (live?.isPlaying == true) player.pause()
-      navigator.goTo(Destination.Reader(ebook.uri, startAt = fraction))
+      navigator.goTo(Destination.Reader(ebook.uri, start = place))
     }
   }
 

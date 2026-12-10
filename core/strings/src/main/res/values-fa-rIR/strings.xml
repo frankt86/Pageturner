@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">مجموعه</string>
     <string name="book.edit.title.label">عنوان</string>
     <string name="book.hide">پنهان کردن از کتابخانه</string>
+    <string name="book.pair.audiobook">پیوند با کتاب صوتی</string>
+    <string name="book.pair.ebook">پیوند با کتاب الکترونیکی</string>
+    <string name="book.pair.empty">هنوز چیزی برای پیوند نیست</string>
+    <string name="book.pair.none">بدون پیوند</string>
     <string name="book.select">انتخاب</string>
     <string name="book.show">نمایش در کتابخانه</string>
     <plurals name="book.split.action">

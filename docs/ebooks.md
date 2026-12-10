@@ -232,10 +232,15 @@ needs to be chosen again under **Settings > Library > Book folders**.
 
 When your library has the ebook and the audiobook of one book, you can switch between them. The reader shows a
 headphones button that plays the audiobook, and the player shows a book button that opens the ebook. Each one goes to
-about the same place: the same part of the whole book, so the front matter can put it a page or two off.
+the chapter of the same title, and as far into it as you are now. When no chapter has the same title, like "Chapter 3"
+and "The Wedding", it goes to the same part of the whole book, so the front matter can put it a page or two off.
 
 Pageturner pairs the two when their titles match, like "The Hobbit" and "The Hobbit (Unabridged)", or when they share a
 series and part. When both have an author, the authors have to match too.
+
+When the names differ too much, pair them by hand: long-press the book in the library and tap **Pair with an ebook** or
+**Pair with an audiobook**. Pick the other edition from the list, or **No pair** when no book in the list is the same
+one.
 
 ### Search
 
@@ -260,6 +265,9 @@ buttons on headphones pause and continue it.
 
 To stop after a time, pick a **Sleep timer** before you tap **Start reading**: 15, 30, 45 or 60 minutes, or the end of the
 chapter. Tap the chip again to turn it off. The timer starts with each start of reading aloud.
+
+Before a timed sleep timer stops, the voice fades out, like an audiobook does. Shake the phone while it fades to start the
+timer again. Shake it in the 30 seconds after it stopped to read on.
 
 ## The Readium engine
 

@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">Serie</string>
     <string name="book.edit.title.label">Tittel</string>
     <string name="book.hide">Skjul fra biblioteket</string>
+    <string name="book.pair.audiobook">Koble til en lydbok</string>
+    <string name="book.pair.ebook">Koble til en e-bok</string>
+    <string name="book.pair.empty">Ingenting å koble til ennå</string>
+    <string name="book.pair.none">Ingen kobling</string>
     <string name="book.select">Velg</string>
     <string name="book.show">Vis i biblioteket</string>
     <plurals name="book.split.action">

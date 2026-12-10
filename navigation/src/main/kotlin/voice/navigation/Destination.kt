@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import voice.core.common.serialization.UriSerializer
 import voice.core.data.BookId
+import voice.core.data.EditionPlace
 import voice.core.data.folders.FolderType
 
 sealed interface Destination {
@@ -58,8 +59,8 @@ sealed interface Destination {
   @Serializable
   data class Reader(
     val uri: @Serializable(with = UriSerializer::class) Uri,
-    /** Opens the book at this part of it, from 0 to 1, instead of where it was left. */
-    val startAt: Float? = null,
+    /** Opens the book at the place of its other edition, instead of where it was left. */
+    val start: EditionPlace? = null,
   ) : Compose {
     override val trackingName: String
       get() = "Reader"

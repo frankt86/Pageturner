@@ -29,6 +29,10 @@
     <string name="book.edit.series.label">Seri</string>
     <string name="book.edit.title.label">Başlık</string>
     <string name="book.hide">Kitaplıktan gizle</string>
+    <string name="book.pair.audiobook">Sesli kitapla eşleştir</string>
+    <string name="book.pair.ebook">E-kitapla eşleştir</string>
+    <string name="book.pair.empty">Henüz eşleştirilecek bir şey yok</string>
+    <string name="book.pair.none">Eşleştirme yok</string>
     <string name="book.select">Seç</string>
     <string name="book.show">Kitaplıkta göster</string>
     <plurals name="book.split.action">

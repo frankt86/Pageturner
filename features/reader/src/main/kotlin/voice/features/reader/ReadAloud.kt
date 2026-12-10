@@ -1,6 +1,7 @@
 package voice.features.reader
 
 import android.content.Context
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.UUID
@@ -40,6 +41,7 @@ internal class ReadAloud(context: Context) {
   suspend fun speak(
     text: String,
     speed: Float,
+    volume: Float,
   ): Boolean {
     if (!ready.await()) return false
     textToSpeech.setSpeechRate(speed)
@@ -50,7 +52,14 @@ internal class ReadAloud(context: Context) {
         pending.remove(id)
         textToSpeech.stop()
       }
-      if (textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) {
+      if (
+        textToSpeech.speak(
+          text,
+          TextToSpeech.QUEUE_FLUSH,
+          Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) },
+          id,
+        ) == TextToSpeech.ERROR
+      ) {
         pending.remove(id)?.resume(Unit)
       }
     }

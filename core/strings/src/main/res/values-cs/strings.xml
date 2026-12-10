@@ -33,6 +33,10 @@
     <string name="book.edit.series.label">Série</string>
     <string name="book.edit.title.label">Název</string>
     <string name="book.hide">Skrýt z knihovny</string>
+    <string name="book.pair.audiobook">Spárovat s audioknihou</string>
+    <string name="book.pair.ebook">Spárovat s e-knihou</string>
+    <string name="book.pair.empty">Zatím není s čím spárovat</string>
+    <string name="book.pair.none">Bez párování</string>
     <string name="book.select">Vybrat</string>
     <string name="book.show">Zobrazit v knihovně</string>
     <plurals name="book.split.action">

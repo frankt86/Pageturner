@@ -5,6 +5,7 @@ dependencies {
   implementation(projects.core.ebook)
   implementation(projects.core.opds)
   implementation(projects.core.playback.api)
+  implementation(projects.core.sleeptimer.api)
 
   implementation(libs.lifecycle.compose)
   implementation(libs.navigation3.ui)

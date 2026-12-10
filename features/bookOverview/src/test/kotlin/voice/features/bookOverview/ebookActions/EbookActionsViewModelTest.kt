@@ -273,6 +273,35 @@ class EbookActionsViewModelTest {
   }
 
   @Test
+  fun `the ebook pairs with the audiobook the listener picks`() = scope.runTest {
+    val named = book(name = "Book", author = null)
+    val picked = book(name = "Unabridged recording", author = null)
+    coEvery { repo.all() } returns listOf(named, picked)
+    coEvery { repo.get(picked.id) } returns picked
+
+    viewModel.onPair()
+    assertEquals(named.id, viewModel.pairState?.paired)
+    assertEquals(named.id, viewModel.pairState?.candidates?.first()?.id)
+
+    viewModel.onPairPick(picked.id)
+    testScheduler.advanceUntilIdle()
+
+    assertNull(viewModel.pairState)
+    assertEquals(picked.id.value, stored().pairedAudiobook)
+  }
+
+  @Test
+  fun `no pair keeps the ebook from pairing by its name`() = scope.runTest {
+    coEvery { repo.all() } returns listOf(book(name = "Book", author = null))
+
+    viewModel.onPair()
+    viewModel.onPairPick(null)
+    testScheduler.advanceUntilIdle()
+
+    assertTrue(stored().unpaired)
+  }
+
+  @Test
   fun `the sheet offers to hide or delete a book, and to show a hidden one`() = scope.runTest {
     backgroundScope
       .launchMolecule(RecompositionMode.Immediate) {
@@ -286,6 +315,7 @@ class EbookActionsViewModelTest {
               BottomSheetItem.Edit,
               BottomSheetItem.InternetCover,
               BottomSheetItem.FileCover,
+              BottomSheetItem.PairAudiobook,
               BottomSheetItem.Hide,
               BottomSheetItem.DeleteBook,
             ),

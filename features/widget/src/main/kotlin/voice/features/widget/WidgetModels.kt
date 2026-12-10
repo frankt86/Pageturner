@@ -8,6 +8,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Ebook
@@ -66,6 +71,8 @@ internal data class NowPlayingBook(
   val playing: Boolean,
   val finished: Boolean,
   val sleepTimerEnd: SleepTimerEnd?,
+  /** Set when the book is an ebook that was read after the audiobook played, as its uri. */
+  val ebook: String? = null,
 )
 
 /** When a running sleep timer stops playback, rounded to the minute as the widgets show minutes. */
@@ -144,6 +151,55 @@ internal fun nowPlayingBook(
     sleepTimerEnd = sleepTimerEnd(sleepTimer, playing, book, now),
   )
 }
+
+/**
+ * The ebook read last, if it was read after the current audiobook played. While an audiobook plays,
+ * that audiobook is what the widget shows.
+ */
+internal fun readingEbook(
+  ebooks: List<Ebook>,
+  audiobookLastPlayed: Long,
+  playing: Boolean,
+): Ebook? {
+  if (playing) return null
+  return ebooks
+    .filter { it.available && !it.hidden && it.lastOpened > 0 && it.progress < EBOOK_FINISHED }
+    .maxByOrNull { it.lastRead }
+    ?.takeIf { it.lastRead > audiobookLastPlayed }
+}
+
+private val Ebook.lastRead: Long
+  get() = maxOf(lastOpened, positionModified)
+
+internal fun nowPlayingEbook(ebook: Ebook): NowPlayingBook =
+  NowPlayingBook(
+    title = ebook.title,
+    cover = ebook.shownCover,
+    chapterName = ebook.readiumLocator?.let(::locatorTitle),
+    chapterNumber = 0,
+    chapterCount = 0,
+    progress = ebook.progress.coerceIn(0F, 1F).roundToPercent(),
+    remaining = Duration.ZERO,
+    duration = Duration.ZERO,
+    speed = 1F,
+    playing = false,
+    finished = false,
+    sleepTimerEnd = null,
+    ebook = ebook.uri.toString(),
+  )
+
+private fun locatorTitle(locator: String): String? =
+  try {
+    (Json.parseToJsonElement(locator) as? JsonObject)
+      ?.get("title")
+      ?.jsonPrimitive
+      ?.contentOrNull
+      ?.takeIf { it.isNotBlank() }
+  } catch (_: SerializationException) {
+    null
+  } catch (_: IllegalArgumentException) {
+    null
+  }
 
 internal fun sleepTimerEnd(
   state: SleepTimerState,
