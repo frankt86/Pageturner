@@ -937,7 +937,7 @@ class ReaderViewModel(
 
   private fun sleepsBefore(
     chapter: Any,
-    firstChapter: Any,
+    firstChapter: Any?,
   ): Boolean {
     if (sleepTimer != ReadAloudTimer.EndOfChapter || chapter == firstChapter) return false
     sleepTimer = null
@@ -1013,7 +1013,7 @@ class ReaderViewModel(
       speakInTurn(passages) { passage, next ->
         val chapter = passage.place.href
         if (firstChapter == null) firstChapter = chapter
-        if (sleepsBefore(chapter, firstChapter ?: chapter)) return@speakInTurn false
+        if (sleepsBefore(chapter, firstChapter)) return@speakInTurn false
         book.readingAloud = passage.place
         speak(passage.text, next, speaker)
       }
