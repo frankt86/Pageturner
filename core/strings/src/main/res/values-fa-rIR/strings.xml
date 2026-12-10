@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">با این روند، امروز تمامش می‌کنید</string>
     <string name="listening_stats.forecast.tomorrow">با این روند، فردا تمامش می‌کنید</string>
     <string name="listening_stats.forecast.weekday">با این روند، %s تمامش می‌کنید</string>
+    <string name="listening_stats.goals.title">هدف‌ها</string>
+    <string name="listening_stats.goals.set">یک هدف بگذارید</string>
+    <string name="listening_stats.goals.today">امروز %1$d از %2$d دقیقه</string>
+    <string name="listening_stats.goals.year">کتاب‌های امسال: %1$d از %2$d</string>
+    <string name="listening_stats.goals.daily">دقیقه در روز</string>
+    <string name="listening_stats.goals.yearly">کتاب در سال</string>
+    <string name="listening_stats.goals.off">خاموش</string>
     <string name="listening_stats.later">بعدی</string>
     <string name="listening_stats.longest.date">در %s</string>
     <string name="listening_stats.longest.month">در %s</string>

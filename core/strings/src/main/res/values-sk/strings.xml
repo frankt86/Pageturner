@@ -384,6 +384,13 @@
     <string name="listening_stats.forecast.today">Vaším tempom ju dokončíte dnes</string>
     <string name="listening_stats.forecast.tomorrow">Vaším tempom ju dokončíte zajtra</string>
     <string name="listening_stats.forecast.weekday">Vaším tempom bude posledným dňom %s</string>
+    <string name="listening_stats.goals.title">Ciele</string>
+    <string name="listening_stats.goals.set">Nastaviť cieľ</string>
+    <string name="listening_stats.goals.today">Dnes %1$d z %2$d min</string>
+    <string name="listening_stats.goals.year">Knihy tento rok: %1$d z %2$d</string>
+    <string name="listening_stats.goals.daily">Minút denne</string>
+    <string name="listening_stats.goals.yearly">Kníh ročne</string>
+    <string name="listening_stats.goals.off">Vypnuté</string>
     <string name="listening_stats.later">Neskôr</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

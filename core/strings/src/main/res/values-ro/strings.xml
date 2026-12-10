@@ -356,6 +356,13 @@
     <string name="listening_stats.forecast.today">În ritmul tău, o termini azi</string>
     <string name="listening_stats.forecast.tomorrow">În ritmul tău, o termini mâine</string>
     <string name="listening_stats.forecast.weekday">În ritmul tău, o termini %s</string>
+    <string name="listening_stats.goals.title">Obiective</string>
+    <string name="listening_stats.goals.set">Setează un obiectiv</string>
+    <string name="listening_stats.goals.today">Azi %1$d din %2$d min</string>
+    <string name="listening_stats.goals.year">Cărți anul acesta: %1$d din %2$d</string>
+    <string name="listening_stats.goals.daily">Minute pe zi</string>
+    <string name="listening_stats.goals.yearly">Cărți pe an</string>
+    <string name="listening_stats.goals.off">Dezactivat</string>
     <string name="listening_stats.later">Mai târziu</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">în %s</string>

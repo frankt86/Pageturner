@@ -300,6 +300,13 @@
     <string name="listening_stats.forecast.today">照你的步調，今天就能聽完</string>
     <string name="listening_stats.forecast.tomorrow">照你的步調，明天就能聽完</string>
     <string name="listening_stats.forecast.weekday">照你的步調，將在%s聽完</string>
+    <string name="listening_stats.goals.title">目標</string>
+    <string name="listening_stats.goals.set">設定目標</string>
+    <string name="listening_stats.goals.today">今天 %1$d / %2$d 分鐘</string>
+    <string name="listening_stats.goals.year">今年讀完：%1$d / %2$d 本</string>
+    <string name="listening_stats.goals.daily">每天分鐘數</string>
+    <string name="listening_stats.goals.yearly">每年本數</string>
+    <string name="listening_stats.goals.off">關閉</string>
     <string name="listening_stats.later">更晚</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

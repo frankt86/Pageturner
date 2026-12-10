@@ -300,6 +300,13 @@
     <string name="listening_stats.forecast.today">Dengan tempo Anda, buku ini selesai hari ini</string>
     <string name="listening_stats.forecast.tomorrow">Dengan tempo Anda, buku ini selesai besok</string>
     <string name="listening_stats.forecast.weekday">Dengan tempo Anda, buku ini selesai hari %s</string>
+    <string name="listening_stats.goals.title">Target</string>
+    <string name="listening_stats.goals.set">Pasang target</string>
+    <string name="listening_stats.goals.today">%1$d dari %2$d mnt hari ini</string>
+    <string name="listening_stats.goals.year">Buku tahun ini: %1$d dari %2$d</string>
+    <string name="listening_stats.goals.daily">Menit per hari</string>
+    <string name="listening_stats.goals.yearly">Buku per tahun</string>
+    <string name="listening_stats.goals.off">Mati</string>
     <string name="listening_stats.later">Berikutnya</string>
     <string name="listening_stats.longest.date">pada %s</string>
     <string name="listening_stats.longest.month">pada bulan %s</string>

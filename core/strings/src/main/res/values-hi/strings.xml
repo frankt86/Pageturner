@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">इस रफ़्तार से यह आज पूरी होगी</string>
     <string name="listening_stats.forecast.tomorrow">इस रफ़्तार से यह कल पूरी होगी</string>
     <string name="listening_stats.forecast.weekday">इस रफ़्तार से यह %s को पूरी होगी</string>
+    <string name="listening_stats.goals.title">लक्ष्य</string>
+    <string name="listening_stats.goals.set">लक्ष्य तय करें</string>
+    <string name="listening_stats.goals.today">आज %2$d में से %1$d मिनट</string>
+    <string name="listening_stats.goals.year">इस साल की किताबें: %2$d में से %1$d</string>
+    <string name="listening_stats.goals.daily">रोज़ के मिनट</string>
+    <string name="listening_stats.goals.yearly">साल की किताबें</string>
+    <string name="listening_stats.goals.off">बंद</string>
     <string name="listening_stats.later">बाद में</string>
     <string name="listening_stats.longest.date">%s को</string>
     <string name="listening_stats.longest.month">%s में</string>

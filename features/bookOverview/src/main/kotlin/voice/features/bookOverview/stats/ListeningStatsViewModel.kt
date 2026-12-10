@@ -36,6 +36,7 @@ class ListeningStatsViewModel(
   private val zone: () -> ZoneId,
   private val navigator: Navigator,
   private val analytics: Analytics,
+  private val goalsStore: ReadingGoalsStore,
 ) {
 
   private var kind by mutableStateOf(PeriodKind.Week)
@@ -55,7 +56,15 @@ class ListeningStatsViewModel(
     val books = remember { bookRepo.flow() }.collectAsState(initial = null).value
     val ebooks = remember { ebooksStore.data }.collectAsState(initial = null).value
     val today = remember { weekListening.days() }.collectAsState(initial = null).value
-    if (sessions == null || contents == null || books == null || ebooks == null || today == null) {
+    val goals = remember { goalsStore.data }.collectAsState(initial = null).value
+    if (
+      sessions == null ||
+        contents == null ||
+        books == null ||
+        ebooks == null ||
+        today == null ||
+        goals == null
+    ) {
       return null
     }
 
@@ -146,7 +155,12 @@ class ListeningStatsViewModel(
         stats.finished.mapNotNull { finish ->
           book(finish.bookId)?.let { FinishedBookViewState(it, finish.day) }
         },
+      goals = goalsViewState(goals, sessions, finishes, today),
     )
+  }
+
+  internal suspend fun onGoalsChange(goals: ReadingGoals) {
+    goalsStore.updateData { goals }
   }
 
   internal fun onKindClick(kind: PeriodKind) {
@@ -197,6 +211,7 @@ internal data class ListeningStatsViewState(
   val wideFact: WideFact?,
   val smallFacts: List<SmallFact>,
   val finished: List<FinishedBookViewState>,
+  val goals: GoalsViewState = GoalsViewState(),
 ) {
   val empty: Boolean
     get() = listened.inWholeMinutes == 0L && finished.isEmpty()

@@ -440,6 +440,13 @@
     <string name="listening_stats.forecast.today">بوتيرتك الحالية، ينتهي الكتاب اليوم</string>
     <string name="listening_stats.forecast.tomorrow">بوتيرتك الحالية، ينتهي الكتاب غدًا</string>
     <string name="listening_stats.forecast.weekday">بوتيرتك الحالية، ينتهي الكتاب يوم %s</string>
+    <string name="listening_stats.goals.title">الأهداف</string>
+    <string name="listening_stats.goals.set">حدِّد هدفًا</string>
+    <string name="listening_stats.goals.today">%1$d من %2$d دقيقة اليوم</string>
+    <string name="listening_stats.goals.year">كتب هذا العام: %1$d من %2$d</string>
+    <string name="listening_stats.goals.daily">دقائق في اليوم</string>
+    <string name="listening_stats.goals.yearly">كتب في السنة</string>
+    <string name="listening_stats.goals.off">إيقاف</string>
     <string name="listening_stats.later">التالي</string>
     <string name="listening_stats.longest.date">في %s</string>
     <string name="listening_stats.longest.month">في %s</string>

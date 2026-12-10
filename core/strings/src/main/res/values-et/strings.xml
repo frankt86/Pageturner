@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">Selles tempos jõuad lõpuni täna</string>
     <string name="listening_stats.forecast.tomorrow">Selles tempos jõuad lõpuni homme</string>
     <string name="listening_stats.forecast.weekday">Selles tempos on viimane päev %s</string>
+    <string name="listening_stats.goals.title">Eesmärgid</string>
+    <string name="listening_stats.goals.set">Sea eesmärk</string>
+    <string name="listening_stats.goals.today">Täna %1$d / %2$d min</string>
+    <string name="listening_stats.goals.year">Raamatuid sel aastal: %1$d / %2$d</string>
+    <string name="listening_stats.goals.daily">Minutit päevas</string>
+    <string name="listening_stats.goals.yearly">Raamatut aastas</string>
+    <string name="listening_stats.goals.off">Väljas</string>
     <string name="listening_stats.later">Hiljem</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">%s</string>

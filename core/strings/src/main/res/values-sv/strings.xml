@@ -328,6 +328,13 @@
     <string name="listening_stats.forecast.today">I din takt är du klar i dag</string>
     <string name="listening_stats.forecast.tomorrow">I din takt är du klar i morgon</string>
     <string name="listening_stats.forecast.weekday">I din takt är du klar på %s</string>
+    <string name="listening_stats.goals.title">Mål</string>
+    <string name="listening_stats.goals.set">Sätt ett mål</string>
+    <string name="listening_stats.goals.today">%1$d av %2$d min i dag</string>
+    <string name="listening_stats.goals.year">Böcker i år: %1$d av %2$d</string>
+    <string name="listening_stats.goals.daily">Minuter om dagen</string>
+    <string name="listening_stats.goals.yearly">Böcker om året</string>
+    <string name="listening_stats.goals.off">Av</string>
     <string name="listening_stats.later">Senare</string>
     <string name="listening_stats.longest.date">%s</string>
     <string name="listening_stats.longest.month">i %s</string>

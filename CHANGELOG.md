@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- Goals on the stats screen: minutes a day and books a year, with listening and reading counted together.
 - Share the highlights and notes of an ebook with another app, as Markdown.
 - The Shelf widget shows the ebooks you're reading next to your audiobooks. Tap one to open it in the reader.
 - Reading aloud goes on in the background. The notification, the lock screen and headphone buttons pause and continue it.
