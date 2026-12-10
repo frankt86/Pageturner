@@ -489,6 +489,34 @@
     <string name="playback.speed.increase">Più veloce</string>
     <string name="playback.speed.title">Velocità di riproduzione</string>
     <string name="playback.volume_boost.off">Disattivato</string>
+    <string name="read_log.add">Aggiungi un libro</string>
+    <string name="read_log.empty.message">I libri che finisci compaiono qui da soli. Puoi aggiungere anche quelli che hai finito prima.</string>
+    <string name="read_log.empty.title">Ancora nessun libro finito</string>
+    <string name="read_log.filter.all">Tutti</string>
+    <string name="read_log.filter.listened">Ascoltati</string>
+    <string name="read_log.filter.read">Letti</string>
+    <string name="read_log.finished_on">Finito il %s</string>
+    <string name="read_log.finished_on.label">Data di fine</string>
+    <string name="read_log.format.audiobook">Audiolibro</string>
+    <string name="read_log.format.ebook">Ebook</string>
+    <string name="read_log.format.print">Cartaceo</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d stella</item>
+        <item quantity="many">%d stelle</item>
+        <item quantity="other">%d stelle</item>
+    </plurals>
+    <string name="read_log.remove">Rimuovi dalla lista</string>
+    <string name="read_log.search.add_own">Aggiungi «%s» a mano</string>
+    <string name="read_log.search.attribution">Dati dei libri da Open Library</string>
+    <string name="read_log.search.error">Impossibile raggiungere Open Library</string>
+    <string name="read_log.search.hint">Titolo o autore</string>
+    <string name="read_log.search.no_results">Nessun libro trovato</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d libro quest\'anno</item>
+        <item quantity="many">%d libri quest\'anno</item>
+        <item quantity="other">%d libri quest\'anno</item>
+    </plurals>
+    <string name="read_log.title">Letti e ascoltati</string>
     <string name="reader.auto_scroll">Scorri automaticamente</string>
     <string name="reader.auto_scroll.speed">Velocità di scorrimento</string>
     <string name="reader.auto_turn">Gira le pagine automaticamente</string>

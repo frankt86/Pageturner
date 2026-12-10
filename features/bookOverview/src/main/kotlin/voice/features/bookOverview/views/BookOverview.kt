@@ -160,6 +160,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
   BookOverview(
     viewState = viewState,
     onSettingsClick = bookOverviewViewModel::onSettingsClick,
+    onReadLogClick = bookOverviewViewModel::onReadLogClick,
     onBookClick = bookOverviewViewModel::onBookClick,
     onBookLongClick = bookOverviewViewModel::onBookLongClick,
     onSeriesClick = bookOverviewViewModel::onSeriesClick,
@@ -205,6 +206,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
 internal fun BookOverview(
   viewState: BookOverviewViewState,
   onSettingsClick: () -> Unit,
+  onReadLogClick: () -> Unit,
   onBookClick: (BookId) -> Unit,
   onBookLongClick: (BookId) -> Unit,
   onSeriesClick: (String) -> Unit,
@@ -259,6 +261,7 @@ internal fun BookOverview(
             scrollBehavior = scrollBehavior,
             onSearchClick = onSearchClick,
             onFilterClick = { showFilterSheet = true },
+            onReadLogClick = onReadLogClick,
             onSettingsClick = onSettingsClick,
           )
         } else {
@@ -388,6 +391,7 @@ fun BookOverviewPreview(
     BookOverview(
       viewState = viewState,
       onSettingsClick = {},
+      onReadLogClick = {},
       onBookClick = {},
       onBookLongClick = {},
       onSeriesClick = {},

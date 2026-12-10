@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">سریع‌تر</string>
     <string name="playback.speed.title">سرعت پخش</string>
     <string name="playback.volume_boost.off">خاموش</string>
+    <string name="read_log.add">اضافه کردن کتاب</string>
+    <string name="read_log.empty.message">کتاب‌هایی که تمام می‌کنید خودشان اینجا می‌آیند. کتاب‌هایی را که قبلاً تمام کرده‌اید هم می‌توانید اضافه کنید.</string>
+    <string name="read_log.empty.title">هنوز کتابی تمام نشده</string>
+    <string name="read_log.filter.all">همه</string>
+    <string name="read_log.filter.listened">شنیده‌شده</string>
+    <string name="read_log.filter.read">خوانده‌شده</string>
+    <string name="read_log.finished_on">تمام‌شده در %s</string>
+    <string name="read_log.finished_on.label">تاریخ اتمام</string>
+    <string name="read_log.format.audiobook">کتاب صوتی</string>
+    <string name="read_log.format.ebook">کتاب الکترونیکی</string>
+    <string name="read_log.format.print">چاپی</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d ستاره</item>
+        <item quantity="other">%d ستاره</item>
+    </plurals>
+    <string name="read_log.remove">حذف از فهرست</string>
+    <string name="read_log.search.add_own">اضافه کردن «%s» به‌صورت دستی</string>
+    <string name="read_log.search.attribution">اطلاعات کتاب‌ها از Open Library</string>
+    <string name="read_log.search.error">دسترسی به Open Library ممکن نیست</string>
+    <string name="read_log.search.hint">عنوان یا نویسنده</string>
+    <string name="read_log.search.no_results">کتابی پیدا نشد</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">امسال %d کتاب</item>
+        <item quantity="other">امسال %d کتاب</item>
+    </plurals>
+    <string name="read_log.title">خوانده‌ها و شنیده‌ها</string>
     <string name="reader.auto_scroll">پیمایش خودکار</string>
     <string name="reader.auto_scroll.speed">سرعت پیمایش</string>
     <string name="reader.auto_turn">ورق زدن خودکار</string>

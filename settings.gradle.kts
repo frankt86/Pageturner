@@ -136,3 +136,5 @@ include(":core:datastore")
 include(":core:opds")
 
 include(":features:opds")
+
+include(":features:readLog")

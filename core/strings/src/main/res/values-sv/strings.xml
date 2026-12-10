@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Snabbare</string>
     <string name="playback.speed.title">Uppspelningshastighet</string>
     <string name="playback.volume_boost.off">Av</string>
+    <string name="read_log.add">Lägg till en bok</string>
+    <string name="read_log.empty.message">Böcker du blir klar med dyker upp här av sig själva. Du kan också lägga till dem du blev klar med tidigare.</string>
+    <string name="read_log.empty.title">Inget klart än</string>
+    <string name="read_log.filter.all">Alla</string>
+    <string name="read_log.filter.listened">Lyssnade</string>
+    <string name="read_log.filter.read">Lästa</string>
+    <string name="read_log.finished_on">Klar %s</string>
+    <string name="read_log.finished_on.label">Klar den</string>
+    <string name="read_log.format.audiobook">Ljudbok</string>
+    <string name="read_log.format.ebook">E-bok</string>
+    <string name="read_log.format.print">Tryckt</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d stjärna</item>
+        <item quantity="other">%d stjärnor</item>
+    </plurals>
+    <string name="read_log.remove">Ta bort från listan</string>
+    <string name="read_log.search.add_own">Lägg till ”%s” själv</string>
+    <string name="read_log.search.attribution">Bokuppgifter från Open Library</string>
+    <string name="read_log.search.error">Når inte Open Library</string>
+    <string name="read_log.search.hint">Titel eller författare</string>
+    <string name="read_log.search.no_results">Inga böcker hittades</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d bok i år</item>
+        <item quantity="other">%d böcker i år</item>
+    </plurals>
+    <string name="read_log.title">Lästa &amp; lyssnade</string>
     <string name="reader.auto_scroll">Rulla automatiskt</string>
     <string name="reader.auto_scroll.speed">Rullningshastighet</string>
     <string name="reader.auto_turn">Bläddra automatiskt</string>

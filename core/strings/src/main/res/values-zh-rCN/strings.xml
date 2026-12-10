@@ -425,6 +425,30 @@
     <string name="playback.speed.increase">加速</string>
     <string name="playback.speed.title">播放速度</string>
     <string name="playback.volume_boost.off">关闭</string>
+    <string name="read_log.add">添加书籍</string>
+    <string name="read_log.empty.message">您读完或听完的书会自动显示在这里。以前读完的书也可以添加进来。</string>
+    <string name="read_log.empty.title">还没有完成的书</string>
+    <string name="read_log.filter.all">全部</string>
+    <string name="read_log.filter.listened">已听</string>
+    <string name="read_log.filter.read">已读</string>
+    <string name="read_log.finished_on">完成于 %s</string>
+    <string name="read_log.finished_on.label">完成日期</string>
+    <string name="read_log.format.audiobook">有声书</string>
+    <string name="read_log.format.ebook">电子书</string>
+    <string name="read_log.format.print">纸质书</string>
+    <plurals name="read_log.rating">
+        <item quantity="other">%d 颗星</item>
+    </plurals>
+    <string name="read_log.remove">从列表中移除</string>
+    <string name="read_log.search.add_own">自行添加“%s”</string>
+    <string name="read_log.search.attribution">书籍信息来自 Open Library</string>
+    <string name="read_log.search.error">无法连接 Open Library</string>
+    <string name="read_log.search.hint">书名或作者</string>
+    <string name="read_log.search.no_results">未找到书籍</string>
+    <plurals name="read_log.this_year">
+        <item quantity="other">今年 %d 本</item>
+    </plurals>
+    <string name="read_log.title">读过和听过</string>
     <string name="reader.auto_scroll">自动滚动</string>
     <string name="reader.auto_scroll.speed">滚动速度</string>
     <string name="reader.auto_turn">自动翻页</string>

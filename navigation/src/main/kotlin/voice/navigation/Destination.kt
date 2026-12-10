@@ -210,4 +210,16 @@ sealed interface Destination {
     override val trackingName: String
       get() = "OpdsFeed"
   }
+
+  @Serializable
+  data object ReadLog : Compose {
+    override val trackingName: String
+      get() = "ReadLog"
+  }
+
+  @Serializable
+  data object ReadLogAdd : Compose {
+    override val trackingName: String
+      get() = "ReadLogAdd"
+  }
 }

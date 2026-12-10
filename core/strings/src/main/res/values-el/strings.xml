@@ -457,6 +457,32 @@
     <string name="playback.speed.increase">Πιο γρήγορα</string>
     <string name="playback.speed.title">Ταχύτητα αναπαραγωγής</string>
     <string name="playback.volume_boost.off">Απενεργοποίηση</string>
+    <string name="read_log.add">Προσθήκη βιβλίου</string>
+    <string name="read_log.empty.message">Τα βιβλία που ολοκληρώνετε εμφανίζονται εδώ αυτόματα. Μπορείτε να προσθέσετε και όσα ολοκληρώσατε παλιότερα.</string>
+    <string name="read_log.empty.title">Τίποτα ολοκληρωμένο ακόμη</string>
+    <string name="read_log.filter.all">Όλα</string>
+    <string name="read_log.filter.listened">Ακουσμένα</string>
+    <string name="read_log.filter.read">Διαβασμένα</string>
+    <string name="read_log.finished_on">Ολοκληρώθηκε στις %s</string>
+    <string name="read_log.finished_on.label">Ημερομηνία ολοκλήρωσης</string>
+    <string name="read_log.format.audiobook">Ηχητικό βιβλίο</string>
+    <string name="read_log.format.ebook">Ηλεκτρονικό βιβλίο</string>
+    <string name="read_log.format.print">Έντυπο</string>
+    <plurals name="read_log.rating">
+        <item quantity="one">%d αστέρι</item>
+        <item quantity="other">%d αστέρια</item>
+    </plurals>
+    <string name="read_log.remove">Αφαίρεση από τη λίστα</string>
+    <string name="read_log.search.add_own">Χειροκίνητη προσθήκη «%s»</string>
+    <string name="read_log.search.attribution">Στοιχεία βιβλίων από το Open Library</string>
+    <string name="read_log.search.error">Δεν είναι δυνατή η σύνδεση με το Open Library</string>
+    <string name="read_log.search.hint">Τίτλος ή συγγραφέας</string>
+    <string name="read_log.search.no_results">Δεν βρέθηκαν βιβλία</string>
+    <plurals name="read_log.this_year">
+        <item quantity="one">%d βιβλίο φέτος</item>
+        <item quantity="other">%d βιβλία φέτος</item>
+    </plurals>
+    <string name="read_log.title">Διαβασμένα και ακουσμένα</string>
     <string name="reader.auto_scroll">Αυτόματη κύλιση</string>
     <string name="reader.auto_scroll.speed">Ταχύτητα κύλισης</string>
     <string name="reader.auto_turn">Αυτόματο γύρισμα σελίδων</string>
