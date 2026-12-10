@@ -169,13 +169,13 @@ internal fun ListeningStatsScreen(
       ) {
         KindChips(viewState.period.kind, onKindClick)
         Hero(viewState, onEarlierClick, onLaterClick)
-        if (viewState.current) GoalsTile(viewState.goals, onGoalsChange)
         if (!viewState.empty) {
           viewState.name?.let { NameTile(it) }
           viewState.wideFact?.let { WideFactTile(it, onBookClick) }
           SmallFactTiles(viewState.smallFacts, viewState.period.kind, viewState.current)
           Shelf(viewState.finished, viewState.period.kind, onBookClick)
         }
+        if (viewState.current) GoalsTile(viewState.goals, onGoalsChange)
         Spacer(Modifier.height(16.dp))
       }
     }
