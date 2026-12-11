@@ -8,7 +8,6 @@ data class NameSuggestion(
   val bookCount: Int,
 )
 
-// names that only differ in case are one, in the spelling most books use
 internal fun List<Book>.nameSuggestions(name: (Book) -> String?): List<NameSuggestion> {
   return map(name).toNameSuggestions()
 }

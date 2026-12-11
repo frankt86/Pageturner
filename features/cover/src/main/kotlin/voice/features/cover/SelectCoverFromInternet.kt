@@ -85,7 +85,8 @@ private fun SelectCoverFromInternet(target: CoverTarget) {
       rootGraphAs<SelectCoverFromInternetViewModel.Factory.Provider>().factory.create(target)
     }
 
-  // a new flow would restart the view model's event collection and cancel a running download
+  // platform: a new flow would restart the view model's event collection and cancel a running
+  // download
   val sink = remember { MutableSharedFlow<Events>(extraBufferCapacity = 1) }
   SelectCoverFromInternet(
     viewState = viewModel.viewState(sink),
@@ -109,7 +110,6 @@ private fun SelectCoverFromInternet(
   onDownloadErrorDismiss: () -> Unit,
 ) {
   val keyboard = LocalSoftwareKeyboardController.current
-  // scrolling the covers means looking at them, so the keyboard makes room
   val hideKeyboardOnScroll =
     remember(keyboard) {
       object : NestedScrollConnection {

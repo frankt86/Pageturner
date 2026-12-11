@@ -70,7 +70,7 @@ class EditBookViewModel(
     val state = _state.value ?: return
     check(state.confirmButtonEnabled)
     scope.launch {
-      // only what the listener changed, so the other name keeps following the files
+      // product: only what the listener changed, so the other name keeps following the files
       repo.updateCustomMetadata(state.bookId) { custom ->
         var edited = custom
         if (state.title != state.initialTitle) edited = edited.copy(name = state.title.trim())

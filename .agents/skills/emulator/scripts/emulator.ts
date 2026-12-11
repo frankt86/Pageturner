@@ -9,7 +9,7 @@ import { Exit, fail, main, repoRoot, run, type RunOptions, shellQuote, sleep, wh
 const BASELINE = "voice";
 const DEVICE = "Pixel 9";
 const API_LEVEL = "36";
-// simlock's longest lease. `start` again renews it.
+// format: simlock's longest lease. `start` again renews it.
 const TTL = "4h";
 export const PACKAGE = "de.ph1b.audiobook";
 export const ACTIVITY = `${PACKAGE}/voice.app.MainActivity`;
@@ -43,7 +43,7 @@ class SimlockError extends Exit {
 function simlock(...args: string[]): string {
   const result = run("simlock", args);
   if (result.status !== 0) {
-    // Every failure writes one JSON line on stderr.
+    // format: Every failure writes one JSON line on stderr.
     for (const line of result.stderr.trim().split("\n").reverse()) {
       try {
         const error = JSON.parse(line).error;
@@ -76,14 +76,14 @@ function adbServerPort(): string {
 function ownLease(): Lease | undefined {
   const principal = simlockJson("whoami").principal;
   const status = simlockJson("status");
-  // status leaves out the serials, list has them
+  // platform: status leaves out the serials, list has them
   const addresses = new Map<string, string>(JSON.parse(simlock("list")).map((device: { id: string; address: string }) => [device.id, device.address]));
   const lease = status.leases.find((lease: { ownerId?: string }) => lease.ownerId === principal);
   return lease && { id: lease.id, serial: addresses.get(lease.deviceId) ?? "" };
 }
 
 function sessionName(lease: Lease): string {
-  // One agent-device session per lease, so a later lease on the same serial starts clean.
+  // guard: One agent-device session per lease, so a later lease on the same serial starts clean.
   return `voice-${lease.id.replace(/^lse_/, "").slice(0, 8)}`;
 }
 
@@ -108,8 +108,6 @@ function leaseDevice(baseline?: string): Lease {
   }
   return leaseFromGrant(JSON.parse(simlock(...args)));
 }
-
-// Everything below works on the emulator in ANDROID_SERIAL, through simlock's adb server.
 
 export function serial(): string {
   const value = process.env.ANDROID_SERIAL;
@@ -160,7 +158,7 @@ function setUpLibrary() {
 }
 
 function installLibrary(root: string) {
-  // Right after boot, the shared storage refuses new files for a while.
+  // platform: Right after boot, the shared storage refuses new files for a while.
   const deadline = Date.now() + 60_000;
   while (adb(["shell", "touch /sdcard/.voice-probe && rm /sdcard/.voice-probe"], { check: false }).status !== 0) {
     if (Date.now() > deadline) {
@@ -329,7 +327,7 @@ function books(all: boolean) {
     }
     const database = new DatabaseSync(path);
     const columns = database.prepare("PRAGMA table_info(content2)").all().map((column) => column.name);
-    // databases from before the listener's name was stored apart have no customName
+    // compat: databases from before the listener's name was stored apart have no customName
     const name = columns.includes("customName") ? "coalesce(customName, name)" : "name";
     rows = database.prepare(`SELECT id, ${name} AS name, author, isActive FROM content2 ORDER BY lastPlayedAt DESC`).all() as typeof rows;
     database.close();

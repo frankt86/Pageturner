@@ -104,8 +104,6 @@ async function icon(name: string, options: Option[]) {
   const fill = options.includes("filled") ? 1 : 0;
   let attributes = "";
   if (options.includes("mirrored")) {
-    // For the icons that Google marks as auto mirrored, so they point the right way in
-    // right-to-left layouts.
     attributes = '\n    android:autoMirrored="true"';
   }
   if (options.includes("play")) {

@@ -22,7 +22,7 @@ if (playGoogleServicesJson.asFile.canRead()) {
   pluginManager.apply(libs.plugins.crashlytics.get().pluginId)
 }
 
-// Must match the minute codes in scripts/determine_release_tag.ts. It rounds up to the end
+// mirror: Must match the minute codes in scripts/determine_release_tag.ts. It rounds up to the end
 // of the UTC day, so the configuration cache lasts all day and the code stays above today's
 // releases.
 abstract class LocalVersionCode : ValueSource<Int, ValueSourceParameters.None> {
@@ -39,7 +39,7 @@ android {
   namespace = "voice.app"
 
   dependenciesInfo {
-    // disable the dependencies info in apks to allow reproducible builds
+    // format: disable the dependencies info in apks to allow reproducible builds
     // see https://github.com/PaulWoitaschek/Voice/discussions/2862#discussioncomment-13622836
     includeInApk = false
   }
@@ -58,7 +58,7 @@ android {
   defaultConfig {
     applicationId = baseApplicationId
     versionName = providers.gradleProperty("voice.versionName").orNull ?: "1.0.0"
-    // F-Droid replaces the next line with sed, keep it on one line.
+    // format: F-Droid replaces the next line with sed, keep it on one line.
     versionCode =
       providers.gradleProperty("voice.versionCode").orNull?.toInt() ?: localVersionCode.get()
     if (extraApplicationIdSuffix.isNotEmpty()) applicationIdSuffix = extraApplicationIdSuffix
@@ -197,7 +197,7 @@ tasks
     enabled = false
   }
 
-// LocaleConfigTest reads these files from disk, so a change to them must rerun the tests.
+// platform: LocaleConfigTest reads these files from disk, so a change to them must rerun the tests.
 tasks.withType<Test>().configureEach {
   inputs
     .files(
@@ -272,8 +272,8 @@ dependencies {
   testImplementation(kotlin("reflect"))
 }
 
-// Git worktrees sign with the main checkout's keys, so the release key isn't copied into every
-// worktree.
+// guard: Git worktrees sign with the main checkout's keys, so the release key isn't copied into
+// every worktree.
 fun mainCheckoutDir(rootDir: File): File {
   val dotGit = rootDir.resolve(".git")
   if (!dotGit.isFile) return rootDir

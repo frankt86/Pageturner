@@ -68,8 +68,8 @@ class SettingsViewModel(
   private var appVersionTapCount = 0
 
   /**
-   * Null until every setting is read. Placeholder values would show for a moment and then animate
-   * over to the real ones, as if they had just been changed.
+   * ux: Null until every setting is read. Placeholder values would show for a moment and then
+   * animate over to the real ones, as if they had just been changed.
    */
   @Composable
   fun viewState(): SettingsViewState? {
@@ -103,7 +103,8 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
-    // reading the folders and their names asks other processes, so that's kept off the main thread
+    // perf: reading the folders and their names asks other processes, so that's kept off the main
+    // thread
     val folderNames = remember {
       folderNames()
     }
@@ -234,7 +235,7 @@ class SettingsViewModel(
 
   override fun seekAmountStepped(step: Duration) {
     mainScope.launch {
-      // relative to the stored amount, so quick taps add up before the screen catches up
+      // guard: relative to the stored amount, so quick taps add up before the screen catches up
       seekTimeStore.updateData { (it + step).coerceIn(SEEK_TIME_RANGE) }
     }
   }

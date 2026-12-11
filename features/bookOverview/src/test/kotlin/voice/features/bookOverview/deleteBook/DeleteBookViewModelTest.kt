@@ -15,8 +15,10 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -27,7 +29,9 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.playback.PlayerController
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -46,6 +50,8 @@ class DeleteBookViewModelTest {
       id = BookId("content://$AUTHORITY/document/book"),
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val playerController = mockk<PlayerController>(relaxUnitFun = true)
+  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id))
 
   private val dispatcherProvider =
     DispatcherProvider(
@@ -70,6 +76,8 @@ class DeleteBookViewModelTest {
           ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
           mediaScanTrigger = mockk(relaxed = true),
           navigator = navigator,
+          playerController = playerController,
+          currentBookStore = currentBookStore,
           dispatcherProvider = dispatcherProvider,
         ),
       dispatcherProvider = dispatcherProvider,
@@ -100,6 +108,33 @@ class DeleteBookViewModelTest {
       delete()
 
       verify(exactly = 0) { navigator.remove(any()) }
+      verify(exactly = 0) { playerController.unload(any()) }
+      assertEquals(expected = book.id, actual = currentBookStore.data.first())
+    }
+
+  @Test
+  fun `deleting the current book stops playback and clears the current book`() =
+    runTest(dispatcher) {
+      Robolectric.setupContentProvider(DocumentsProvider::class.java, AUTHORITY)
+
+      delete()
+
+      verify { playerController.unload(book.id) }
+      assertNull(currentBookStore.data.first())
+    }
+
+  @Test
+  fun `deleting a book that is not the current book unloads only it and keeps the current book`() =
+    runTest(dispatcher) {
+      Robolectric.setupContentProvider(DocumentsProvider::class.java, AUTHORITY)
+      val otherBook = BookId("other")
+      currentBookStore.updateData { otherBook }
+
+      delete()
+
+      verify { playerController.unload(book.id) }
+      verify(exactly = 0) { playerController.unload(otherBook) }
+      assertEquals(expected = otherBook, actual = currentBookStore.data.first())
     }
 
   @Test
@@ -129,9 +164,6 @@ class DeleteBookViewModelTest {
     advanceUntilIdle()
   }
 
-  /**
-   * Answers calls made on the IO dispatcher, which is how a documents provider confirms a deletion.
-   */
   class DocumentsProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
@@ -140,7 +172,8 @@ class DeleteBookViewModelTest {
       arg: String?,
       extras: Bundle?,
     ): Bundle {
-      // a provider can take seconds to delete a folder, which blocks the main thread into an ANR
+      // platform: a provider can take seconds to delete a folder, which blocks the main thread into
+      // an ANR
       check(onIoDispatcher.get() == true)
       return Bundle()
     }

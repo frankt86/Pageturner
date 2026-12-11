@@ -21,7 +21,7 @@ class BookHider(
   private val ebooksStore: EbooksStore,
 ) {
 
-  // no replay, so only a library that's on screen while the books leave it offers the undo
+  // product: no replay, so only a library that's on screen while the books leave it offers the undo
   internal val hidden: SharedFlow<HiddenBooks>
     field = MutableSharedFlow<HiddenBooks>(extraBufferCapacity = 1)
 

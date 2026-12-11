@@ -43,13 +43,6 @@ data class BookPlayViewState(
     val ebook: Uri? = null,
   )
 
-  /**
-   * Offers to undo the last big jump for a few seconds.
-   *
-   * @param id identifies the jump, a new jump restarts the countdown
-   * @param chapterNumber set if the jump left the chapter
-   * @param elapsed since the jump. The pill decides how long it stays.
-   */
   @Immutable
   data class JumpBackViewState(
     val id: Long,

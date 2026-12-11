@@ -43,7 +43,7 @@ class UIAppStartInitializer(
         AppCompatDelegate.setDefaultNightMode(nightMode)
       }
       .launchIn(scope)
-    // after the first screen, so the settings don't compute the schemes on the main thread
+    // perf: after the first screen, so the settings don't compute the schemes on the main thread
     scope.launch(Dispatchers.Default) {
       delay(1.seconds)
       prepareSeedColorSchemes(application)

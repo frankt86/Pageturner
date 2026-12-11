@@ -101,7 +101,6 @@ class BookOverviewViewModel(
   private var selectionEdit by mutableStateOf<SelectionEditViewState?>(null)
   private var selectionDelete by mutableStateOf<DeleteBookViewState?>(null)
 
-  // the books on screen, so Select all takes what the listener sees
   private var shownBookIds: Set<BookId> = emptySet()
 
   internal val hiddenBooks: Flow<HiddenBooks>
@@ -132,8 +131,8 @@ class BookOverviewViewModel(
     }
       .collectAsState()
       .value
-    // Everything shown on the first frame stays loading until known, so the library never shows a
-    // half loaded state (e.g. no hero card, or top bar icons that disappear again).
+    // ux: Everything shown on the first frame stays loading until known, so the library never shows
+    // a half loaded state (e.g. no hero card, or top bar icons that disappear again).
     val library = remember { library() }.collectAsStateWithLifecycle(initialValue = null).value
     val currentBook = remember {
       currentBookStoreDataStore.data.map(::CurrentBook)
@@ -157,7 +156,7 @@ class BookOverviewViewModel(
       .collectAsState(initial = null)
       .value
     val grouping = remember { libraryGroupingStore.data }.collectAsState(initial = null).value
-    // not loaded yet shows like no time, so the library doesn't wait for it
+    // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
     }
@@ -183,13 +182,13 @@ class BookOverviewViewModel(
       remember(library, showHiddenBooks) {
         library.shownEbooks.filter { showHiddenBooks || !it.hidden }
       }
-    // a deleted book can stay the current one
+    // guard: a deleted book can stay the current one
     val currentBookId = currentBook.id?.takeIf { id -> books.any { it.id == id } }
     val heroBookId = heroBookId(books, ebooks, currentBookId)
     val bookIds = remember(books, ebooks) { books.map { it.id }.toSet() + ebooks.map { it.bookId } }
     SideEffect { shownBookIds = bookIds }
-    // books that leave the library, like hidden ones, leave the selection too, so they don't come
-    // back selected
+    // product: books that leave the library, like hidden ones, leave the selection too, so they
+    // don't come back selected
     val selected = selection?.intersect(bookIds)?.takeIf { it.isNotEmpty() }
     LaunchedEffect(bookIds, selection) {
       selection = selection?.intersect(bookIds)?.takeIf { it.isNotEmpty() }
@@ -346,7 +345,7 @@ class BookOverviewViewModel(
           (source as? LibrarySource.Folder)?.uri?.toUri()
         }
         val sourceOf = books.associate { it.id to it.source(folders) }
-        // a book whose source has no chip, like one from a removed library, always shows
+        // product: a book whose source has no chip, like one from a removed library, always shows
         val hidden =
           sources.map { (source) -> source }.filterTo(mutableSetOf()) { it in storedHidden }
         SourcedLibrary(
@@ -489,7 +488,7 @@ class BookOverviewViewModel(
   }
 
   internal fun onSelectAll() {
-    // the top bar still takes taps while it fades out
+    // guard: the top bar still takes taps while it fades out
     if (selection != null) selection = shownBookIds
   }
 
@@ -555,7 +554,7 @@ class BookOverviewViewModel(
         SelectionEditViewState(
           field = field,
           ids = selectedBooks.mapTo(mutableSetOf()) { it.id },
-          // a value all of them share is likely what the listener wants to fix
+          // product: a value all of them share is likely what the listener wants to fix
           value = selectedBooks.map { field.of(it) }.distinct().singleOrNull().orEmpty(),
           suggestions = books.map { field.of(it) }.toNameSuggestions(),
         )
@@ -694,5 +693,5 @@ private class SourcedLibrary(
   val sources: List<LibrarySourceViewState>,
 )
 
-/** Distinguishes "no current book" from "not loaded yet". */
+/** guard: Distinguishes "no current book" from "not loaded yet". */
 internal data class CurrentBook(val id: BookId?)

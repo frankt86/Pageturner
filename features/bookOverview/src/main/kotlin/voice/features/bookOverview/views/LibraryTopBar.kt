@@ -102,7 +102,7 @@ internal fun LibraryTopBar(
           onSettingsClick = onSettingsClick,
         )
       },
-      // the pill draws its own container, so it can grow into the search field
+      // ux: the pill draws its own container, so it can grow into the search field
       colors =
         SearchBarDefaults.appBarWithSearchColors(
           searchBarColors = SearchBarDefaults.colors(containerColor = Color.Transparent),
@@ -110,7 +110,7 @@ internal fun LibraryTopBar(
         ),
       scrollBehavior = scrollBehavior,
     )
-    // without books there's no pill to show the scan in. Drawn over the bar's bottom edge so it
+    // ux: without books there's no pill to show the scan in. Drawn over the bar's bottom edge so it
     // doesn't push the library down.
     AnimatedVisibility(
       visible = showLoading && !showSearch,

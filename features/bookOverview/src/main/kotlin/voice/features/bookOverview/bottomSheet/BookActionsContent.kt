@@ -358,8 +358,8 @@ private fun StatusTile(
           scaleY = pressScale * squish.value
         }
         .background(tileColor, MaterialTheme.shapes.largeIncreased)
-        // unclipped, so the confetti of a finished book can fly beyond the tile. The squish is the
-        // feedback.
+        // ux: unclipped, so the confetti of a finished book can fly beyond the tile. The squish is
+        // the feedback.
         .selectable(
           selected = selected,
           interactionSource = interactionSource,

@@ -8,11 +8,13 @@ import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.isRemote
+import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.bookTextFile
 import voice.core.ebook.bookTextFolder
 import voice.core.ebook.mobi.deleteKindleEpub
 import voice.core.logging.api.Logger
+import voice.core.playback.PlayerController
 import voice.core.scanner.MediaScanTrigger
 import voice.core.strings.R as StringsR
 import voice.features.bookOverview.overview.bookId
@@ -26,6 +28,8 @@ class BookDeleter(
   private val ebooksStore: EbooksStore,
   private val mediaScanTrigger: MediaScanTrigger,
   private val navigator: Navigator,
+  private val playerController: PlayerController,
+  private val currentBookStore: CurrentBookStore,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -48,6 +52,9 @@ class BookDeleter(
       if (ebook == null) {
         // the player of a deleted book would be left without a book
         navigator.remove(Destination.Playback(id))
+        // first, so that the player cannot load the book again before it unloads it
+        currentBookStore.updateData { if (it == id) null else it }
+        playerController.unload(id)
       } else {
         withContext(dispatcherProvider.io) {
           deleteKindleEpub(application, uri)

@@ -74,7 +74,7 @@ internal data class PeriodStats(
   val longestStretch: Duration,
   val books: Map<BookId, Duration>,
 ) {
-  // the player counts both times apart, so a steady 1.5× can come out as 1.499
+  // ux: the player counts both times apart, so a steady 1.5× can come out as 1.499
   val speed: Float
     get() = if (played > Duration.ZERO) (audio / played * 100).roundToInt() / 100F else 1F
 }
@@ -90,7 +90,7 @@ internal fun finishes(
     sessions
       .filter { it.reachedEnd }
       .map { Finish(it.bookId, localDate(it.endedAtMillis, it.utcOffsetSeconds)) }
-  // a renamed folder leaves the old content inactive with a copy of the mark
+  // guard: a renamed folder leaves the old content inactive with a copy of the mark
   val marked =
     contents
       .filter { it.isActive }
@@ -156,7 +156,7 @@ internal fun Period.habitDays(
   firstDay: LocalDate,
   today: LocalDate,
 ): Int {
-  // like the streak, today counts only from its first listening
+  // product: like the streak, today counts only from its first listening
   val open = today in this && sessions.none { it.day() == today && it.listenedMillis > 0 }
   return countedDays(firstDay, today) - if (open) 1 else 0
 }

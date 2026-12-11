@@ -20,6 +20,7 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.bookTextFile
 import voice.core.ebook.bookTextFolder
@@ -64,6 +65,8 @@ class BookDeleterTest {
       ebooksStore = ebooksStore,
       mediaScanTrigger = mediaScanTrigger,
       navigator = navigator,
+      playerController = mockk(relaxUnitFun = true),
+      currentBookStore = CurrentBookStore(MemoryDataStore(null)),
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
     )

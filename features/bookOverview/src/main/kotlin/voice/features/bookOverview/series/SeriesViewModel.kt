@@ -110,7 +110,7 @@ class SeriesViewModel(
       books =
         series.books.map { book ->
           SeriesViewState.Book(
-            // the header names the author already
+            // ux: the header names the author already
             book =
               book.toItemViewState().let {
                 if (it.author == series.author) it.copy(author = null) else it
@@ -139,7 +139,7 @@ class SeriesViewModel(
     }
   }
 
-  // the stored position of the playing book lags behind
+  // ux: the stored position of the playing book lags behind
   @Composable
   private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
     if (currentBookId == null) return null
