@@ -15,15 +15,23 @@ internal enum class ReadFormat {
 }
 
 @Serializable
-internal data class FinishedBook(
+internal enum class Shelf {
+  Finished,
+  InProgress,
+  ForLater,
+}
+
+@Serializable
+internal data class LogBook(
   val id: String,
   val title: String,
   val author: String? = null,
   /** A web address from Open Library, or the file of a cover in the library. */
   val cover: String? = null,
   val format: ReadFormat,
-  /** Epoch milliseconds. */
-  val finishedAt: Long,
+  val shelf: Shelf = Shelf.Finished,
+  /** Epoch milliseconds. Null when the listener doesn't remember, or the book isn't finished. */
+  val finishedAt: Long? = null,
   /** 1 to 5 stars, 0 without a rating. */
   val rating: Int = 0,
   /** The work on Open Library, like "/works/OL45804W". */
@@ -36,12 +44,12 @@ internal data class FinishedBook(
 
 @Serializable
 internal data class ReadLog(
-  val books: List<FinishedBook> = emptyList(),
+  val books: List<LogBook> = emptyList(),
   /** Library books that the listener removed from the log. They don't come back. */
   val removedLibraryKeys: Set<String> = emptySet(),
 ) {
 
-  fun save(book: FinishedBook): ReadLog =
+  fun save(book: LogBook): ReadLog =
     if (books.any { it.id == book.id }) {
       copy(books = books.map { if (it.id == book.id) book else it })
     } else {

@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Afspeelsnelheid</string>
     <string name="playback.volume_boost.off">Uit</string>
     <string name="read_log.add">Boek toevoegen</string>
-    <string name="read_log.empty.message">Boeken die je uit hebt, verschijnen hier vanzelf. Je kunt ook boeken toevoegen die je eerder al uit had.</string>
+    <string name="read_log.cover.change">Omslag wijzigen</string>
+    <string name="read_log.cover.none">Geen omslagen gevonden</string>
+    <string name="read_log.cover.photo">Foto kiezen</string>
+    <string name="read_log.date.clear">Datum verwijderen</string>
+    <string name="read_log.empty.message">Boeken die je begint of uit hebt, verschijnen hier vanzelf. Je kunt ook andere boeken toevoegen.</string>
     <string name="read_log.empty.title">Nog niets voltooid</string>
     <string name="read_log.filter.all">Alle</string>
     <string name="read_log.filter.listened">Geluisterd</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Luisterboek</string>
     <string name="read_log.format.ebook">E-book</string>
     <string name="read_log.format.print">Gedrukt</string>
+    <string name="read_log.no_date">Geen datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ster</item>
         <item quantity="other">%d sterren</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Open Library is niet bereikbaar</string>
     <string name="read_log.search.hint">Titel of auteur</string>
     <string name="read_log.search.no_results">Geen boeken gevonden</string>
+    <string name="read_log.shelf.empty">Nog geen boeken hier</string>
+    <string name="read_log.shelf.finished">Voltooid</string>
+    <string name="read_log.shelf.for_later">Voor later</string>
+    <string name="read_log.shelf.in_progress">Bezig</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d boek dit jaar</item>
         <item quantity="other">%d boeken dit jaar</item>

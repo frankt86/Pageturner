@@ -438,7 +438,11 @@
     <string name="playback.speed.title">再生速度</string>
     <string name="playback.volume_boost.off">オフ</string>
     <string name="read_log.add">本を追加</string>
-    <string name="read_log.empty.message">読み終えた本や聴き終えた本は、ここに自動で表示されます。以前に読み終えた本も追加できます。</string>
+    <string name="read_log.cover.change">表紙を変更</string>
+    <string name="read_log.cover.none">表紙が見つかりません</string>
+    <string name="read_log.cover.photo">写真を選ぶ</string>
+    <string name="read_log.date.clear">日付を削除</string>
+    <string name="read_log.empty.message">開始した本や完了した本は、ここに自動で表示されます。ほかの本も追加できます。</string>
     <string name="read_log.empty.title">完了した本はまだありません</string>
     <string name="read_log.filter.all">すべて</string>
     <string name="read_log.filter.listened">聴いた</string>
@@ -448,6 +452,7 @@
     <string name="read_log.format.audiobook">オーディオブック</string>
     <string name="read_log.format.ebook">電子書籍</string>
     <string name="read_log.format.print">紙の本</string>
+    <string name="read_log.no_date">日付なし</string>
     <plurals name="read_log.rating">
         <item quantity="other">星 %d 個</item>
     </plurals>
@@ -457,6 +462,10 @@
     <string name="read_log.search.error">Open Library に接続できません</string>
     <string name="read_log.search.hint">タイトルまたは著者</string>
     <string name="read_log.search.no_results">本が見つかりません</string>
+    <string name="read_log.shelf.empty">まだ本がありません</string>
+    <string name="read_log.shelf.finished">完了</string>
+    <string name="read_log.shelf.for_later">あとで</string>
+    <string name="read_log.shelf.in_progress">途中</string>
     <plurals name="read_log.this_year">
         <item quantity="other">今年 %d 冊</item>
     </plurals>

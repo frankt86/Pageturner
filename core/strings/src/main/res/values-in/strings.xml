@@ -438,7 +438,11 @@
     <string name="playback.speed.title">Kecepatan pemutaran</string>
     <string name="playback.volume_boost.off">Mati</string>
     <string name="read_log.add">Tambah buku</string>
-    <string name="read_log.empty.message">Buku yang Anda selesaikan akan muncul di sini dengan sendirinya. Anda juga bisa menambahkan buku yang sudah selesai sebelumnya.</string>
+    <string name="read_log.cover.change">Ganti sampul</string>
+    <string name="read_log.cover.none">Sampul tidak ditemukan</string>
+    <string name="read_log.cover.photo">Pilih foto</string>
+    <string name="read_log.date.clear">Hapus tanggal</string>
+    <string name="read_log.empty.message">Buku yang Anda mulai atau selesaikan akan muncul di sini dengan sendirinya. Anda juga bisa menambahkan buku lain.</string>
     <string name="read_log.empty.title">Belum ada yang selesai</string>
     <string name="read_log.filter.all">Semua</string>
     <string name="read_log.filter.listened">Didengar</string>
@@ -448,6 +452,7 @@
     <string name="read_log.format.audiobook">Buku audio</string>
     <string name="read_log.format.ebook">E-book</string>
     <string name="read_log.format.print">Cetak</string>
+    <string name="read_log.no_date">Tanpa tanggal</string>
     <plurals name="read_log.rating">
         <item quantity="other">%d bintang</item>
     </plurals>
@@ -457,6 +462,10 @@
     <string name="read_log.search.error">Tidak dapat menjangkau Open Library</string>
     <string name="read_log.search.hint">Judul atau penulis</string>
     <string name="read_log.search.no_results">Buku tidak ditemukan</string>
+    <string name="read_log.shelf.empty">Belum ada buku di sini</string>
+    <string name="read_log.shelf.finished">Selesai</string>
+    <string name="read_log.shelf.for_later">Untuk nanti</string>
+    <string name="read_log.shelf.in_progress">Sedang berjalan</string>
     <plurals name="read_log.this_year">
         <item quantity="other">%d buku tahun ini</item>
     </plurals>

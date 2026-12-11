@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Velocidad de reproducción</string>
     <string name="playback.volume_boost.off">Desactivado</string>
     <string name="read_log.add">Añadir un libro</string>
-    <string name="read_log.empty.message">Los libros que terminas aparecen aquí solos. También puedes añadir los que terminaste antes.</string>
+    <string name="read_log.cover.change">Cambiar portada</string>
+    <string name="read_log.cover.none">No se han encontrado portadas</string>
+    <string name="read_log.cover.photo">Elegir una foto</string>
+    <string name="read_log.date.clear">Quitar fecha</string>
+    <string name="read_log.empty.message">Los libros que empiezas o terminas aparecen aquí solos. También puedes añadir otros libros.</string>
     <string name="read_log.empty.title">Aún no hay nada terminado</string>
     <string name="read_log.filter.all">Todos</string>
     <string name="read_log.filter.listened">Escuchados</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Audiolibro</string>
     <string name="read_log.format.ebook">Libro electrónico</string>
     <string name="read_log.format.print">Impreso</string>
+    <string name="read_log.no_date">Sin fecha</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrella</item>
         <item quantity="many">%d estrellas</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">No se puede conectar con Open Library</string>
     <string name="read_log.search.hint">Título o autor</string>
     <string name="read_log.search.no_results">No se han encontrado libros</string>
+    <string name="read_log.shelf.empty">Aún no hay libros aquí</string>
+    <string name="read_log.shelf.finished">Terminados</string>
+    <string name="read_log.shelf.for_later">Para después</string>
+    <string name="read_log.shelf.in_progress">En curso</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d libro este año</item>
         <item quantity="many">%d libros este año</item>

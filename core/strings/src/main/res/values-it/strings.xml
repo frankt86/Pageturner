@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Velocità di riproduzione</string>
     <string name="playback.volume_boost.off">Disattivato</string>
     <string name="read_log.add">Aggiungi un libro</string>
-    <string name="read_log.empty.message">I libri che finisci compaiono qui da soli. Puoi aggiungere anche quelli che hai finito prima.</string>
+    <string name="read_log.cover.change">Cambia copertina</string>
+    <string name="read_log.cover.none">Nessuna copertina trovata</string>
+    <string name="read_log.cover.photo">Scegli una foto</string>
+    <string name="read_log.date.clear">Rimuovi data</string>
+    <string name="read_log.empty.message">I libri che inizi o finisci compaiono qui da soli. Puoi aggiungere anche altri libri.</string>
     <string name="read_log.empty.title">Ancora nessun libro finito</string>
     <string name="read_log.filter.all">Tutti</string>
     <string name="read_log.filter.listened">Ascoltati</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Audiolibro</string>
     <string name="read_log.format.ebook">Ebook</string>
     <string name="read_log.format.print">Cartaceo</string>
+    <string name="read_log.no_date">Senza data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stella</item>
         <item quantity="many">%d stelle</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">Impossibile raggiungere Open Library</string>
     <string name="read_log.search.hint">Titolo o autore</string>
     <string name="read_log.search.no_results">Nessun libro trovato</string>
+    <string name="read_log.shelf.empty">Ancora nessun libro qui</string>
+    <string name="read_log.shelf.finished">Finiti</string>
+    <string name="read_log.shelf.for_later">Per dopo</string>
+    <string name="read_log.shelf.in_progress">In corso</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d libro quest\'anno</item>
         <item quantity="many">%d libri quest\'anno</item>

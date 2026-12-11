@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Lejátszási sebesség</string>
     <string name="playback.volume_boost.off">Ki</string>
     <string name="read_log.add">Könyv hozzáadása</string>
-    <string name="read_log.empty.message">A befejezett könyvei maguktól megjelennek itt. A korábban befejezetteket is hozzáadhatja.</string>
+    <string name="read_log.cover.change">Borító módosítása</string>
+    <string name="read_log.cover.none">Nem található borító</string>
+    <string name="read_log.cover.photo">Fotó kiválasztása</string>
+    <string name="read_log.date.clear">Dátum törlése</string>
+    <string name="read_log.empty.message">A megkezdett és befejezett könyvei maguktól megjelennek itt. Más könyveket is hozzáadhat.</string>
     <string name="read_log.empty.title">Még nincs befejezett könyv</string>
     <string name="read_log.filter.all">Összes</string>
     <string name="read_log.filter.listened">Meghallgatott</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Hangoskönyv</string>
     <string name="read_log.format.ebook">E-könyv</string>
     <string name="read_log.format.print">Nyomtatott</string>
+    <string name="read_log.no_date">Nincs dátum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d csillag</item>
         <item quantity="other">%d csillag</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Az Open Library nem érhető el</string>
     <string name="read_log.search.hint">Cím vagy szerző</string>
     <string name="read_log.search.no_results">Nem található könyv</string>
+    <string name="read_log.shelf.empty">Még nincs itt könyv</string>
+    <string name="read_log.shelf.finished">Befejezett</string>
+    <string name="read_log.shelf.for_later">Későbbre</string>
+    <string name="read_log.shelf.in_progress">Folyamatban</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d könyv idén</item>
         <item quantity="other">%d könyv idén</item>

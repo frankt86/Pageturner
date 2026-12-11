@@ -438,7 +438,11 @@
     <string name="playback.speed.title">播放速度</string>
     <string name="playback.volume_boost.off">关闭</string>
     <string name="read_log.add">添加书籍</string>
-    <string name="read_log.empty.message">您读完或听完的书会自动显示在这里。以前读完的书也可以添加进来。</string>
+    <string name="read_log.cover.change">更换封面</string>
+    <string name="read_log.cover.none">未找到封面</string>
+    <string name="read_log.cover.photo">选择照片</string>
+    <string name="read_log.date.clear">移除日期</string>
+    <string name="read_log.empty.message">您开始或完成的书会自动显示在这里。也可以添加其他书。</string>
     <string name="read_log.empty.title">还没有完成的书</string>
     <string name="read_log.filter.all">全部</string>
     <string name="read_log.filter.listened">已听</string>
@@ -448,6 +452,7 @@
     <string name="read_log.format.audiobook">有声书</string>
     <string name="read_log.format.ebook">电子书</string>
     <string name="read_log.format.print">纸质书</string>
+    <string name="read_log.no_date">无日期</string>
     <plurals name="read_log.rating">
         <item quantity="other">%d 颗星</item>
     </plurals>
@@ -457,6 +462,10 @@
     <string name="read_log.search.error">无法连接 Open Library</string>
     <string name="read_log.search.hint">书名或作者</string>
     <string name="read_log.search.no_results">未找到书籍</string>
+    <string name="read_log.shelf.empty">这里还没有书</string>
+    <string name="read_log.shelf.finished">已完成</string>
+    <string name="read_log.shelf.for_later">稍后</string>
+    <string name="read_log.shelf.in_progress">进行中</string>
     <plurals name="read_log.this_year">
         <item quantity="other">今年 %d 本</item>
     </plurals>

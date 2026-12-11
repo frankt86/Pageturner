@@ -470,7 +470,11 @@
     <string name="playback.speed.title">سرعت پخش</string>
     <string name="playback.volume_boost.off">خاموش</string>
     <string name="read_log.add">اضافه کردن کتاب</string>
-    <string name="read_log.empty.message">کتاب‌هایی که تمام می‌کنید خودشان اینجا می‌آیند. کتاب‌هایی را که قبلاً تمام کرده‌اید هم می‌توانید اضافه کنید.</string>
+    <string name="read_log.cover.change">تغییر جلد</string>
+    <string name="read_log.cover.none">جلدی پیدا نشد</string>
+    <string name="read_log.cover.photo">انتخاب عکس</string>
+    <string name="read_log.date.clear">حذف تاریخ</string>
+    <string name="read_log.empty.message">کتاب‌هایی که شروع یا تمام می‌کنید خودشان اینجا می‌آیند. کتاب‌های دیگر را هم می‌توانید اضافه کنید.</string>
     <string name="read_log.empty.title">هنوز کتابی تمام نشده</string>
     <string name="read_log.filter.all">همه</string>
     <string name="read_log.filter.listened">شنیده‌شده</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">کتاب صوتی</string>
     <string name="read_log.format.ebook">کتاب الکترونیکی</string>
     <string name="read_log.format.print">چاپی</string>
+    <string name="read_log.no_date">بدون تاریخ</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ستاره</item>
         <item quantity="other">%d ستاره</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">دسترسی به Open Library ممکن نیست</string>
     <string name="read_log.search.hint">عنوان یا نویسنده</string>
     <string name="read_log.search.no_results">کتابی پیدا نشد</string>
+    <string name="read_log.shelf.empty">هنوز کتابی اینجا نیست</string>
+    <string name="read_log.shelf.finished">تمام‌شده</string>
+    <string name="read_log.shelf.for_later">برای بعد</string>
+    <string name="read_log.shelf.in_progress">نیمه‌تمام</string>
     <plurals name="read_log.this_year">
         <item quantity="one">امسال %d کتاب</item>
         <item quantity="other">امسال %d کتاب</item>

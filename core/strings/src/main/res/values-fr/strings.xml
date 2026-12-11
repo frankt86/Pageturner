@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Vitesse de lecture</string>
     <string name="playback.volume_boost.off">Désactivé</string>
     <string name="read_log.add">Ajouter un livre</string>
-    <string name="read_log.empty.message">Les livres que vous terminez s\'affichent ici automatiquement. Vous pouvez aussi ajouter ceux que vous avez terminés avant.</string>
+    <string name="read_log.cover.change">Changer la couverture</string>
+    <string name="read_log.cover.none">Aucune couverture trouvée</string>
+    <string name="read_log.cover.photo">Choisir une photo</string>
+    <string name="read_log.date.clear">Supprimer la date</string>
+    <string name="read_log.empty.message">Les livres que vous commencez ou terminez s\'affichent ici automatiquement. Vous pouvez aussi ajouter d\'autres livres.</string>
     <string name="read_log.empty.title">Rien de terminé pour l\'instant</string>
     <string name="read_log.filter.all">Tous</string>
     <string name="read_log.filter.listened">Écoutés</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Livre audio</string>
     <string name="read_log.format.ebook">Livre numérique</string>
     <string name="read_log.format.print">Papier</string>
+    <string name="read_log.no_date">Sans date</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d étoile</item>
         <item quantity="many">%d étoiles</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">Impossible de joindre Open Library</string>
     <string name="read_log.search.hint">Titre ou auteur</string>
     <string name="read_log.search.no_results">Aucun livre trouvé</string>
+    <string name="read_log.shelf.empty">Aucun livre ici pour l\'instant</string>
+    <string name="read_log.shelf.finished">Terminés</string>
+    <string name="read_log.shelf.for_later">Pour plus tard</string>
+    <string name="read_log.shelf.in_progress">En cours</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d livre cette année</item>
         <item quantity="many">%d livres cette année</item>

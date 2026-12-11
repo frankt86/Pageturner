@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Uppspelningshastighet</string>
     <string name="playback.volume_boost.off">Av</string>
     <string name="read_log.add">Lägg till en bok</string>
-    <string name="read_log.empty.message">Böcker du blir klar med dyker upp här av sig själva. Du kan också lägga till dem du blev klar med tidigare.</string>
+    <string name="read_log.cover.change">Byt omslag</string>
+    <string name="read_log.cover.none">Inga omslag hittades</string>
+    <string name="read_log.cover.photo">Välj ett foto</string>
+    <string name="read_log.date.clear">Ta bort datum</string>
+    <string name="read_log.empty.message">Böcker du börjar på eller blir klar med dyker upp här av sig själva. Du kan också lägga till andra böcker.</string>
     <string name="read_log.empty.title">Inget klart än</string>
     <string name="read_log.filter.all">Alla</string>
     <string name="read_log.filter.listened">Lyssnade</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Ljudbok</string>
     <string name="read_log.format.ebook">E-bok</string>
     <string name="read_log.format.print">Tryckt</string>
+    <string name="read_log.no_date">Inget datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stjärna</item>
         <item quantity="other">%d stjärnor</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Når inte Open Library</string>
     <string name="read_log.search.hint">Titel eller författare</string>
     <string name="read_log.search.no_results">Inga böcker hittades</string>
+    <string name="read_log.shelf.empty">Inga böcker här än</string>
+    <string name="read_log.shelf.finished">Klara</string>
+    <string name="read_log.shelf.for_later">Till senare</string>
+    <string name="read_log.shelf.in_progress">Pågående</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d bok i år</item>
         <item quantity="other">%d böcker i år</item>

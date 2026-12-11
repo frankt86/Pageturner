@@ -470,7 +470,11 @@
     <string name="playback.speed.title">प्लेबैक की गति</string>
     <string name="playback.volume_boost.off">बंद</string>
     <string name="read_log.add">पुस्तक जोड़ें</string>
-    <string name="read_log.empty.message">पूरी की गई पुस्तकें यहाँ अपने-आप दिखेंगी। पहले पूरी की गई पुस्तकें भी जोड़ी जा सकती हैं।</string>
+    <string name="read_log.cover.change">कवर बदलें</string>
+    <string name="read_log.cover.none">कोई कवर नहीं मिला</string>
+    <string name="read_log.cover.photo">फ़ोटो चुनें</string>
+    <string name="read_log.date.clear">तारीख हटाएँ</string>
+    <string name="read_log.empty.message">शुरू की गई या पूरी की गई पुस्तकें यहाँ अपने-आप दिखेंगी। दूसरी पुस्तकें भी जोड़ी जा सकती हैं।</string>
     <string name="read_log.empty.title">अभी तक कोई पुस्तक पूरी नहीं हुई</string>
     <string name="read_log.filter.all">सभी</string>
     <string name="read_log.filter.listened">सुनी हुई</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">ऑडियोबुक</string>
     <string name="read_log.format.ebook">ई-बुक</string>
     <string name="read_log.format.print">छपी हुई</string>
+    <string name="read_log.no_date">कोई तारीख नहीं</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d स्टार</item>
         <item quantity="other">%d स्टार</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Open Library से संपर्क नहीं हो पा रहा है</string>
     <string name="read_log.search.hint">शीर्षक या लेखक</string>
     <string name="read_log.search.no_results">कोई पुस्तक नहीं मिली</string>
+    <string name="read_log.shelf.empty">यहाँ अभी कोई पुस्तक नहीं है</string>
+    <string name="read_log.shelf.finished">पूरी हुई</string>
+    <string name="read_log.shelf.for_later">बाद के लिए</string>
+    <string name="read_log.shelf.in_progress">जारी</string>
     <plurals name="read_log.this_year">
         <item quantity="one">इस साल %d पुस्तक</item>
         <item quantity="other">इस साल %d पुस्तकें</item>

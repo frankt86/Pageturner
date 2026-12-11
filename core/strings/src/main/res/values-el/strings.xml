@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Ταχύτητα αναπαραγωγής</string>
     <string name="playback.volume_boost.off">Απενεργοποίηση</string>
     <string name="read_log.add">Προσθήκη βιβλίου</string>
-    <string name="read_log.empty.message">Τα βιβλία που ολοκληρώνετε εμφανίζονται εδώ αυτόματα. Μπορείτε να προσθέσετε και όσα ολοκληρώσατε παλιότερα.</string>
+    <string name="read_log.cover.change">Αλλαγή εξωφύλλου</string>
+    <string name="read_log.cover.none">Δεν βρέθηκαν εξώφυλλα</string>
+    <string name="read_log.cover.photo">Επιλογή φωτογραφίας</string>
+    <string name="read_log.date.clear">Αφαίρεση ημερομηνίας</string>
+    <string name="read_log.empty.message">Τα βιβλία που ξεκινάτε ή ολοκληρώνετε εμφανίζονται εδώ αυτόματα. Μπορείτε να προσθέσετε και άλλα βιβλία.</string>
     <string name="read_log.empty.title">Τίποτα ολοκληρωμένο ακόμη</string>
     <string name="read_log.filter.all">Όλα</string>
     <string name="read_log.filter.listened">Ακουσμένα</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Ηχητικό βιβλίο</string>
     <string name="read_log.format.ebook">Ηλεκτρονικό βιβλίο</string>
     <string name="read_log.format.print">Έντυπο</string>
+    <string name="read_log.no_date">Χωρίς ημερομηνία</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d αστέρι</item>
         <item quantity="other">%d αστέρια</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Δεν είναι δυνατή η σύνδεση με το Open Library</string>
     <string name="read_log.search.hint">Τίτλος ή συγγραφέας</string>
     <string name="read_log.search.no_results">Δεν βρέθηκαν βιβλία</string>
+    <string name="read_log.shelf.empty">Δεν υπάρχουν βιβλία εδώ ακόμη</string>
+    <string name="read_log.shelf.finished">Ολοκληρωμένα</string>
+    <string name="read_log.shelf.for_later">Για αργότερα</string>
+    <string name="read_log.shelf.in_progress">Σε εξέλιξη</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d βιβλίο φέτος</item>
         <item quantity="other">%d βιβλία φέτος</item>

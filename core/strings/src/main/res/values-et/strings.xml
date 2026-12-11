@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Taasesituse kiirus</string>
     <string name="playback.volume_boost.off">Väljas</string>
     <string name="read_log.add">Lisa raamat</string>
-    <string name="read_log.empty.message">Raamatud, mille lõpetad, ilmuvad siia ise. Võid lisada ka need, mille lõpetasid varem.</string>
+    <string name="read_log.cover.change">Muuda kaanepilti</string>
+    <string name="read_log.cover.none">Kaanepilte ei leitud</string>
+    <string name="read_log.cover.photo">Vali foto</string>
+    <string name="read_log.date.clear">Eemalda kuupäev</string>
+    <string name="read_log.empty.message">Raamatud, mida alustad või lõpetad, ilmuvad siia ise. Võid lisada ka teisi raamatuid.</string>
     <string name="read_log.empty.title">Veel pole midagi lõpetatud</string>
     <string name="read_log.filter.all">Kõik</string>
     <string name="read_log.filter.listened">Kuulatud</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Heliraamat</string>
     <string name="read_log.format.ebook">E-raamat</string>
     <string name="read_log.format.print">Paberraamat</string>
+    <string name="read_log.no_date">Kuupäev puudub</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d täht</item>
         <item quantity="other">%d tähte</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Open Libraryga ei saa ühendust</string>
     <string name="read_log.search.hint">Pealkiri või autor</string>
     <string name="read_log.search.no_results">Raamatuid ei leitud</string>
+    <string name="read_log.shelf.empty">Siin pole veel raamatuid</string>
+    <string name="read_log.shelf.finished">Lõpetatud</string>
+    <string name="read_log.shelf.for_later">Hiljemaks</string>
+    <string name="read_log.shelf.in_progress">Pooleli</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d raamat sel aastal</item>
         <item quantity="other">%d raamatut sel aastal</item>

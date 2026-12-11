@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Velocitat de reproducció</string>
     <string name="playback.volume_boost.off">Desactivat</string>
     <string name="read_log.add">Afegeix un llibre</string>
-    <string name="read_log.empty.message">Els llibres que acabeu apareixen aquí sols. També podeu afegir els que vau acabar abans.</string>
+    <string name="read_log.cover.change">Canvia la portada</string>
+    <string name="read_log.cover.none">No s\'ha trobat cap portada</string>
+    <string name="read_log.cover.photo">Tria una foto</string>
+    <string name="read_log.date.clear">Treu la data</string>
+    <string name="read_log.empty.message">Els llibres que comenceu o acabeu apareixen aquí sols. També podeu afegir-hi altres llibres.</string>
     <string name="read_log.empty.title">Encara no hi ha res acabat</string>
     <string name="read_log.filter.all">Tots</string>
     <string name="read_log.filter.listened">Escoltats</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Audiollibre</string>
     <string name="read_log.format.ebook">Llibre electrònic</string>
     <string name="read_log.format.print">En paper</string>
+    <string name="read_log.no_date">Sense data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrella</item>
         <item quantity="many">%d estrelles</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">No es pot accedir a Open Library</string>
     <string name="read_log.search.hint">Títol o autor</string>
     <string name="read_log.search.no_results">No s\'ha trobat cap llibre</string>
+    <string name="read_log.shelf.empty">Encara no hi ha cap llibre</string>
+    <string name="read_log.shelf.finished">Acabats</string>
+    <string name="read_log.shelf.for_later">Per a més tard</string>
+    <string name="read_log.shelf.in_progress">En curs</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d llibre aquest any</item>
         <item quantity="many">%d llibres aquest any</item>

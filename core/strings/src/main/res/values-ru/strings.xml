@@ -534,7 +534,11 @@
     <string name="playback.speed.title">Скорость воспроизведения</string>
     <string name="playback.volume_boost.off">Выкл.</string>
     <string name="read_log.add">Добавить книгу</string>
-    <string name="read_log.empty.message">Дочитанные и дослушанные книги появятся здесь сами. Можно добавить и те, что вы закончили раньше.</string>
+    <string name="read_log.cover.change">Сменить обложку</string>
+    <string name="read_log.cover.none">Обложки не найдены</string>
+    <string name="read_log.cover.photo">Выбрать фото</string>
+    <string name="read_log.date.clear">Убрать дату</string>
+    <string name="read_log.empty.message">Начатые и законченные книги появятся здесь сами. Можно добавить и другие книги.</string>
     <string name="read_log.empty.title">Законченных книг пока нет</string>
     <string name="read_log.filter.all">Все</string>
     <string name="read_log.filter.listened">Прослушанные</string>
@@ -544,6 +548,7 @@
     <string name="read_log.format.audiobook">Аудиокнига</string>
     <string name="read_log.format.ebook">Электронная книга</string>
     <string name="read_log.format.print">Бумажная</string>
+    <string name="read_log.no_date">Без даты</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d звезда</item>
         <item quantity="few">%d звезды</item>
@@ -556,6 +561,10 @@
     <string name="read_log.search.error">Нет связи с Open Library</string>
     <string name="read_log.search.hint">Название или автор</string>
     <string name="read_log.search.no_results">Книги не найдены</string>
+    <string name="read_log.shelf.empty">Здесь пока нет книг</string>
+    <string name="read_log.shelf.finished">Законченные</string>
+    <string name="read_log.shelf.for_later">На потом</string>
+    <string name="read_log.shelf.in_progress">В процессе</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d книга за этот год</item>
         <item quantity="few">%d книги за этот год</item>

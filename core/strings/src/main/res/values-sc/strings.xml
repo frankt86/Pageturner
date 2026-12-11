@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Lestresa de riprodutzione</string>
     <string name="playback.volume_boost.off">Disativadu</string>
     <string name="read_log.add">Agiunghe unu libru</string>
-    <string name="read_log.empty.message">Sos libros chi acabbas aparessent inoghe in automàticu. Podes agiùnghere fintzas sos chi as acabbadu in antis.</string>
+    <string name="read_log.cover.change">Càmbia sa cobertedda</string>
+    <string name="read_log.cover.none">Peruna cobertedda agatada</string>
+    <string name="read_log.cover.photo">Sèbera una fotografia</string>
+    <string name="read_log.date.clear">Boga sa data</string>
+    <string name="read_log.empty.message">Sos libros chi cumintzas o acabbas aparessent inoghe in automàticu. Podes agiùnghere fintzas àteros libros.</string>
     <string name="read_log.empty.title">Galu nudda acabbadu</string>
     <string name="read_log.filter.all">Totu</string>
     <string name="read_log.filter.listened">Ascurtados</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Audiolibru</string>
     <string name="read_log.format.ebook">Libru eletrònicu</string>
     <string name="read_log.format.print">Imprentadu</string>
+    <string name="read_log.no_date">Chene data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d isteddu</item>
         <item quantity="other">%d isteddos</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Pageturner non resessit a lòmpere a Open Library</string>
     <string name="read_log.search.hint">Tìtulu o autore</string>
     <string name="read_log.search.no_results">Perunu libru agatadu</string>
+    <string name="read_log.shelf.empty">Galu perunu libru inoghe</string>
+    <string name="read_log.shelf.finished">Acabbados</string>
+    <string name="read_log.shelf.for_later">Pro a pustis</string>
+    <string name="read_log.shelf.in_progress">In cursu</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d libru ocannu</item>
         <item quantity="other">%d libros ocannu</item>

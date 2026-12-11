@@ -534,7 +534,11 @@
     <string name="playback.speed.title">Rychlost přehrávání</string>
     <string name="playback.volume_boost.off">Vypnuto</string>
     <string name="read_log.add">Přidat knihu</string>
-    <string name="read_log.empty.message">Knihy, které dočtete nebo doposloucháte, se tu objeví samy. Můžete sem přidat i knihy dokončené dřív.</string>
+    <string name="read_log.cover.change">Změnit obálku</string>
+    <string name="read_log.cover.none">Nebyly nalezeny žádné obálky</string>
+    <string name="read_log.cover.photo">Vybrat fotku</string>
+    <string name="read_log.date.clear">Odebrat datum</string>
+    <string name="read_log.empty.message">Knihy, které začnete nebo dokončíte, se tu objeví samy. Můžete sem přidat i jiné knihy.</string>
     <string name="read_log.empty.title">Zatím žádné dokončené knihy</string>
     <string name="read_log.filter.all">Vše</string>
     <string name="read_log.filter.listened">Poslechnuté</string>
@@ -544,6 +548,7 @@
     <string name="read_log.format.audiobook">Audiokniha</string>
     <string name="read_log.format.ebook">E-kniha</string>
     <string name="read_log.format.print">Tištěná</string>
+    <string name="read_log.no_date">Bez data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d hvězdička</item>
         <item quantity="few">%d hvězdičky</item>
@@ -556,6 +561,10 @@
     <string name="read_log.search.error">Nelze se spojit s Open Library</string>
     <string name="read_log.search.hint">Název nebo autor</string>
     <string name="read_log.search.no_results">Nebyly nalezeny žádné knihy</string>
+    <string name="read_log.shelf.empty">Zatím tu nejsou žádné knihy</string>
+    <string name="read_log.shelf.finished">Dokončené</string>
+    <string name="read_log.shelf.for_later">Na později</string>
+    <string name="read_log.shelf.in_progress">Načaté</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d kniha letos</item>
         <item quantity="few">%d knihy letos</item>

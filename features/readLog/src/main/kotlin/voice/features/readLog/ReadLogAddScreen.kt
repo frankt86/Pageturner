@@ -72,19 +72,24 @@ internal fun ReadLogAddScreen() {
     onBack = viewModel::onBack,
   )
   viewModel.editor?.let { book ->
-    FinishedBookSheet(
+    LogBookSheet(
       book = book,
       isNew = true,
       onChange = viewModel::onEditorChange,
       onSave = viewModel::onSave,
       onRemove = {},
       onDismiss = viewModel::onEditorDismiss,
+      coverChoices = viewModel.coverChoices,
+      onCoverClick = viewModel::onCoverClick,
+      onCoverChoose = viewModel::onCoverChoose,
+      onPhotoPicked = viewModel::onPhotoPicked,
+      onCoverDismiss = viewModel::onCoverDismiss,
     )
   }
 }
 
 @Composable
-private fun ReadLogAddScreen(
+internal fun ReadLogAddScreen(
   query: String,
   search: BookSearch,
   onQueryChange: (String) -> Unit,
