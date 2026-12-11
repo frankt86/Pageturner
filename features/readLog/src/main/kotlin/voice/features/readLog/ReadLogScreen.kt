@@ -93,6 +93,8 @@ private fun ReadLogScreen() {
   val viewModel = retain { rootGraphAs<ReadLogGraph>().readLogViewModel }
   ReadLogScreen(
     viewState = viewModel.viewState(),
+    shelf = viewModel.shelf,
+    onShelfChange = viewModel::onShelfChange,
     filter = viewModel.filter,
     onFilterChange = viewModel::onFilterChange,
     onBack = viewModel::onBack,
@@ -100,20 +102,27 @@ private fun ReadLogScreen() {
     onBookClick = viewModel::onBookClick,
   )
   viewModel.editor?.let { book ->
-    FinishedBookSheet(
+    LogBookSheet(
       book = book,
       isNew = false,
       onChange = viewModel::onEditorChange,
       onSave = viewModel::onSave,
       onRemove = viewModel::onRemove,
       onDismiss = viewModel::onEditorDismiss,
+      coverChoices = viewModel.coverChoices,
+      onCoverClick = viewModel::onCoverClick,
+      onCoverChoose = viewModel::onCoverChoose,
+      onPhotoPicked = viewModel::onPhotoPicked,
+      onCoverDismiss = viewModel::onCoverDismiss,
     )
   }
 }
 
 @Composable
-private fun ReadLogScreen(
+internal fun ReadLogScreen(
   viewState: ReadLogViewState?,
+  shelf: Shelf,
+  onShelfChange: (Shelf) -> Unit,
   filter: ReadLogFilter,
   onFilterChange: (ReadLogFilter) -> Unit,
   onBack: () -> Unit,
@@ -170,26 +179,54 @@ private fun ReadLogScreen(
             item(key = "summary") {
               Summary(
                 finishedThisYear = viewState.finishedThisYear,
+                shelf = shelf,
+                onShelfChange = onShelfChange,
                 filter = filter,
                 onFilterChange = onFilterChange,
               )
             }
-            viewState.years.forEach { year ->
-              item(key = year.year) {
+            if (viewState.sections.isEmpty()) {
+              item(key = "emptyShelf") {
                 Text(
-                  text = year.year.toString(),
-                  style = MaterialTheme.typography.titleLargeEmphasized,
-                  modifier =
-                    Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp).semantics {
-                      heading()
-                    },
+                  text = stringResource(StringsR.string.read_log_shelf_empty),
+                  style = MaterialTheme.typography.bodyLarge,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
                 )
               }
-              itemsIndexed(year.books, key = { _, book -> book.id }) { index, book ->
-                FinishedBookRow(
+            }
+            viewState.sections.forEach { section ->
+              val title = section.title
+              val key =
+                when (title) {
+                  is SectionTitle.Year -> "year${title.year}"
+                  SectionTitle.NoDate -> "noDate"
+                  null -> "section"
+                }
+              item(key = key, contentType = "header") {
+                if (title == null) {
+                  Spacer(Modifier.height(16.dp))
+                } else {
+                  Text(
+                    text =
+                      when (title) {
+                        is SectionTitle.Year -> title.year.toString()
+                        SectionTitle.NoDate -> stringResource(StringsR.string.read_log_no_date)
+                      },
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    modifier =
+                      Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp).semantics {
+                        heading()
+                      },
+                  )
+                }
+              }
+              itemsIndexed(section.books, key = { _, book -> book.id }) { index, book ->
+                LogBookRow(
                   book = book,
                   index = index,
-                  count = year.books.size,
+                  count = section.books.size,
                   onClick = { onBookClick(book.id) },
                 )
               }
@@ -202,22 +239,33 @@ private fun ReadLogScreen(
 
 @Composable
 private fun Summary(
-  finishedThisYear: Int,
+  finishedThisYear: Int?,
+  shelf: Shelf,
+  onShelfChange: (Shelf) -> Unit,
   filter: ReadLogFilter,
   onFilterChange: (ReadLogFilter) -> Unit,
 ) {
   Column(Modifier.padding(start = 4.dp)) {
-    Text(
-      text =
-        pluralStringResource(
-          StringsR.plurals.read_log_this_year,
-          finishedThisYear,
-          finishedThisYear,
-        ),
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ConnectedChoice(
+      options = Shelf.entries,
+      selected = shelf,
+      label = { it.label },
+      onSelect = onShelfChange,
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(12.dp))
+    if (finishedThisYear != null) {
+      Text(
+        text =
+          pluralStringResource(
+            StringsR.plurals.read_log_this_year,
+            finishedThisYear,
+            finishedThisYear,
+          ),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Spacer(Modifier.height(8.dp))
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       ReadLogFilter.entries.forEach { option ->
         FilterChip(
@@ -239,8 +287,8 @@ private val ReadLogFilter.label: Int
     }
 
 @Composable
-private fun FinishedBookRow(
-  book: FinishedBook,
+private fun LogBookRow(
+  book: LogBook,
   index: Int,
   count: Int,
   onClick: () -> Unit,
@@ -283,14 +331,17 @@ private fun FinishedBookRow(
           modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(6.dp))
-        Text(
-          text = stringResource(StringsR.string.read_log_finished_on, formatDate(book.finishedAt)),
-          style = MaterialTheme.typography.bodySmall,
-          color = colors.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1F, fill = false),
-        )
+        val finishedAt = book.finishedAt
+        if (book.shelf == Shelf.Finished && finishedAt != null) {
+          Text(
+            text = stringResource(StringsR.string.read_log_finished_on, formatDate(finishedAt)),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1F, fill = false),
+          )
+        }
         if (book.rating > 0) {
           Spacer(Modifier.width(8.dp))
           Icon(
@@ -366,13 +417,13 @@ private fun ReadLogPreview() {
         ReadLogViewState(
           hasBooks = true,
           finishedThisYear = 2,
-          years =
+          sections =
             listOf(
-              ReadLogYear(
-                year = 2026,
+              ReadLogSection(
+                title = SectionTitle.Year(2026),
                 books =
                   listOf(
-                    FinishedBook(
+                    LogBook(
                       id = "1",
                       title = "The Silent Harbor",
                       author = "Mara Quill",
@@ -380,7 +431,7 @@ private fun ReadLogPreview() {
                       finishedAt = 1_780_000_000_000,
                       rating = 4,
                     ),
-                    FinishedBook(
+                    LogBook(
                       id = "2",
                       title = "Lanterns over the Marsh",
                       author = "Jonah Reede",
@@ -391,6 +442,8 @@ private fun ReadLogPreview() {
               ),
             ),
         ),
+      shelf = Shelf.Finished,
+      onShelfChange = {},
       filter = ReadLogFilter.All,
       onFilterChange = {},
       onBack = {},
@@ -405,7 +458,9 @@ private fun ReadLogPreview() {
 private fun EmptyReadLogPreview() {
   VoiceTheme {
     ReadLogScreen(
-      viewState = ReadLogViewState(hasBooks = false, finishedThisYear = 0, years = emptyList()),
+      viewState = ReadLogViewState(hasBooks = false, finishedThisYear = 0, sections = emptyList()),
+      shelf = Shelf.Finished,
+      onShelfChange = {},
       filter = ReadLogFilter.All,
       onFilterChange = {},
       onBack = {},

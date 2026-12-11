@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Viteză de redare</string>
     <string name="playback.volume_boost.off">Dezactivat</string>
     <string name="read_log.add">Adaugă o carte</string>
-    <string name="read_log.empty.message">Cărțile pe care le termini apar aici de la sine. Poți adăuga și cărțile terminate mai demult.</string>
+    <string name="read_log.cover.change">Schimbă coperta</string>
+    <string name="read_log.cover.none">Nu s-au găsit coperte</string>
+    <string name="read_log.cover.photo">Alege o fotografie</string>
+    <string name="read_log.date.clear">Elimină data</string>
+    <string name="read_log.empty.message">Cărțile pe care le începi sau le termini apar aici de la sine. Poți adăuga și alte cărți.</string>
     <string name="read_log.empty.title">Nimic terminat încă</string>
     <string name="read_log.filter.all">Toate</string>
     <string name="read_log.filter.listened">Ascultate</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Carte audio</string>
     <string name="read_log.format.ebook">Carte electronică</string>
     <string name="read_log.format.print">Tipărită</string>
+    <string name="read_log.no_date">Fără dată</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stea</item>
         <item quantity="few">%d stele</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">Open Library nu poate fi accesat</string>
     <string name="read_log.search.hint">Titlu sau autor</string>
     <string name="read_log.search.no_results">Nu s-au găsit cărți</string>
+    <string name="read_log.shelf.empty">Încă nicio carte aici</string>
+    <string name="read_log.shelf.finished">Terminate</string>
+    <string name="read_log.shelf.for_later">Pentru mai târziu</string>
+    <string name="read_log.shelf.in_progress">În curs</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d carte anul acesta</item>
         <item quantity="few">%d cărți anul acesta</item>

@@ -2,18 +2,28 @@
 
 package voice.features.readLog
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -25,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +65,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalTime
@@ -65,16 +78,25 @@ import voice.core.ui.R as UiR
 import voice.core.ui.bookText
 
 @Composable
-internal fun FinishedBookSheet(
-  book: FinishedBook,
+internal fun LogBookSheet(
+  book: LogBook,
   isNew: Boolean,
-  onChange: (FinishedBook) -> Unit,
+  onChange: (LogBook) -> Unit,
   onSave: () -> Unit,
   onRemove: () -> Unit,
   onDismiss: () -> Unit,
+  coverChoices: CoverChoices?,
+  onCoverClick: () -> Unit,
+  onCoverChoose: (String) -> Unit,
+  onPhotoPicked: (Uri) -> Unit,
+  onCoverDismiss: () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   var pickDate by rememberSaveable { mutableStateOf(false) }
+  val photoPicker =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri != null) onPhotoPicked(uri)
+    }
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState =
@@ -92,7 +114,10 @@ internal fun FinishedBookSheet(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        BookCover(book.cover, Modifier.width(72.dp))
+        CoverButton(
+          cover = book.cover,
+          onClick = if (coverChoices == null) onCoverClick else onCoverDismiss,
+        )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1F), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
@@ -123,8 +148,44 @@ internal fun FinishedBookSheet(
           )
         }
       }
-      FormatChoice(selected = book.format, onSelect = { onChange(book.copy(format = it)) })
-      DateRow(finishedAt = book.finishedAt, onClick = { pickDate = true })
+      if (coverChoices != null) {
+        CoverChoice(
+          choices = coverChoices,
+          onChoose = onCoverChoose,
+          onPhotoClick = {
+            photoPicker.launch(
+              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+          },
+        )
+      }
+      ConnectedChoice(
+        options = Shelf.entries,
+        selected = book.shelf,
+        label = { it.label },
+        onSelect = { shelf ->
+          onChange(
+            if (shelf == Shelf.Finished && book.shelf != Shelf.Finished) {
+              book.copy(shelf = shelf, finishedAt = System.currentTimeMillis())
+            } else {
+              book.copy(shelf = shelf)
+            },
+          )
+        },
+      )
+      ConnectedChoice(
+        options = ReadFormat.entries,
+        selected = book.format,
+        label = { it.label },
+        onSelect = { onChange(book.copy(format = it)) },
+      )
+      if (book.shelf == Shelf.Finished) {
+        DateRow(
+          finishedAt = book.finishedAt,
+          onClick = { pickDate = true },
+          onClear = { onChange(book.copy(finishedAt = null)) },
+        )
+      }
       Rating(rating = book.rating, onChange = { onChange(book.copy(rating = it)) })
       Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -164,11 +225,12 @@ internal fun FinishedBookSheet(
 }
 
 @Composable
-private fun FormatChoice(
-  selected: ReadFormat,
-  onSelect: (ReadFormat) -> Unit,
+internal fun <T> ConnectedChoice(
+  options: List<T>,
+  selected: T,
+  label: (T) -> Int,
+  onSelect: (T) -> Unit,
 ) {
-  val options = ReadFormat.entries
   Row(
     modifier = Modifier.fillMaxWidth().selectableGroup(),
     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -185,7 +247,11 @@ private fun FormatChoice(
           },
         modifier = Modifier.weight(1F).semantics { role = Role.RadioButton },
       ) {
-        Text(stringResource(option.label))
+        Text(
+          text = stringResource(label(option)),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
   }
@@ -193,8 +259,9 @@ private fun FormatChoice(
 
 @Composable
 private fun DateRow(
-  finishedAt: Long,
+  finishedAt: Long?,
   onClick: () -> Unit,
+  onClear: () -> Unit,
 ) {
   Row(
     modifier =
@@ -217,7 +284,23 @@ private fun DateRow(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Text(text = formatDate(finishedAt), style = MaterialTheme.typography.bodyLarge)
+      Text(
+        text =
+          if (finishedAt == null) {
+            stringResource(StringsR.string.read_log_no_date)
+          } else {
+            formatDate(finishedAt)
+          },
+        style = MaterialTheme.typography.bodyLarge,
+      )
+    }
+    if (finishedAt != null) {
+      IconButton(onClick = onClear) {
+        Icon(
+          painter = painterResource(UiR.drawable.ic_close),
+          contentDescription = stringResource(StringsR.string.read_log_date_clear),
+        )
+      }
     }
   }
 }
@@ -256,7 +339,7 @@ private fun Rating(
 
 @Composable
 private fun FinishedDatePicker(
-  finishedAt: Long,
+  finishedAt: Long?,
   onPick: (Long) -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -265,7 +348,7 @@ private fun FinishedDatePicker(
   val state =
     rememberDatePickerState(
       initialSelectedDateMillis =
-        Instant.ofEpochMilli(finishedAt)
+        Instant.ofEpochMilli(finishedAt ?: System.currentTimeMillis())
           .atZone(zone)
           .toLocalDate()
           .atStartOfDay(ZoneOffset.UTC)
@@ -307,8 +390,100 @@ internal val ReadFormat.label: Int
       ReadFormat.Audiobook -> StringsR.string.read_log_format_audiobook
     }
 
+internal const val COVER_CHOICE_TAG = "readLogCoverChoice"
+
+internal val Shelf.label: Int
+  get() =
+    when (this) {
+      Shelf.Finished -> StringsR.string.read_log_shelf_finished
+      Shelf.InProgress -> StringsR.string.read_log_shelf_in_progress
+      Shelf.ForLater -> StringsR.string.read_log_shelf_for_later
+    }
+
 internal fun formatDate(millis: Long): String =
   Instant.ofEpochMilli(millis)
     .atZone(ZoneId.systemDefault())
     .toLocalDate()
     .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+@Composable
+private fun CoverButton(
+  cover: String?,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier =
+      Modifier.width(72.dp)
+        .clip(MaterialTheme.shapes.small)
+        .clickable(
+          role = Role.Button,
+          onClickLabel = stringResource(StringsR.string.read_log_cover_change),
+          onClick = onClick,
+        ),
+  ) {
+    BookCover(cover, Modifier.fillMaxWidth())
+    Icon(
+      painter = painterResource(UiR.drawable.ic_edit),
+      contentDescription = stringResource(StringsR.string.read_log_cover_change),
+      tint = MaterialTheme.colorScheme.onPrimaryContainer,
+      modifier =
+        Modifier.align(Alignment.BottomEnd)
+          .padding(4.dp)
+          .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+          .padding(4.dp)
+          .size(16.dp),
+    )
+  }
+}
+
+@Composable
+private fun CoverChoice(
+  choices: CoverChoices,
+  onChoose: (String) -> Unit,
+  onPhotoClick: () -> Unit,
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    when (choices) {
+      CoverChoices.Loading ->
+        Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = Alignment.Center) {
+          LoadingIndicator()
+        }
+      CoverChoices.Error ->
+        Text(
+          text = stringResource(StringsR.string.read_log_search_error),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      is CoverChoices.Found ->
+        if (choices.covers.isEmpty()) {
+          Text(
+            text = stringResource(StringsR.string.read_log_cover_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        } else {
+          LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(choices.covers) { cover ->
+              BookCover(
+                cover = cover,
+                modifier =
+                  Modifier.width(72.dp)
+                    .testTag(COVER_CHOICE_TAG)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button) { onChoose(cover) },
+              )
+            }
+          }
+        }
+    }
+    OutlinedButton(onClick = onPhotoClick, shapes = ButtonDefaults.shapes()) {
+      Icon(
+        painter = painterResource(UiR.drawable.ic_image),
+        contentDescription = null,
+        modifier = Modifier.size(ButtonDefaults.IconSize),
+      )
+      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+      Text(stringResource(StringsR.string.read_log_cover_photo))
+    }
+  }
+}

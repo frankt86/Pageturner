@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Velocidade de reprodução</string>
     <string name="playback.volume_boost.off">Desligado</string>
     <string name="read_log.add">Adicionar livro</string>
-    <string name="read_log.empty.message">Os livros que terminar aparecem aqui automaticamente. Também pode adicionar os que terminou antes.</string>
+    <string name="read_log.cover.change">Alterar capa</string>
+    <string name="read_log.cover.none">Nenhuma capa encontrada</string>
+    <string name="read_log.cover.photo">Escolher uma fotografia</string>
+    <string name="read_log.date.clear">Remover data</string>
+    <string name="read_log.empty.message">Os livros que começar ou terminar aparecem aqui automaticamente. Também pode adicionar outros livros.</string>
     <string name="read_log.empty.title">Ainda nada terminado</string>
     <string name="read_log.filter.all">Todos</string>
     <string name="read_log.filter.listened">Ouvidos</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Audiolivro</string>
     <string name="read_log.format.ebook">Livro digital</string>
     <string name="read_log.format.print">Impresso</string>
+    <string name="read_log.no_date">Sem data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrela</item>
         <item quantity="many">%d estrelas</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">Não é possível aceder à Open Library</string>
     <string name="read_log.search.hint">Título ou autor</string>
     <string name="read_log.search.no_results">Nenhum livro encontrado</string>
+    <string name="read_log.shelf.empty">Ainda não há livros aqui</string>
+    <string name="read_log.shelf.finished">Terminados</string>
+    <string name="read_log.shelf.for_later">Para mais tarde</string>
+    <string name="read_log.shelf.in_progress">Em curso</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d livro este ano</item>
         <item quantity="many">%d livros este ano</item>

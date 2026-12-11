@@ -1,5 +1,6 @@
 package voice.features.readLog
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,11 +19,13 @@ class ReadLogAddViewModel
 internal constructor(
   private val openLibrary: OpenLibrary,
   private val store: ReadLogStore,
+  covers: ReadLogCovers,
   private val navigator: Navigator,
   dispatcherProvider: DispatcherProvider,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
+  private val coverChooser = CoverChooser(openLibrary, covers, scope)
   private var searchJob: Job? = null
 
   internal var query by mutableStateOf("")
@@ -31,7 +34,7 @@ internal constructor(
   internal var search by mutableStateOf<BookSearch>(BookSearch.Idle)
     private set
 
-  internal var editor by mutableStateOf<FinishedBook?>(null)
+  internal var editor by mutableStateOf<LogBook?>(null)
     private set
 
   internal fun onQueryChange(query: String) {
@@ -75,17 +78,39 @@ internal constructor(
     editor = newBook(title = query.trim())
   }
 
-  internal fun onEditorChange(book: FinishedBook) {
+  internal fun onEditorChange(book: LogBook) {
     editor = book
   }
 
+  internal val coverChoices: CoverChoices?
+    get() = coverChooser.choices
+
+  internal fun onCoverClick() {
+    editor?.let(coverChooser::open)
+  }
+
+  internal fun onCoverChoose(cover: String) {
+    coverChooser.close()
+    editor = editor?.copy(cover = cover)
+  }
+
+  internal fun onPhotoPicked(uri: Uri) {
+    coverChooser.onPhotoPicked(uri) { cover -> editor = editor?.copy(cover = cover) }
+  }
+
+  internal fun onCoverDismiss() {
+    coverChooser.close()
+  }
+
   internal fun onEditorDismiss() {
+    coverChooser.close()
     editor = null
   }
 
   internal fun onSave() {
     val book = editor ?: return
     if (book.title.isBlank()) return
+    coverChooser.close()
     editor = null
     scope.launch {
       store.updateData { it.save(book.trimmed()) }
@@ -102,7 +127,7 @@ private val SEARCH_DELAY = 400.milliseconds
 
 // books from the library come in by themselves, so one added here is most likely on paper
 private fun newBook(title: String) =
-  FinishedBook(
+  LogBook(
     id = Uuid.random().toString(),
     title = title,
     format = ReadFormat.Print,

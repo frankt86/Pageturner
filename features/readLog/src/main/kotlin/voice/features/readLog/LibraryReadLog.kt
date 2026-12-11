@@ -19,7 +19,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.initializer.AppInitializer
 
-/** Puts every book that gets finished in the library into the log, audiobooks and ebooks alike. */
+/** Keeps the books started and finished in the library in the log, audiobooks and ebooks alike. */
 @ContributesIntoSet(AppScope::class)
 @Inject
 class LibraryReadLog
@@ -32,61 +32,79 @@ internal constructor(
   override fun onAppStart(application: Application) {
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
       combine(bookRepository.flow(), ebooksStore.data) { books, ebooks ->
-          finishedInLibrary(books, ebooks)
+          inLibrary(books, ebooks)
         }
         .distinctUntilChanged()
-        .collect { finished -> store.updateData { it.withLibrary(finished) } }
+        .collect { library -> store.updateData { it.withLibrary(library) } }
     }
   }
 }
 
-internal fun finishedInLibrary(
+internal fun inLibrary(
   books: List<Book>,
   ebooks: List<Ebook>,
-): List<FinishedBook> {
-  val audiobooks =
-    books
-      .filter { it.category == BookCategory.FINISHED }
-      .map { book ->
-        val key = "audiobook:${book.id.value}"
-        FinishedBook(
-          id = key,
-          title = book.name,
-          author = book.author,
-          cover = book.coverUrl,
-          format = ReadFormat.Audiobook,
-          finishedAt =
-            (book.content.markedCompletedAt ?: book.content.lastPlayedAt).toEpochMilliseconds(),
-          libraryKey = key,
-        )
-      }
-  val finishedEbooks =
-    ebooks
-      .filter { it.progress >= 0.99F }
-      .map { ebook ->
-        val key = "ebook:${ebook.uri}"
-        FinishedBook(
-          id = key,
-          title = ebook.title,
-          author = ebook.shownAuthor,
-          cover = ebook.shownCover?.let { File(it).toURI().toString() },
-          format = ReadFormat.Ebook,
-          finishedAt = ebook.lastOpened,
-          libraryKey = key,
-        )
-      }
-  return audiobooks + finishedEbooks
+): List<LogBook> {
+  val audiobooks = books.mapNotNull { book ->
+    val key = "audiobook:${book.id.value}"
+    val finished = book.category == BookCategory.FINISHED
+    if (!finished && book.category != BookCategory.CURRENT) return@mapNotNull null
+    LogBook(
+      id = key,
+      title = book.name,
+      author = book.author,
+      cover = book.coverUrl,
+      format = ReadFormat.Audiobook,
+      shelf = if (finished) Shelf.Finished else Shelf.InProgress,
+      finishedAt =
+        if (finished) {
+          (book.content.markedCompletedAt ?: book.content.lastPlayedAt).toEpochMilliseconds()
+        } else {
+          null
+        },
+      libraryKey = key,
+    )
+  }
+  val inLibraryEbooks = ebooks.mapNotNull { ebook ->
+    val key = "ebook:${ebook.uri}"
+    val finished = ebook.progress >= 0.99F
+    if (!finished && ebook.lastOpened == 0L) return@mapNotNull null
+    LogBook(
+      id = key,
+      title = ebook.title,
+      author = ebook.shownAuthor,
+      cover = ebook.shownCover?.let { File(it).toURI().toString() },
+      format = ReadFormat.Ebook,
+      shelf = if (finished) Shelf.Finished else Shelf.InProgress,
+      finishedAt = if (finished) ebook.lastOpened else null,
+      libraryKey = key,
+    )
+  }
+  return audiobooks + inLibraryEbooks
 }
 
+/**
+ * Adds the books started or finished in the library, and moves a book that was in progress to the
+ * finished ones once it is finished there.
+ */
 internal fun ReadLog.withLibrary(
-  finished: List<FinishedBook>,
+  library: List<LogBook>,
   now: Long = System.currentTimeMillis(),
 ): ReadLog {
+  // a book marked as finished without being opened has no time of its own
+  fun LogBook.dated() =
+    if (shelf == Shelf.Finished && (finishedAt ?: 0) <= 0) copy(finishedAt = now) else this
+  val byKey = library.associateBy { it.libraryKey }
+  var moved = false
+  val updated = books.map { book ->
+    val there = book.libraryKey?.let(byKey::get)
+    if (book.shelf == Shelf.InProgress && there?.shelf == Shelf.Finished) {
+      moved = true
+      book.copy(shelf = Shelf.Finished, finishedAt = there.dated().finishedAt)
+    } else {
+      book
+    }
+  }
   val known = books.mapNotNullTo(HashSet()) { it.libraryKey } + removedLibraryKeys
-  val new =
-    finished
-      .filter { it.libraryKey !in known }
-      // a book marked as finished without being opened has no time of its own
-      .map { if (it.finishedAt <= 0) it.copy(finishedAt = now) else it }
-  return if (new.isEmpty()) this else copy(books = books + new)
+  val new = library.filter { it.libraryKey !in known }.map { it.dated() }
+  return if (!moved && new.isEmpty()) this else copy(books = updated + new)
 }

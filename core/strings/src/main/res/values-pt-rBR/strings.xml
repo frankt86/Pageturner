@@ -502,7 +502,11 @@
     <string name="playback.speed.title">Velocidade de reprodução</string>
     <string name="playback.volume_boost.off">Desligado</string>
     <string name="read_log.add">Adicionar livro</string>
-    <string name="read_log.empty.message">Os livros que você terminar aparecem aqui sozinhos. Você também pode adicionar os que terminou antes.</string>
+    <string name="read_log.cover.change">Mudar capa</string>
+    <string name="read_log.cover.none">Nenhuma capa encontrada</string>
+    <string name="read_log.cover.photo">Escolher uma foto</string>
+    <string name="read_log.date.clear">Remover data</string>
+    <string name="read_log.empty.message">Os livros que você começar ou terminar aparecem aqui sozinhos. Você também pode adicionar outros livros.</string>
     <string name="read_log.empty.title">Nada concluído ainda</string>
     <string name="read_log.filter.all">Todos</string>
     <string name="read_log.filter.listened">Ouvidos</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">Audiolivro</string>
     <string name="read_log.format.ebook">E-book</string>
     <string name="read_log.format.print">Impresso</string>
+    <string name="read_log.no_date">Sem data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrela</item>
         <item quantity="many">%d estrelas</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">Não foi possível acessar o Open Library</string>
     <string name="read_log.search.hint">Título ou autor</string>
     <string name="read_log.search.no_results">Nenhum livro encontrado</string>
+    <string name="read_log.shelf.empty">Nenhum livro aqui ainda</string>
+    <string name="read_log.shelf.finished">Concluídos</string>
+    <string name="read_log.shelf.for_later">Para depois</string>
+    <string name="read_log.shelf.in_progress">Em andamento</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d livro este ano</item>
         <item quantity="many">%d livros este ano</item>

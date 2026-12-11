@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Брзина на репродукција</string>
     <string name="playback.volume_boost.off">Исклучено</string>
     <string name="read_log.add">Додај книга</string>
-    <string name="read_log.empty.message">Книгите што ќе ги завршите сами се појавуваат тука. Можете да ги додадете и оние што сте ги завршиле порано.</string>
+    <string name="read_log.cover.change">Промени корица</string>
+    <string name="read_log.cover.none">Не се најдени корици</string>
+    <string name="read_log.cover.photo">Избери фотографија</string>
+    <string name="read_log.date.clear">Отстрани датум</string>
+    <string name="read_log.empty.message">Книгите што ќе ги започнете или завршите сами се појавуваат тука. Можете да додадете и други книги.</string>
     <string name="read_log.empty.title">Сè уште нема завршени книги</string>
     <string name="read_log.filter.all">Сите</string>
     <string name="read_log.filter.listened">Слушани</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Аудио книга</string>
     <string name="read_log.format.ebook">Е-книга</string>
     <string name="read_log.format.print">Печатена</string>
+    <string name="read_log.no_date">Без датум</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ѕвезда</item>
         <item quantity="other">%d ѕвезди</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Нема врска со Open Library</string>
     <string name="read_log.search.hint">Наслов или автор</string>
     <string name="read_log.search.no_results">Не се најдени книги</string>
+    <string name="read_log.shelf.empty">Сè уште нема книги тука</string>
+    <string name="read_log.shelf.finished">Завршени</string>
+    <string name="read_log.shelf.for_later">За подоцна</string>
+    <string name="read_log.shelf.in_progress">Во тек</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d книга оваа година</item>
         <item quantity="other">%d книги оваа година</item>

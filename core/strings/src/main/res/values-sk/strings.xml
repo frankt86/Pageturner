@@ -534,7 +534,11 @@
     <string name="playback.speed.title">Rýchlosť prehrávania</string>
     <string name="playback.volume_boost.off">Vypnuté</string>
     <string name="read_log.add">Pridať knihu</string>
-    <string name="read_log.empty.message">Knihy, ktoré dočítate alebo dopočúvate, sa tu zobrazia samy. Môžete sem pridať aj knihy dokončené skôr.</string>
+    <string name="read_log.cover.change">Zmeniť obálku</string>
+    <string name="read_log.cover.none">Nenašli sa žiadne obálky</string>
+    <string name="read_log.cover.photo">Vybrať fotku</string>
+    <string name="read_log.date.clear">Odstrániť dátum</string>
+    <string name="read_log.empty.message">Knihy, ktoré začnete alebo dokončíte, sa tu zobrazia samy. Môžete sem pridať aj iné knihy.</string>
     <string name="read_log.empty.title">Zatiaľ žiadne dokončené knihy</string>
     <string name="read_log.filter.all">Všetky</string>
     <string name="read_log.filter.listened">Vypočuté</string>
@@ -544,6 +548,7 @@
     <string name="read_log.format.audiobook">Zvuková kniha</string>
     <string name="read_log.format.ebook">E-kniha</string>
     <string name="read_log.format.print">Tlačená</string>
+    <string name="read_log.no_date">Bez dátumu</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d hviezdička</item>
         <item quantity="few">%d hviezdičky</item>
@@ -556,6 +561,10 @@
     <string name="read_log.search.error">Nedá sa pripojiť k Open Library</string>
     <string name="read_log.search.hint">Názov alebo autor</string>
     <string name="read_log.search.no_results">Nenašli sa žiadne knihy</string>
+    <string name="read_log.shelf.empty">Zatiaľ tu nie sú žiadne knihy</string>
+    <string name="read_log.shelf.finished">Dokončené</string>
+    <string name="read_log.shelf.for_later">Na neskôr</string>
+    <string name="read_log.shelf.in_progress">Rozpracované</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d kniha tento rok</item>
         <item quantity="few">%d knihy tento rok</item>

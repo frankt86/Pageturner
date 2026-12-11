@@ -502,7 +502,11 @@
     <string name="playback.speed.title">מהירות השמעה</string>
     <string name="playback.volume_boost.off">כבוי</string>
     <string name="read_log.add">הוספת ספר</string>
-    <string name="read_log.empty.message">ספרים שמסיימים מופיעים כאן מעצמם. אפשר להוסיף גם ספרים שסיימתם בעבר.</string>
+    <string name="read_log.cover.change">החלפת כריכה</string>
+    <string name="read_log.cover.none">לא נמצאו כריכות</string>
+    <string name="read_log.cover.photo">בחירת תמונה</string>
+    <string name="read_log.date.clear">הסרת התאריך</string>
+    <string name="read_log.empty.message">ספרים שמתחילים או מסיימים מופיעים כאן מעצמם. אפשר להוסיף גם ספרים אחרים.</string>
     <string name="read_log.empty.title">אין עדיין ספרים שהסתיימו</string>
     <string name="read_log.filter.all">הכול</string>
     <string name="read_log.filter.listened">האזנה</string>
@@ -512,6 +516,7 @@
     <string name="read_log.format.audiobook">קולספר</string>
     <string name="read_log.format.ebook">ספר דיגיטלי</string>
     <string name="read_log.format.print">מודפס</string>
+    <string name="read_log.no_date">ללא תאריך</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d כוכב</item>
         <item quantity="two">%d כוכבים</item>
@@ -523,6 +528,10 @@
     <string name="read_log.search.error">אין גישה ל-Open Library</string>
     <string name="read_log.search.hint">כותר או מחבר</string>
     <string name="read_log.search.no_results">לא נמצאו ספרים</string>
+    <string name="read_log.shelf.empty">אין כאן ספרים עדיין</string>
+    <string name="read_log.shelf.finished">הושלמו</string>
+    <string name="read_log.shelf.for_later">לפעם אחרת</string>
+    <string name="read_log.shelf.in_progress">בתהליך</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d ספר השנה</item>
         <item quantity="two">%d ספרים השנה</item>

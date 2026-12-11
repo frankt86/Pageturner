@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Abspielgeschwindigkeit</string>
     <string name="playback.volume_boost.off">Aus</string>
     <string name="read_log.add">Buch hinzufügen</string>
-    <string name="read_log.empty.message">Bücher, die Du beendest, erscheinen hier von selbst. Du kannst auch die hinzufügen, die Du schon früher beendet hast.</string>
+    <string name="read_log.cover.change">Cover ändern</string>
+    <string name="read_log.cover.none">Keine Cover gefunden</string>
+    <string name="read_log.cover.photo">Foto auswählen</string>
+    <string name="read_log.date.clear">Datum entfernen</string>
+    <string name="read_log.empty.message">Bücher, die Du anfängst oder beendest, erscheinen hier von selbst. Du kannst auch andere Bücher hinzufügen.</string>
     <string name="read_log.empty.title">Noch nichts beendet</string>
     <string name="read_log.filter.all">Alle</string>
     <string name="read_log.filter.listened">Gehört</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Hörbuch</string>
     <string name="read_log.format.ebook">E-Book</string>
     <string name="read_log.format.print">Gedruckt</string>
+    <string name="read_log.no_date">Kein Datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d Stern</item>
         <item quantity="other">%d Sterne</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Open Library ist nicht erreichbar</string>
     <string name="read_log.search.hint">Titel oder Autor</string>
     <string name="read_log.search.no_results">Keine Bücher gefunden</string>
+    <string name="read_log.shelf.empty">Hier sind noch keine Bücher</string>
+    <string name="read_log.shelf.finished">Beendet</string>
+    <string name="read_log.shelf.for_later">Für später</string>
+    <string name="read_log.shelf.in_progress">Angefangen</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d Buch dieses Jahr</item>
         <item quantity="other">%d Bücher dieses Jahr</item>

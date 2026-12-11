@@ -598,7 +598,11 @@
     <string name="playback.speed.title">سرعة التشغيل</string>
     <string name="playback.volume_boost.off">إيقاف</string>
     <string name="read_log.add">إضافة كتاب</string>
-    <string name="read_log.empty.message">تظهر هنا الكتب المكتملة من تلقاء نفسها. ويمكنك أيضًا إضافة الكتب التي أنهيتها من قبل.</string>
+    <string name="read_log.cover.change">تغيير الغلاف</string>
+    <string name="read_log.cover.none">لم يُعثر على أغلفة</string>
+    <string name="read_log.cover.photo">اختيار صورة</string>
+    <string name="read_log.date.clear">إزالة التاريخ</string>
+    <string name="read_log.empty.message">تظهر هنا الكتب الجارية والمكتملة من تلقاء نفسها. ويمكنك أيضًا إضافة كتب أخرى.</string>
     <string name="read_log.empty.title">لا كتب مكتملة بعد</string>
     <string name="read_log.filter.all">الكل</string>
     <string name="read_log.filter.listened">المسموعة</string>
@@ -608,6 +612,7 @@
     <string name="read_log.format.audiobook">كتاب صوتي</string>
     <string name="read_log.format.ebook">كتاب إلكتروني</string>
     <string name="read_log.format.print">مطبوع</string>
+    <string name="read_log.no_date">بلا تاريخ</string>
     <plurals name="read_log.rating">
         <item quantity="zero">%d نجمة</item>
         <item quantity="one">%d نجمة</item>
@@ -622,6 +627,10 @@
     <string name="read_log.search.error">تعذّر الوصول إلى Open Library</string>
     <string name="read_log.search.hint">العنوان أو المؤلف</string>
     <string name="read_log.search.no_results">لم يُعثر على كتب</string>
+    <string name="read_log.shelf.empty">لا كتب هنا بعد</string>
+    <string name="read_log.shelf.finished">المكتملة</string>
+    <string name="read_log.shelf.for_later">لوقت لاحق</string>
+    <string name="read_log.shelf.in_progress">الجارية</string>
     <plurals name="read_log.this_year">
         <item quantity="zero">%d كتاب هذا العام</item>
         <item quantity="one">%d كتاب هذا العام</item>

@@ -803,8 +803,16 @@
     <string name="playback.volume_boost.off">Off</string>
     <!-- Read and listened screen: button that opens the search for a book to add to the list of finished books. Also the title of that search screen. -->
     <string name="read_log.add">Add a book</string>
-    <!-- Read and listened screen: shown while the list is empty. Finished books from the library come in by themselves. -->
-    <string name="read_log.empty.message">Books you finish show up here by themselves. You can add the ones you finished before, too.</string>
+    <!-- Read and listened sheet: content description and click label of the cover. Opens covers to choose from. -->
+    <string name="read_log.cover.change">Change cover</string>
+    <!-- Read and listened sheet: shown when Open Library has no covers for the book. -->
+    <string name="read_log.cover.none">No covers found</string>
+    <!-- Read and listened sheet: button that picks a photo from the phone as the cover of the book. -->
+    <string name="read_log.cover.photo">Choose a photo</string>
+    <!-- Read and listened sheet: content description of the button that removes the date finished, for a book whose date the listener doesn't remember. -->
+    <string name="read_log.date.clear">Remove date</string>
+    <!-- Read and listened screen: shown while the list is empty. Books started or finished in the library come in by themselves. -->
+    <string name="read_log.empty.message">Books you start or finish show up here by themselves. You can add other books, too.</string>
     <!-- Read and listened screen: title shown while the list is empty. -->
     <string name="read_log.empty.title">Nothing finished yet</string>
     <!-- Read and listened screen: chip that shows all finished books. -->
@@ -823,6 +831,8 @@
     <string name="read_log.format.ebook">Ebook</string>
     <!-- Read and listened: format of a finished book. A printed book, made of paper. -->
     <string name="read_log.format.print">Print</string>
+    <!-- Read and listened: shown in place of the date finished when the book has none, and the heading of the books without a date. -->
+    <string name="read_log.no_date">No date</string>
     <!-- Read and listened sheet: content description of a star of the rating. %d is the number of stars, 1 to 5. -->
     <plurals name="read_log.rating">
         <item quantity="one">%d star</item>
@@ -840,6 +850,14 @@
     <string name="read_log.search.hint">Title or author</string>
     <!-- Add a book screen: shown when the search finds no books. -->
     <string name="read_log.search.no_results">No books found</string>
+    <!-- Read and listened screen: shown when the chosen shelf has no books. -->
+    <string name="read_log.shelf.empty">No books here yet</string>
+    <!-- Read and listened: shelf of the books the listener finished. Short, on a button. -->
+    <string name="read_log.shelf.finished">Finished</string>
+    <!-- Read and listened: shelf of the books the listener wants to read or listen to later. Short, on a button. -->
+    <string name="read_log.shelf.for_later">For later</string>
+    <!-- Read and listened: shelf of the books the listener is reading or listening to now. Short, on a button. -->
+    <string name="read_log.shelf.in_progress">In progress</string>
     <!-- Read and listened screen: number of books finished this calendar year, at the top of the list. -->
     <plurals name="read_log.this_year">
         <item quantity="one">%d book this year</item>

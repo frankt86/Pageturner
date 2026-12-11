@@ -470,7 +470,11 @@
     <string name="playback.speed.title">Toiston nopeus</string>
     <string name="playback.volume_boost.off">Pois</string>
     <string name="read_log.add">Lisää kirja</string>
-    <string name="read_log.empty.message">Kirjat, jotka saat loppuun, näkyvät täällä itsestään. Voit lisätä myös aiemmin loppuun saamasi kirjat.</string>
+    <string name="read_log.cover.change">Vaihda kansi</string>
+    <string name="read_log.cover.none">Kansia ei löytynyt</string>
+    <string name="read_log.cover.photo">Valitse kuva</string>
+    <string name="read_log.date.clear">Poista päivämäärä</string>
+    <string name="read_log.empty.message">Kirjat, jotka aloitat tai saat loppuun, näkyvät täällä itsestään. Voit lisätä myös muita kirjoja.</string>
     <string name="read_log.empty.title">Ei vielä valmiita kirjoja</string>
     <string name="read_log.filter.all">Kaikki</string>
     <string name="read_log.filter.listened">Kuunnellut</string>
@@ -480,6 +484,7 @@
     <string name="read_log.format.audiobook">Äänikirja</string>
     <string name="read_log.format.ebook">E-kirja</string>
     <string name="read_log.format.print">Painettu</string>
+    <string name="read_log.no_date">Ei päivämäärää</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d tähti</item>
         <item quantity="other">%d tähteä</item>
@@ -490,6 +495,10 @@
     <string name="read_log.search.error">Open Libraryyn ei saada yhteyttä</string>
     <string name="read_log.search.hint">Nimi tai tekijä</string>
     <string name="read_log.search.no_results">Kirjoja ei löytynyt</string>
+    <string name="read_log.shelf.empty">Täällä ei ole vielä kirjoja</string>
+    <string name="read_log.shelf.finished">Valmiit</string>
+    <string name="read_log.shelf.for_later">Myöhemmin</string>
+    <string name="read_log.shelf.in_progress">Kesken</string>
     <plurals name="read_log.this_year">
         <item quantity="one">%d kirja tänä vuonna</item>
         <item quantity="other">%d kirjaa tänä vuonna</item>
