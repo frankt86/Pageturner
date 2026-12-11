@@ -29,8 +29,8 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
-import voice.core.data.store.EbooksStore
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.playback.PlayerController
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
