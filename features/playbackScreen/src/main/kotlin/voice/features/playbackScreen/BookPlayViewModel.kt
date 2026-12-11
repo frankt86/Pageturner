@@ -109,7 +109,7 @@ class BookPlayViewModel(
     field = mutableStateOf<BookPlayDialogViewState?>(null)
 
   init {
-    // a playing book goes on, only an idle player switches to the opened book
+    // product: a playing book goes on, only an idle player switches to the opened book
     inOrder {
       if (playStateManager.playState !is PlayStateManager.PlayState.Playing) {
         selectBook()
@@ -338,7 +338,7 @@ class BookPlayViewModel(
     inOrder {
       val startsPlaying = playStateManager.playState != PlayStateManager.PlayState.Playing(bookId)
       val switched = selectBook()
-      // a toggle could pause, if it runs before the other book is paused
+      // guard: a toggle could pause, if it runs before the other book is paused
       if (switched) player.play() else player.playPause()
       if (startsPlaying) {
         scope.launch {
@@ -496,7 +496,6 @@ class BookPlayViewModel(
     historyRecorder.clearJump(jump)
   }
 
-  /** The jump the pill with [id] was showing, unless a newer jump replaced it. */
   private fun jump(id: Long): Jump? =
     historyRecorder.lastJump.value?.takeIf { it.at.toEpochMilliseconds() == id }
 
@@ -543,7 +542,7 @@ class BookPlayViewModel(
     return currentBookResolver.book(bookId)
   }
 
-  // while the book switches, a later tap must not reach the player first
+  // order: while the book switches, a later tap must not reach the player first
   private fun inOrder(action: suspend () -> Unit) {
     scope.launch {
       selection.withLock { action() }

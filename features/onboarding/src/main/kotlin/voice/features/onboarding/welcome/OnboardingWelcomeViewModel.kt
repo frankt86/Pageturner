@@ -46,7 +46,8 @@ class OnboardingWelcomeViewModel(
   private fun start(analyticsConsent: Boolean) {
     scope.launch {
       analyticsConsentStore.updateData { analyticsConsent }
-      // logged after the consent is stored, so the funnel starts with every listener who agreed
+      // order: logged after the consent is stored, so the funnel starts with every listener who
+      // agreed
       analytics.event("onboarding_start")
       navigator.goTo(Destination.OnboardingExplanation)
     }

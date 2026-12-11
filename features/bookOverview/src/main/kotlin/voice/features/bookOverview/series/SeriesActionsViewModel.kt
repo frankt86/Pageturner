@@ -62,14 +62,14 @@ class SeriesActionsViewModel(
     val canSelect =
       remember { bookSelectionRequests.canSelect }.collectAsState(null).value ?: return null
     val series = remember(books) { books.inSeries(name).series().singleOrNull() }
-    // with no series there is no menu to show, and an invisible one would swallow the next back
-    // press
+    // guard: with no series there is no menu to show, and an invisible one would swallow the next
+    // back press
     LaunchedEffect(series == null) {
       if (series == null) onClose()
     }
     if (series == null) return null
     val bookIds = series.books.map { it.id }
-    // can take a while in a large folder, so the menu doesn't wait for it
+    // perf: can take a while in a large folder, so the menu doesn't wait for it
     val location =
       produceState<FoundBookLocation?>(initialValue = null, bookIds) {
           value = foundBookLocator.locateFolder(bookIds)
@@ -86,7 +86,7 @@ class SeriesActionsViewModel(
           if (changes.isEmpty()) return@mapNotNull null
           SeriesActionsViewState.Status(
             item = category.markAsItem(),
-            // a book not started yet has no place to lose, so it needs no asking
+            // product: a book not started yet has no place to lose, so it needs no asking
             resets = changes.count { it.category != BookCategory.NOT_STARTED },
           )
         },
@@ -94,8 +94,8 @@ class SeriesActionsViewModel(
   }
 
   /**
-   * Returns once the item is handled. The work itself runs in this scope, so it completes even if
-   * the caller goes away.
+   * platform: Returns once the item is handled. The work itself runs in this scope, so it completes
+   * even if the caller goes away.
    */
   internal suspend fun onItemClick(item: BottomSheetItem) {
     scope

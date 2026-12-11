@@ -30,7 +30,7 @@ class DeleteBookViewModel(
     get() = _state
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // Voice never deletes files on a server
+    // product: Voice never deletes files on a server
     if (bookId.isRemote) return emptyList()
     return listOf(BottomSheetItem.DeleteBook)
   }

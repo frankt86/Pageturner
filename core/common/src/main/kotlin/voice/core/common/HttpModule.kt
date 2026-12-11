@@ -11,8 +11,8 @@ import okhttp3.OkHttpClient
 @ContributesTo(AppScope::class)
 object HttpModule {
 
-  // Clients that need their own settings derive from this one with newBuilder(), so all of them
-  // share one connection pool and its threads
+  // perf: Clients that need their own settings derive from this one with newBuilder(), so all of
+  // them share one connection pool and its threads
   @Provides
   @SingleIn(AppScope::class)
   fun okHttpClient(appInfoProvider: AppInfoProvider): OkHttpClient {

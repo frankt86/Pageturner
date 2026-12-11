@@ -485,7 +485,6 @@ class LibrarySeriesTest {
       lastPlayedAt = lastPlayedAt,
     )
 
-  // the default book has two chapters of 10 seconds
   private fun finished(
     series: String? = null,
     part: String? = null,

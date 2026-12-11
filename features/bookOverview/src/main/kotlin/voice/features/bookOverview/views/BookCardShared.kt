@@ -39,7 +39,7 @@ import voice.core.ui.R as UiR
 import voice.core.ui.rememberCoverThumbnailRequest
 import voice.core.ui.sharedCoverElementModifier
 
-/** Percentage based so covers keep their look while shared element transitions resize them. */
+/** ux: Percentage based so covers keep their look while shared element transitions resize them. */
 internal val CoverShape = RoundedCornerShape(percent = 12)
 
 @Composable
@@ -57,7 +57,7 @@ internal fun BookCover(
     AsyncImage(
       modifier = Modifier.fillMaxSize().sharedCoverElementModifier(bookId).clip(shape),
       model = rememberCoverThumbnailRequest(cover),
-      // a soft fill the cover fades in on, instead of the dark default art flashing up
+      // ux: a soft fill the cover fades in on, instead of the dark default art flashing up
       placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
       error = painterResource(id = UiR.drawable.album_art),
       contentScale = ContentScale.Crop,

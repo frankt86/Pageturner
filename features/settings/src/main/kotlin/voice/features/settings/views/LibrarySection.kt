@@ -78,7 +78,7 @@ internal fun LibrarySection(
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
-  // the tertiary container is a light tone in the dark theme, which glares as a whole island
+  // ux: the tertiary container is a light tone in the dark theme, which glares as a whole island
   val dark = colors.surface.luminance() < 0.5F
   SettingsIsland(
     modifier = modifier,
@@ -202,7 +202,7 @@ private fun LayoutTile(
       pop.snapTo(0F)
       pop.animateTo(1F, tween(durationMillis = 800, easing = LinearEasing))
     } else {
-      // deselected while still popping in, which would leave covers missing
+      // guard: deselected while still popping in, which would leave covers missing
       pop.snapTo(1F)
     }
     wasSelected = selected
@@ -265,7 +265,6 @@ private fun ColorScheme.coverColors(): List<Color> =
     secondaryFixedDim,
   )
 
-/** Covers with higher [index] pop in later as [pop] runs from 0 to 1. */
 private fun coverScale(
   pop: Float,
   index: Int,

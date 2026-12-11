@@ -80,7 +80,7 @@ internal fun SelectionToolbar(
     modifier = modifier,
     colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
   ) {
-    // the same icons as the grouping in the library filter
+    // mirror: the same icons as the grouping in [LibraryFilterSheet]
     ToolbarButton(
       icon = UiR.drawable.ic_collections_bookmark,
       label = StringsR.string.book_edit_series_label,
@@ -118,7 +118,7 @@ private fun ToolbarButton(
   @StringRes label: Int,
   onClick: () -> Unit,
 ) {
-  // with large fonts, three labels don't fit next to each other
+  // ux: with large fonts, three labels don't fit next to each other
   if (LocalDensity.current.fontScale >= 1.5F) {
     IconButton(onClick = onClick) {
       Icon(painter = painterResource(icon), contentDescription = stringResource(label))

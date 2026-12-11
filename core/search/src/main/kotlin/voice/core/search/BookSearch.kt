@@ -51,9 +51,11 @@ class BookSearch(
         if (asTyped.any { it.chapter == null }) {
           asTyped
         } else {
-          // chapter words repeat a lot over the library, so each typo check runs once per word
+          // perf: chapter words repeat a lot over the library, so each typo check runs once per
+          // word
           val typos = terms.associateWith { HashMap<String, Int>() }
-          // with a chapter that matches as typed, typos in other chapters only add wrong books
+          // product: with a chapter that matches as typed, typos in other chapters only add wrong
+          // books
           val chapterTypos = asTyped.isEmpty()
           books.mapNotNull { rank(it, terms, typos, chapterTypos) }
         }
@@ -67,7 +69,6 @@ class BookSearch(
     typos: Map<String, MutableMap<String, Int>>?,
     chapterTypos: Boolean,
   ): BookSearchResult? {
-    // a new keystroke or position update starts a new search
     ensureActive()
     val matches = mutableMapOf<Int, MutableList<IntRange>>()
     var score = 0
@@ -95,7 +96,7 @@ class BookSearch(
       if (bestTermScore > 0 && !matchesOutsideChapters) foundThroughChapter = true
       score += bestTermScore
     }
-    // a chapter line under a book that the other fields already explain is only noise
+    // product: a chapter line under a book that the other fields already explain is only noise
     val shown =
       matches.keys
         .sorted()
@@ -224,7 +225,7 @@ class BookSearch(
     const val WORD_START = 10
     const val TYPO = 5
 
-    // shorter words are one typo away from too many others
+    // product: shorter words are one typo away from too many others
     const val MIN_TYPO_LENGTH = 5
 
     val resultComparator: Comparator<BookSearchResult> =
@@ -243,11 +244,12 @@ private fun BookSearchField.score(quality: Int): Int =
     BookSearchField.Series -> quality + 3
     BookSearchField.Narrator -> quality + 2
     BookSearchField.Genre -> quality + 1
-    // below a typo in any other field, but still above zero, which is no match
+    // product: below a typo in any other field, but still above zero, which is no match
     BookSearchField.Chapters -> quality / 5
   }
 
-// the names the chapter list shows, so a chapter it calls "Chapter 3" isn't found by that
+// mirror: the names that [ChapterSheet] shows, so a chapter it calls "Chapter 3" isn't found by
+// that
 private fun Book.chapterNames(): List<String> {
   val marks = chapters.flatMap { it.chapterMarks }
   return marks.mapIndexedNotNull { index, mark -> mark.displayName(index + 1, marks.size) }

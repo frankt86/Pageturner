@@ -98,14 +98,14 @@ internal fun ActionToolbar(
       val sleepTimerActive = sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled
       ToolbarAction(
         active = sleepTimerActive,
-        // a click cancels a running timer
+        // ux: a click cancels a running timer
         icon = if (sleepTimerActive) UiR.drawable.ic_bedtime_off else UiR.drawable.ic_bedtime,
         contentDescription = stringResource(R.string.sleep_timer_action_open),
         label =
           (sleepTimerState as? BookPlayViewState.SleepTimerViewState.Enabled.WithDuration)?.let {
             formatTime(it.leftDuration.inWholeMilliseconds)
           },
-        // it counts down every second, rolling would keep it moving the whole time
+        // ux: it counts down every second, rolling would keep it moving the whole time
         rollLabel = false,
         onClick = onSleepTimerClick,
         modifier = Modifier.testTag("sleep_timer"),
@@ -128,7 +128,8 @@ internal fun ActionToolbar(
         contentDescription = stringResource(R.string.playback_option_skip_silence),
         onClick = onSkipSilenceClick,
         toggle = true,
-        // the only option that doesn't open a titled screen, and its icon alone is ambiguous
+        // ux: the only option that doesn't open a titled screen, and its icon alone is
+        // ambiguous
         showTooltipOnClick = true,
       )
       ToolbarAction(
@@ -221,7 +222,7 @@ private fun ToolbarAction(
     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
     tooltip = { PlainTooltip { Text(contentDescription) } },
     state = tooltipState,
-    // a long click of its own takes precedence over showing the tooltip
+    // platform: a long click of its own takes precedence over showing the tooltip
     enableUserInput = onLongClick == null,
   ) {
     ToolbarActionContent(
@@ -263,7 +264,8 @@ private fun ToolbarActionContent(
   val pressed by interactionSource.collectIsPressedAsState()
   val colors = MaterialTheme.colorScheme
   val inactiveContent = LocalContentColor.current
-  // The vibrant toolbar sits on primaryContainer, so active items invert it for maximum contrast.
+  // a11y: The vibrant toolbar sits on primaryContainer, so active items invert it for maximum
+  // contrast.
   val container by
     animateColorAsState(
       targetValue = if (active) colors.onPrimaryContainer else Color.Transparent,

@@ -70,7 +70,7 @@ internal data class Metadata(
         val series = tags[seriesTag] ?: return@firstNotNullOfOrNull null
         val part =
           tags[partTag]
-            // Mp3tag writes the movement with its count, like 3/7
+            // format: Mp3tag writes the movement with its count, like 3/7
             ?.let { if (partTag == "MVIN") it.substringBefore('/') else it }
             ?: tags["PART"]
             ?: tags["TXXX:PART"]
@@ -92,7 +92,7 @@ private val seriesAndPartTags =
     "MOVEMENTNAME" to "MOVEMENT",
   )
 
-// iTunes moved the grouping of MP3 files from TIT1 to GRP1, and TIT1 became the work
+// format: iTunes moved the grouping of MP3 files from TIT1 to GRP1, and TIT1 became the work
 private val groupingTags = listOf("GROUPING", "GRP1", "TIT1")
 
 private fun String.firstOfSeveral(): String? = substringBefore(';').trim().ifEmpty { null }

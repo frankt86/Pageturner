@@ -55,7 +55,7 @@ internal fun LibraryFilterSheet(
   onSourceChange: (LibrarySource, Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  // the chips stay while the sheet is open, so one doesn't vanish under the finger
+  // ux: the chips stay while the sheet is open, so one doesn't vanish under the finger
   val showHiddenBooksSwitch = remember { viewState.showHiddenBooksSwitch }
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -88,7 +88,7 @@ private fun LibraryFilterContent(
     modifier =
       modifier
         .fillMaxWidth()
-        // with many sources, the chips can be taller than the screen
+        // ux: with many sources, the chips can be taller than the screen
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 12.dp)
         .padding(bottom = 24.dp),

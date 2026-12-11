@@ -195,7 +195,6 @@ class SeriesViewModelTest {
     every { playerController.livePlaybackStateFlow(book.id) } returns flowOf(livePlaybackState)
 
     testState() {
-      // the live position arrives after the stored one
       awaitItem()
       val row = awaitItem()!!.books.single { it.book.id == book.id }
       assertEquals(
@@ -355,7 +354,6 @@ class SeriesViewModelTest {
         viewModel.viewState()
       }
       .test {
-        // the books are still loading
         assertEquals(expected = null, actual = awaitItem())
         validate()
       }

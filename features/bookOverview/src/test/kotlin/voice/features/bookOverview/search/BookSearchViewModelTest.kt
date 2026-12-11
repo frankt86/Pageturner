@@ -180,7 +180,6 @@ class BookSearchViewModelTest {
     }
     val saved = with(viewModel.saver) { SaverScope { true }.save(viewModel) }!!
 
-    // navigation disposes the search while the author screen is open
     val restored = viewModel(herbert)
     restored.saver.restore(saved)
     testState(restored) {
@@ -432,7 +431,6 @@ class BookSearchViewModelTest {
     }
     val saved = with(viewModel.saver) { SaverScope { true }.save(viewModel) }!!
 
-    // e.g. after coming back from the player
     val restored = viewModel()
     restored.saver.restore(saved)
     testState(restored) {
@@ -733,7 +731,6 @@ private fun Book.chapterResult(
   )
 }
 
-/** Skips the states on the way, e.g. the ones before the library loaded. */
 @IgnorableReturnValue
 private suspend inline fun <reified T : BookSearchViewState> ReceiveTurbine<BookSearchViewState>
   .awaitState(

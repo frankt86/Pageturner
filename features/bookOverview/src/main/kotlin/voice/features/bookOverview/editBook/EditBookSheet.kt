@@ -88,7 +88,7 @@ internal fun EditBookSheet(
       enabledValues = setOf(Hidden, Expanded),
     )
   val scope = rememberCoroutineScope()
-  // the first choice wins, so taps while the sheet slides away can't change or undo it
+  // guard: the first choice wins, so taps while the sheet slides away can't change or undo it
   var closing by remember { mutableStateOf(false) }
   val hideThen: (() -> Unit) -> Unit = { action ->
     if (!closing) {
@@ -130,7 +130,6 @@ private fun EditBookContent(
   onSave: () -> Unit,
   onCancel: () -> Unit,
 ) {
-  // the whole title starts selected, so typing replaces it
   var title by remember {
     mutableStateOf(
       TextFieldValue(viewState.title, selection = TextRange(0, viewState.title.length)),
@@ -158,7 +157,7 @@ private fun EditBookContent(
   Column(
     modifier =
       Modifier.fillMaxWidth()
-        // in landscape, the keyboard leaves room for one field at a time
+        // ux: in landscape, the keyboard leaves room for one field at a time
         .verticalScroll(rememberScrollState())
         .navigationBarsPadding()
         .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
@@ -226,7 +225,7 @@ private fun EditBookContent(
     )
     val partFocusRequester = remember { FocusRequester() }
     var seriesFocused by remember { mutableStateOf(false) }
-    // grows with the text, so its label stays on one line at large font sizes
+    // ux: grows with the text, so its label stays on one line at large font sizes
     val partField =
       @Composable {
         OutlinedTextField(
@@ -250,7 +249,8 @@ private fun EditBookContent(
           keyboardActions = onDone,
         )
       }
-    // at large font sizes, the part goes below the series, so the series stays wide enough to read
+    // ux: at large font sizes, the part goes below the series, so the series stays wide enough to
+    // read
     val partBelow = LocalDensity.current.fontScale >= 1.5F
     Spacer(Modifier.height(16.dp))
     Row {

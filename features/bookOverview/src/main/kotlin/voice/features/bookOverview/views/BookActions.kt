@@ -64,8 +64,8 @@ private fun BookActionsScreen(bookId: BookId) {
 }
 
 /**
- * The menu of a book and the sheets its items lead to. It closes once its last sheet is gone, so it
- * is still around to show the rename and delete sheets and to receive the picked cover.
+ * order: The menu of a book and the sheets its items lead to. It closes once its last sheet is
+ * gone, so it is still around to show the rename and delete sheets and to receive the picked cover.
  */
 @Composable
 private fun BookActions(
@@ -92,7 +92,8 @@ private fun BookActions(
       bottomSheetViewModel.onClose()
     }
   }
-  // a recreated activity restores the closed menu, but not the sheets that were open after it
+  // platform: a recreated activity restores the closed menu, but not the sheets that were open
+  // after it
   LaunchedEffect(Unit) {
     closeIfDone()
   }
@@ -162,7 +163,7 @@ private fun BookActions(
   }
 
   val state = bottomSheetViewModel.state()
-  // shown once the book is loaded, so the sheet rises at its full height
+  // ux: shown once the book is loaded, so the sheet rises at its full height
   if (showMenu && state != null) {
     CoverTheme(cover = state.book.cover) {
       val sheetState =
@@ -171,7 +172,7 @@ private fun BookActions(
           enabledValues = setOf(Hidden, Expanded),
         )
       var pendingStatusChange by remember { mutableStateOf<Job?>(null) }
-      // the first choice wins, so taps while the sheet slides away can't add a second action
+      // guard: the first choice wins, so taps while the sheet slides away can't add a second action
       var closing by remember { mutableStateOf(false) }
       fun hideThen(item: BottomSheetItem) {
         if (closing) return
@@ -211,10 +212,9 @@ private fun BookActions(
           },
           onStatusChange = { category ->
             pendingStatusChange?.cancel()
-            // picking the book's own status again only cancels the change
             if (category != state.category) {
               pendingStatusChange = scope.launch {
-                // a moment to see the new status take shape before the sheet goes
+                // ux: a moment to see the new status take shape before the sheet goes
                 delay(450)
                 hideThen(category.markAsItem())
               }

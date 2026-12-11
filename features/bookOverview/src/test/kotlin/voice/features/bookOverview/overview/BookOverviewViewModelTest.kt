@@ -1436,7 +1436,6 @@ class BookOverviewViewModelTest {
     scope: CoroutineScope,
   ): StateFlow<BookOverviewViewState> = scope.launchStartedMolecule { state() }
 
-  // a repository that keeps the books in memory, so edits show in the library
   private fun libraryRepo(vararg books: Book): BookRepository {
     val stored = MutableStateFlow(books.toList())
     val repo = mockk<BookRepository>()

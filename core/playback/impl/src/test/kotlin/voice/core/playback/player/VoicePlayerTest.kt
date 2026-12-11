@@ -262,7 +262,6 @@ class VoicePlayerTest {
     player.prepare()
     awaitReady()
 
-    // the mark only spans 7s, so the seek is clamped to its end
     player.shouldHavePosition(1, 6_999)
 
     player.seekToPrevious()
@@ -832,7 +831,6 @@ class VoicePlayerTest {
     playFromTheApp(ListeningEvent.Source.App)
     TestPlayerRunHelper.advance(internalPlayer).untilPendingCommandsAreFullyHandled()
 
-    // like the session, which sets the items of the picked book and then plays
     setMediaItems(oneChapter(), bookId = BookId("another book"))
     player.prepare()
     playFromOutside(ListeningEvent.Source.Car)
@@ -848,7 +846,6 @@ class VoicePlayerTest {
     playFromTheApp(ListeningEvent.Source.App)
     TestPlayerRunHelper.advance(internalPlayer).untilPendingCommandsAreFullyHandled()
 
-    // like the session, which sets the items of the picked book and then plays
     val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
     player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
     player.prepare()
@@ -863,7 +860,6 @@ class VoicePlayerTest {
     player.prepare()
     awaitReady()
     playFromTheApp(ListeningEvent.Source.App)
-    // like an error, stop leaves the player idle while it still wants to play
     player.stop()
     assertEquals(expected = Player.STATE_IDLE, actual = player.playbackState)
     assertTrue(player.playWhenReady)
@@ -894,7 +890,6 @@ class VoicePlayerTest {
     scope.runTest {
       setMediaItems(oneChapter())
 
-      // like the sleep timer, which records that it starts again, and then plays without a record
       historyRecorder.record(
         type = ListeningEvent.Type.SleepTimerExtended,
         source = ListeningEvent.Source.SleepTimer,
@@ -1015,7 +1010,6 @@ class VoicePlayerTest {
       expected = listOf<ListeningEvent.Source?>(ListeningEvent.Source.Headset),
       actual = playPlaces,
     )
-    // the play was reported before the counts came, and nothing else is
     assertEquals(expected = listOf("play"), actual = events)
     assertEquals(
       expected = setOf("volume_boost", "skip_silence", "speed", "source", "book_from"),
@@ -1042,7 +1036,6 @@ class VoicePlayerTest {
     playFromTheApp(ListeningEvent.Source.App)
 
     player.seekTo(0, 10_000)
-    // the app doesn't record a play while it already plays
     player.play()
 
     assertEquals(expected = 1, actual = plays.size)
@@ -1454,7 +1447,6 @@ class VoicePlayerTest {
   private fun startOfTheBook(): PlaybackPosition =
     PlaybackPosition(currentBook.id, currentBook.content.currentChapter, 0)
 
-  // like PlayerControllerImpl, which records where a play comes from right before it sends it
   private fun playFromTheApp(source: ListeningEvent.Source) {
     historyRecorder.record(ListeningEvent.Type.Play, source, startOfTheBook())
     player.play()
