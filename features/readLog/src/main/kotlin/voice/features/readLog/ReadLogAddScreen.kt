@@ -34,7 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.uuid.Uuid
 import voice.core.common.rootGraphAs
 import voice.core.strings.R as StringsR
 import voice.core.ui.CenteredContent
@@ -61,7 +62,13 @@ import voice.core.ui.segmentedShape
 
 @Composable
 internal fun ReadLogAddScreen() {
-  val viewModel = retain { rootGraphAs<ReadLogGraph>().readLogAddViewModel }
+  ReadLogAddScreen(remember { rootGraphAs<ReadLogGraph>().readLogAddViewModel })
+}
+
+@Composable
+internal fun ReadLogAddScreen(viewModel: ReadLogAddViewModel) {
+  val visit = rememberSaveable { Uuid.random().toString() }
+  viewModel.onVisit(visit)
   LaunchedEffect(viewModel) { viewModel.receivePickedCovers() }
   ReadLogAddScreen(
     query = viewModel.query,

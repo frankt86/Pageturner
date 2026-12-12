@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
@@ -17,6 +19,8 @@ import voice.core.common.PickedCovers
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
+// product: one for the app, so the new book stays while the cover search shows
+@SingleIn(AppScope::class)
 @Inject
 class ReadLogAddViewModel
 internal constructor(
@@ -41,6 +45,18 @@ internal constructor(
 
   internal var editor by mutableStateOf<LogBook?>(null)
     private set
+
+  private var visit: String? = null
+
+  internal fun onVisit(visit: String) {
+    if (this.visit == visit) return
+    this.visit = visit
+    searchJob?.cancel()
+    coverChooser.close()
+    query = ""
+    search = BookSearch.Idle
+    editor = null
+  }
 
   internal fun onQueryChange(query: String) {
     this.query = query
