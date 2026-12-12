@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Tarihi kaldır</string>
     <string name="read_log.empty.message">Başladığınız veya bitirdiğiniz kitaplar burada kendiliğinden görünür. Başka kitaplar da ekleyebilirsiniz.</string>
     <string name="read_log.empty.title">Henüz biten kitap yok</string>
-    <string name="read_log.filter.all">Tümü</string>
-    <string name="read_log.filter.listened">Dinlenenler</string>
-    <string name="read_log.filter.read">Okunanlar</string>
     <string name="read_log.finished_on">%s tarihinde bitti</string>
     <string name="read_log.finished_on.label">Bitiş tarihi</string>
-    <string name="read_log.format.audiobook">Sesli kitap</string>
-    <string name="read_log.format.ebook">E-kitap</string>
-    <string name="read_log.format.print">Basılı</string>
     <string name="read_log.no_date">Tarih yok</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d yıldız</item>
@@ -503,7 +497,7 @@
         <item quantity="one">Bu yıl %d kitap</item>
         <item quantity="other">Bu yıl %d kitap</item>
     </plurals>
-    <string name="read_log.title">Okunanlar ve dinlenenler</string>
+    <string name="read_log.title">Raflarım</string>
     <string name="reader.auto_scroll">Otomatik kaydır</string>
     <string name="reader.auto_scroll.speed">Kaydırma hızı</string>
     <string name="reader.auto_turn">Sayfaları otomatik çevir</string>

@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Poista päivämäärä</string>
     <string name="read_log.empty.message">Kirjat, jotka aloitat tai saat loppuun, näkyvät täällä itsestään. Voit lisätä myös muita kirjoja.</string>
     <string name="read_log.empty.title">Ei vielä valmiita kirjoja</string>
-    <string name="read_log.filter.all">Kaikki</string>
-    <string name="read_log.filter.listened">Kuunnellut</string>
-    <string name="read_log.filter.read">Luetut</string>
     <string name="read_log.finished_on">Valmis %s</string>
     <string name="read_log.finished_on.label">Valmistumispäivä</string>
-    <string name="read_log.format.audiobook">Äänikirja</string>
-    <string name="read_log.format.ebook">E-kirja</string>
-    <string name="read_log.format.print">Painettu</string>
     <string name="read_log.no_date">Ei päivämäärää</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d tähti</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d kirja tänä vuonna</item>
         <item quantity="other">%d kirjaa tänä vuonna</item>
     </plurals>
-    <string name="read_log.title">Luetut &amp; kuunnellut</string>
+    <string name="read_log.title">Omat hyllyt</string>
     <string name="reader.auto_scroll">Vieritä automaattisesti</string>
     <string name="reader.auto_scroll.speed">Vierityksen nopeus</string>
     <string name="reader.auto_turn">Käännä sivuja automaattisesti</string>

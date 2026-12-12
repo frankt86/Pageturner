@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
+import voice.core.common.PickedCover
+import voice.core.common.PickedCovers
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
@@ -54,6 +56,7 @@ class SelectCoverFromInternetViewModel(
   private val context: Context,
   private val coverDownloader: CoverDownloader,
   private val dispatcherProvider: DispatcherProvider,
+  private val pickedCovers: PickedCovers,
   @Assisted private val target: CoverTarget,
 ) {
 
@@ -167,6 +170,11 @@ class SelectCoverFromInternetViewModel(
         if (saved) navigator.goBack()
         saved
       }
+      is CoverTarget.ForLogBook -> {
+        pickedCovers.pick(PickedCover(target.key, cover.toUri()))
+        navigator.goBack()
+        true
+      }
     }
   }
 
@@ -201,6 +209,7 @@ class SelectCoverFromInternetViewModel(
         val ebook = ebooksStore.data.first().firstOrNull { it.uri == target.uri } ?: return ""
         listOfNotNull(ebook.title, ebook.shownAuthor).joinToString(" ")
       }
+      is CoverTarget.ForLogBook -> target.query
     }
   }
 
@@ -265,6 +274,11 @@ sealed interface CoverTarget {
   data class ForBook(val bookId: BookId) : CoverTarget
 
   data class ForEbook(val uri: Uri) : CoverTarget
+
+  data class ForLogBook(
+    val key: String,
+    val query: String,
+  ) : CoverTarget
 }
 
 private val SEARCH_DEBOUNCE = 600.milliseconds

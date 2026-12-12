@@ -444,14 +444,8 @@
     <string name="read_log.date.clear">Hapus tanggal</string>
     <string name="read_log.empty.message">Buku yang Anda mulai atau selesaikan akan muncul di sini dengan sendirinya. Anda juga bisa menambahkan buku lain.</string>
     <string name="read_log.empty.title">Belum ada yang selesai</string>
-    <string name="read_log.filter.all">Semua</string>
-    <string name="read_log.filter.listened">Didengar</string>
-    <string name="read_log.filter.read">Dibaca</string>
     <string name="read_log.finished_on">Selesai %s</string>
     <string name="read_log.finished_on.label">Tanggal selesai</string>
-    <string name="read_log.format.audiobook">Buku audio</string>
-    <string name="read_log.format.ebook">E-book</string>
-    <string name="read_log.format.print">Cetak</string>
     <string name="read_log.no_date">Tanpa tanggal</string>
     <plurals name="read_log.rating">
         <item quantity="other">%d bintang</item>
@@ -469,7 +463,7 @@
     <plurals name="read_log.this_year">
         <item quantity="other">%d buku tahun ini</item>
     </plurals>
-    <string name="read_log.title">Dibaca &amp; didengar</string>
+    <string name="read_log.title">Rak saya</string>
     <string name="reader.auto_scroll">Gulir otomatis</string>
     <string name="reader.auto_scroll.speed">Kecepatan gulir</string>
     <string name="reader.auto_turn">Balik halaman otomatis</string>

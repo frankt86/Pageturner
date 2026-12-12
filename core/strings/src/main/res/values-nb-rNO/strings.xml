@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Fjern dato</string>
     <string name="read_log.empty.message">Bøker du begynner på eller blir ferdig med, dukker opp her av seg selv. Du kan også legge til andre bøker.</string>
     <string name="read_log.empty.title">Ingenting fullført ennå</string>
-    <string name="read_log.filter.all">Alle</string>
-    <string name="read_log.filter.listened">Lyttet</string>
-    <string name="read_log.filter.read">Lest</string>
     <string name="read_log.finished_on">Fullført %s</string>
     <string name="read_log.finished_on.label">Dato fullført</string>
-    <string name="read_log.format.audiobook">Lydbok</string>
-    <string name="read_log.format.ebook">E-bok</string>
-    <string name="read_log.format.print">Trykt</string>
     <string name="read_log.no_date">Ingen dato</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stjerne</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d bok i år</item>
         <item quantity="other">%d bøker i år</item>
     </plurals>
-    <string name="read_log.title">Lest &amp; lyttet</string>
+    <string name="read_log.title">Mine hyller</string>
     <string name="reader.auto_scroll">Rull automatisk</string>
     <string name="reader.auto_scroll.speed">Rullehastighet</string>
     <string name="reader.auto_turn">Bla om automatisk</string>

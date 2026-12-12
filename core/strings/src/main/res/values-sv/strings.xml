@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Ta bort datum</string>
     <string name="read_log.empty.message">Böcker du börjar på eller blir klar med dyker upp här av sig själva. Du kan också lägga till andra böcker.</string>
     <string name="read_log.empty.title">Inget klart än</string>
-    <string name="read_log.filter.all">Alla</string>
-    <string name="read_log.filter.listened">Lyssnade</string>
-    <string name="read_log.filter.read">Lästa</string>
     <string name="read_log.finished_on">Klar %s</string>
     <string name="read_log.finished_on.label">Klar den</string>
-    <string name="read_log.format.audiobook">Ljudbok</string>
-    <string name="read_log.format.ebook">E-bok</string>
-    <string name="read_log.format.print">Tryckt</string>
     <string name="read_log.no_date">Inget datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stjärna</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d bok i år</item>
         <item quantity="other">%d böcker i år</item>
     </plurals>
-    <string name="read_log.title">Lästa &amp; lyssnade</string>
+    <string name="read_log.title">Mina hyllor</string>
     <string name="reader.auto_scroll">Rulla automatiskt</string>
     <string name="reader.auto_scroll.speed">Rullningshastighet</string>
     <string name="reader.auto_turn">Bläddra automatiskt</string>

@@ -18,12 +18,15 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.common.DispatcherProvider
+import voice.core.common.PickedCover
+import voice.core.common.PickedCovers
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Ebook
@@ -62,6 +65,7 @@ class SelectCoverFromInternetViewModelTest {
       format = EbookFormat.Epub,
     )
   private val ebooksStore = EbooksStore(MemoryDataStore(listOf(ebook)))
+  private val pickedCovers = PickedCovers()
 
   private fun viewModel(
     api: CoverApi,
@@ -76,6 +80,7 @@ class SelectCoverFromInternetViewModelTest {
       coverDownloader = coverDownloader,
       dispatcherProvider =
         DispatcherProvider(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined),
+      pickedCovers = pickedCovers,
       target = target,
     )
 
@@ -183,6 +188,32 @@ class SelectCoverFromInternetViewModelTest {
 
     assertEquals("Dune Frank Herbert", viewModel.query.text.toString())
   }
+
+  @Test
+  fun `a book of the read and listened list searches for its query and gets the picked cover`() =
+    runTest {
+      val api =
+        mockk<CoverApi> {
+          coEvery { token(any()) } returns "token"
+          coEvery { search(any(), any(), any()) } returns
+            SearchResponse(next = null, results = listOf(cover))
+        }
+      val downloaded = File(context.cacheDir, "downloaded").apply { writeText("new") }
+      coEvery { coverDownloader.download(any()) } returns downloaded
+      val viewModel = viewModel(api, CoverTarget.ForLogBook(key = "log", query = "Dune Herbert"))
+      val picks = mutableListOf<PickedCover>()
+      backgroundScope.launch { pickedCovers.all.collect { picks += it } }
+      val events = MutableSharedFlow<Events>(extraBufferCapacity = 1)
+      backgroundScope.launchMolecule(RecompositionMode.Immediate) { viewModel.viewState(events) }
+      settle()
+      assertEquals("Dune Herbert", viewModel.query.text.toString())
+
+      events.emit(Events.CoverClick(cover))
+      settle()
+
+      assertEquals(listOf(PickedCover("log", downloaded.toUri())), picks)
+      verify { navigator.goBack() }
+    }
 
   // paging hands its pages to the main looper, which only runs when it is idled.
   // runCurrent rather than advanceUntilIdle, which skips the background scope the presenter runs

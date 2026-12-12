@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Datum verwijderen</string>
     <string name="read_log.empty.message">Boeken die je begint of uit hebt, verschijnen hier vanzelf. Je kunt ook andere boeken toevoegen.</string>
     <string name="read_log.empty.title">Nog niets voltooid</string>
-    <string name="read_log.filter.all">Alle</string>
-    <string name="read_log.filter.listened">Geluisterd</string>
-    <string name="read_log.filter.read">Gelezen</string>
     <string name="read_log.finished_on">Voltooid op %s</string>
     <string name="read_log.finished_on.label">Datum voltooid</string>
-    <string name="read_log.format.audiobook">Luisterboek</string>
-    <string name="read_log.format.ebook">E-book</string>
-    <string name="read_log.format.print">Gedrukt</string>
     <string name="read_log.no_date">Geen datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ster</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d boek dit jaar</item>
         <item quantity="other">%d boeken dit jaar</item>
     </plurals>
-    <string name="read_log.title">Gelezen &amp; geluisterd</string>
+    <string name="read_log.title">Mijn boekenplanken</string>
     <string name="reader.auto_scroll">Automatisch scrollen</string>
     <string name="reader.auto_scroll.speed">Scrollsnelheid</string>
     <string name="reader.auto_turn">Automatisch bladeren</string>

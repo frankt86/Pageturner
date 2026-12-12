@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Dátum törlése</string>
     <string name="read_log.empty.message">A megkezdett és befejezett könyvei maguktól megjelennek itt. Más könyveket is hozzáadhat.</string>
     <string name="read_log.empty.title">Még nincs befejezett könyv</string>
-    <string name="read_log.filter.all">Összes</string>
-    <string name="read_log.filter.listened">Meghallgatott</string>
-    <string name="read_log.filter.read">Elolvasott</string>
     <string name="read_log.finished_on">Befejezve: %s</string>
     <string name="read_log.finished_on.label">Befejezés dátuma</string>
-    <string name="read_log.format.audiobook">Hangoskönyv</string>
-    <string name="read_log.format.ebook">E-könyv</string>
-    <string name="read_log.format.print">Nyomtatott</string>
     <string name="read_log.no_date">Nincs dátum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d csillag</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d könyv idén</item>
         <item quantity="other">%d könyv idén</item>
     </plurals>
-    <string name="read_log.title">Elolvasott és meghallgatott</string>
+    <string name="read_log.title">Polcaim</string>
     <string name="reader.auto_scroll">Automatikus görgetés</string>
     <string name="reader.auto_scroll.speed">Görgetési sebesség</string>
     <string name="reader.auto_turn">Automatikus lapozás</string>

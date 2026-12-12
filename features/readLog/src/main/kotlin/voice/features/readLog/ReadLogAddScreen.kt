@@ -83,6 +83,7 @@ internal fun ReadLogAddScreen() {
       onCoverClick = viewModel::onCoverClick,
       onCoverChoose = viewModel::onCoverChoose,
       onPhotoPicked = viewModel::onPhotoPicked,
+      onCoverSearchClick = viewModel::onCoverSearchClick,
       onCoverDismiss = viewModel::onCoverDismiss,
     )
   }

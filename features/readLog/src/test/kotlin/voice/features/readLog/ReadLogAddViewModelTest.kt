@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
+import voice.core.common.PickedCovers
 import voice.navigation.Navigator
 
 class ReadLogAddViewModelTest {
@@ -21,6 +22,7 @@ class ReadLogAddViewModelTest {
   private val scope = TestScope()
   private val store = ReadLogStore(MemoryDataStore(ReadLog()))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary>()
   private val dune =
     OpenLibraryBook(
@@ -37,6 +39,7 @@ class ReadLogAddViewModelTest {
       store = store,
       covers = mockk(),
       navigator = navigator,
+      pickedCovers = pickedCovers,
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
     )

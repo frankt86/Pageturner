@@ -540,14 +540,8 @@
     <string name="read_log.date.clear">Odstrániť dátum</string>
     <string name="read_log.empty.message">Knihy, ktoré začnete alebo dokončíte, sa tu zobrazia samy. Môžete sem pridať aj iné knihy.</string>
     <string name="read_log.empty.title">Zatiaľ žiadne dokončené knihy</string>
-    <string name="read_log.filter.all">Všetky</string>
-    <string name="read_log.filter.listened">Vypočuté</string>
-    <string name="read_log.filter.read">Prečítané</string>
     <string name="read_log.finished_on">Dokončené %s</string>
     <string name="read_log.finished_on.label">Dátum dokončenia</string>
-    <string name="read_log.format.audiobook">Zvuková kniha</string>
-    <string name="read_log.format.ebook">E-kniha</string>
-    <string name="read_log.format.print">Tlačená</string>
     <string name="read_log.no_date">Bez dátumu</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d hviezdička</item>
@@ -571,7 +565,7 @@
         <item quantity="many">%d knihy tento rok</item>
         <item quantity="other">%d kníh tento rok</item>
     </plurals>
-    <string name="read_log.title">Prečítané a vypočuté</string>
+    <string name="read_log.title">Moje police</string>
     <string name="reader.auto_scroll">Automaticky posúvať</string>
     <string name="reader.auto_scroll.speed">Rýchlosť posúvania</string>
     <string name="reader.auto_turn">Automaticky otáčať strany</string>

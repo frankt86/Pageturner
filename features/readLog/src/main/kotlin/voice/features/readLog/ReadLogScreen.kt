@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -95,8 +94,6 @@ private fun ReadLogScreen() {
     viewState = viewModel.viewState(),
     shelf = viewModel.shelf,
     onShelfChange = viewModel::onShelfChange,
-    filter = viewModel.filter,
-    onFilterChange = viewModel::onFilterChange,
     onBack = viewModel::onBack,
     onAdd = viewModel::onAdd,
     onBookClick = viewModel::onBookClick,
@@ -113,6 +110,7 @@ private fun ReadLogScreen() {
       onCoverClick = viewModel::onCoverClick,
       onCoverChoose = viewModel::onCoverChoose,
       onPhotoPicked = viewModel::onPhotoPicked,
+      onCoverSearchClick = viewModel::onCoverSearchClick,
       onCoverDismiss = viewModel::onCoverDismiss,
     )
   }
@@ -123,8 +121,6 @@ internal fun ReadLogScreen(
   viewState: ReadLogViewState?,
   shelf: Shelf,
   onShelfChange: (Shelf) -> Unit,
-  filter: ReadLogFilter,
-  onFilterChange: (ReadLogFilter) -> Unit,
   onBack: () -> Unit,
   onAdd: () -> Unit,
   onBookClick: (String) -> Unit,
@@ -181,8 +177,6 @@ internal fun ReadLogScreen(
                 finishedThisYear = viewState.finishedThisYear,
                 shelf = shelf,
                 onShelfChange = onShelfChange,
-                filter = filter,
-                onFilterChange = onFilterChange,
               )
             }
             if (viewState.sections.isEmpty()) {
@@ -242,8 +236,6 @@ private fun Summary(
   finishedThisYear: Int?,
   shelf: Shelf,
   onShelfChange: (Shelf) -> Unit,
-  filter: ReadLogFilter,
-  onFilterChange: (ReadLogFilter) -> Unit,
 ) {
   Column(Modifier.padding(start = 4.dp)) {
     ConnectedChoice(
@@ -264,27 +256,9 @@ private fun Summary(
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Spacer(Modifier.height(8.dp))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      ReadLogFilter.entries.forEach { option ->
-        FilterChip(
-          selected = option == filter,
-          onClick = { onFilterChange(option) },
-          label = { Text(stringResource(option.label)) },
-        )
-      }
     }
   }
 }
-
-private val ReadLogFilter.label: Int
-  get() =
-    when (this) {
-      ReadLogFilter.All -> StringsR.string.read_log_filter_all
-      ReadLogFilter.Read -> StringsR.string.read_log_filter_read
-      ReadLogFilter.Listened -> StringsR.string.read_log_filter_listened
-    }
 
 @Composable
 private fun LogBookRow(
@@ -324,15 +298,9 @@ private fun LogBookRow(
       }
       Spacer(Modifier.height(4.dp))
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-          painter = painterResource(book.format.icon),
-          contentDescription = stringResource(book.format.label),
-          tint = colors.onSurfaceVariant,
-          modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(6.dp))
         val finishedAt = book.finishedAt
-        if (book.shelf == Shelf.Finished && finishedAt != null) {
+        val dated = book.shelf == Shelf.Finished && finishedAt != null
+        if (dated) {
           Text(
             text = stringResource(StringsR.string.read_log_finished_on, formatDate(finishedAt)),
             style = MaterialTheme.typography.bodySmall,
@@ -343,7 +311,7 @@ private fun LogBookRow(
           )
         }
         if (book.rating > 0) {
-          Spacer(Modifier.width(8.dp))
+          if (dated) Spacer(Modifier.width(8.dp))
           Icon(
             painter = painterResource(UiR.drawable.ic_star),
             contentDescription =
@@ -362,14 +330,6 @@ private fun LogBookRow(
     }
   }
 }
-
-private val ReadFormat.icon: Int
-  get() =
-    when (this) {
-      ReadFormat.Ebook -> UiR.drawable.ic_book
-      ReadFormat.Print -> UiR.drawable.ic_library_books
-      ReadFormat.Audiobook -> UiR.drawable.ic_headphones
-    }
 
 @Composable
 private fun EmptyReadLog(modifier: Modifier = Modifier) {
@@ -427,7 +387,6 @@ private fun ReadLogPreview() {
                       id = "1",
                       title = "The Silent Harbor",
                       author = "Mara Quill",
-                      format = ReadFormat.Audiobook,
                       finishedAt = 1_780_000_000_000,
                       rating = 4,
                     ),
@@ -435,7 +394,6 @@ private fun ReadLogPreview() {
                       id = "2",
                       title = "Lanterns over the Marsh",
                       author = "Jonah Reede",
-                      format = ReadFormat.Ebook,
                       finishedAt = 1_770_000_000_000,
                     ),
                   ),
@@ -444,8 +402,6 @@ private fun ReadLogPreview() {
         ),
       shelf = Shelf.Finished,
       onShelfChange = {},
-      filter = ReadLogFilter.All,
-      onFilterChange = {},
       onBack = {},
       onAdd = {},
       onBookClick = {},
@@ -461,8 +417,6 @@ private fun EmptyReadLogPreview() {
       viewState = ReadLogViewState(hasBooks = false, finishedThisYear = 0, sections = emptyList()),
       shelf = Shelf.Finished,
       onShelfChange = {},
-      filter = ReadLogFilter.All,
-      onFilterChange = {},
       onBack = {},
       onAdd = {},
       onBookClick = {},

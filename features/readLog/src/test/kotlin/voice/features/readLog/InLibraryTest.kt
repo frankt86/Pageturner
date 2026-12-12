@@ -35,10 +35,6 @@ class InLibraryTest {
       ),
       library.map { Triple(it.title, it.shelf, it.finishedAt) },
     )
-    assertEquals(
-      listOf(ReadFormat.Audiobook, ReadFormat.Audiobook, ReadFormat.Ebook, ReadFormat.Ebook),
-      library.map { it.format },
-    )
     assertEquals("audiobook:${finishedAudiobook.id.value}", library.first().libraryKey)
     assertEquals("ebook:content://books/finished", library[2].libraryKey)
   }

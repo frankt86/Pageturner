@@ -476,14 +476,8 @@
     <string name="read_log.date.clear">Αφαίρεση ημερομηνίας</string>
     <string name="read_log.empty.message">Τα βιβλία που ξεκινάτε ή ολοκληρώνετε εμφανίζονται εδώ αυτόματα. Μπορείτε να προσθέσετε και άλλα βιβλία.</string>
     <string name="read_log.empty.title">Τίποτα ολοκληρωμένο ακόμη</string>
-    <string name="read_log.filter.all">Όλα</string>
-    <string name="read_log.filter.listened">Ακουσμένα</string>
-    <string name="read_log.filter.read">Διαβασμένα</string>
     <string name="read_log.finished_on">Ολοκληρώθηκε στις %s</string>
     <string name="read_log.finished_on.label">Ημερομηνία ολοκλήρωσης</string>
-    <string name="read_log.format.audiobook">Ηχητικό βιβλίο</string>
-    <string name="read_log.format.ebook">Ηλεκτρονικό βιβλίο</string>
-    <string name="read_log.format.print">Έντυπο</string>
     <string name="read_log.no_date">Χωρίς ημερομηνία</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d αστέρι</item>
@@ -503,7 +497,7 @@
         <item quantity="one">%d βιβλίο φέτος</item>
         <item quantity="other">%d βιβλία φέτος</item>
     </plurals>
-    <string name="read_log.title">Διαβασμένα και ακουσμένα</string>
+    <string name="read_log.title">Τα ράφια μου</string>
     <string name="reader.auto_scroll">Αυτόματη κύλιση</string>
     <string name="reader.auto_scroll.speed">Ταχύτητα κύλισης</string>
     <string name="reader.auto_turn">Αυτόματο γύρισμα σελίδων</string>
