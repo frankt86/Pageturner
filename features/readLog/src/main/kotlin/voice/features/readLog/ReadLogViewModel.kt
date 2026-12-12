@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
@@ -25,24 +26,12 @@ internal constructor(
   private val navigator: Navigator,
   openLibrary: OpenLibrary,
   covers: ReadLogCovers,
-  pickedCovers: PickedCovers,
+  private val pickedCovers: PickedCovers,
   dispatcherProvider: DispatcherProvider,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
   private val coverChooser = CoverChooser(openLibrary, covers, scope)
-
-  init {
-    // the cover search hands its cover back here, as it can't change this list
-    scope.launch {
-      pickedCovers.all.collect { picked ->
-        if (editor?.id != picked.key) return@collect
-        coverChooser.onPhotoPicked(picked.file) { cover ->
-          if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
-        }
-      }
-    }
-  }
 
   internal var shelf by mutableStateOf(Shelf.Finished)
     private set
@@ -88,6 +77,17 @@ internal constructor(
 
   internal fun onPhotoPicked(uri: Uri) {
     coverChooser.onPhotoPicked(uri) { cover -> editor = editor?.copy(cover = cover) }
+  }
+
+  /** Takes the cover that the cover search picked for the open book, while the screen shows. */
+  internal suspend fun receivePickedCovers() {
+    pickedCovers.latest.filterNotNull().collect { picked ->
+      if (editor?.id != picked.key) return@collect
+      pickedCovers.take(picked)
+      coverChooser.onPhotoPicked(picked.file) { cover ->
+        if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
+      }
+    }
   }
 
   internal fun onCoverSearchClick() {

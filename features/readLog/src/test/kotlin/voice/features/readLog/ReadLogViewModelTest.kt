@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -192,16 +193,20 @@ class ReadLogViewModelTest {
   fun `the cover search hands back a cover, the open book gets a copy of it`() = scope.runTest {
     val downloaded = mockk<Uri>()
     coEvery { covers.copy(downloaded) } returns "file:/files/readLogCovers/web.jpg"
+    backgroundScope.launch { viewModel.receivePickedCovers() }
     viewModel.onBookClick(dune.id)
     runCurrent()
 
-    pickedCovers.pick(PickedCover(key = "another book", file = downloaded))
+    val other = PickedCover(key = "another book", file = downloaded)
+    pickedCovers.pick(other)
     runCurrent()
     assertEquals(dune.cover, viewModel.editor?.cover)
+    assertEquals(other, pickedCovers.latest.value)
 
     pickedCovers.pick(PickedCover(key = dune.id, file = downloaded))
     runCurrent()
     assertEquals("file:/files/readLogCovers/web.jpg", viewModel.editor?.cover)
+    assertNull(pickedCovers.latest.value)
   }
 
   @Test

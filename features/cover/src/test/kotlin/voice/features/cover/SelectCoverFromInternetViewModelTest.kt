@@ -18,7 +18,6 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -201,8 +200,6 @@ class SelectCoverFromInternetViewModelTest {
       val downloaded = File(context.cacheDir, "downloaded").apply { writeText("new") }
       coEvery { coverDownloader.download(any()) } returns downloaded
       val viewModel = viewModel(api, CoverTarget.ForLogBook(key = "log", query = "Dune Herbert"))
-      val picks = mutableListOf<PickedCover>()
-      backgroundScope.launch { pickedCovers.all.collect { picks += it } }
       val events = MutableSharedFlow<Events>(extraBufferCapacity = 1)
       backgroundScope.launchMolecule(RecompositionMode.Immediate) { viewModel.viewState(events) }
       settle()
@@ -211,7 +208,7 @@ class SelectCoverFromInternetViewModelTest {
       events.emit(Events.CoverClick(cover))
       settle()
 
-      assertEquals(listOf(PickedCover("log", downloaded.toUri())), picks)
+      assertEquals(PickedCover("log", downloaded.toUri()), pickedCovers.latest.value)
       verify { navigator.goBack() }
     }
 

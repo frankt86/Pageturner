@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,7 @@ object ReadLogProvider {
 @Composable
 private fun ReadLogScreen() {
   val viewModel = retain { rootGraphAs<ReadLogGraph>().readLogViewModel }
+  LaunchedEffect(viewModel) { viewModel.receivePickedCovers() }
   ReadLogScreen(
     viewState = viewModel.viewState(),
     shelf = viewModel.shelf,

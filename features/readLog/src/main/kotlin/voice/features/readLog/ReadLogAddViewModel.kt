@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -23,24 +24,12 @@ internal constructor(
   private val store: ReadLogStore,
   covers: ReadLogCovers,
   private val navigator: Navigator,
-  pickedCovers: PickedCovers,
+  private val pickedCovers: PickedCovers,
   dispatcherProvider: DispatcherProvider,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
   private val coverChooser = CoverChooser(openLibrary, covers, scope)
-
-  init {
-    // the cover search hands its cover back here, as it can't change this list
-    scope.launch {
-      pickedCovers.all.collect { picked ->
-        if (editor?.id != picked.key) return@collect
-        coverChooser.onPhotoPicked(picked.file) { cover ->
-          if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
-        }
-      }
-    }
-  }
 
   private var searchJob: Job? = null
 
@@ -112,6 +101,17 @@ internal constructor(
 
   internal fun onPhotoPicked(uri: Uri) {
     coverChooser.onPhotoPicked(uri) { cover -> editor = editor?.copy(cover = cover) }
+  }
+
+  /** Takes the cover that the cover search picked for the open book, while the screen shows. */
+  internal suspend fun receivePickedCovers() {
+    pickedCovers.latest.filterNotNull().collect { picked ->
+      if (editor?.id != picked.key) return@collect
+      pickedCovers.take(picked)
+      coverChooser.onPhotoPicked(picked.file) { cover ->
+        if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
+      }
+    }
   }
 
   internal fun onCoverSearchClick() {

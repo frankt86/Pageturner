@@ -62,6 +62,7 @@ import voice.core.ui.segmentedShape
 @Composable
 internal fun ReadLogAddScreen() {
   val viewModel = retain { rootGraphAs<ReadLogGraph>().readLogAddViewModel }
+  LaunchedEffect(viewModel) { viewModel.receivePickedCovers() }
   ReadLogAddScreen(
     query = viewModel.query,
     search = viewModel.search,
