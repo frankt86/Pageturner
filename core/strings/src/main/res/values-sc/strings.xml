@@ -218,6 +218,7 @@
         <item quantity="one">%d sèrie</item>
         <item quantity="other">%d sèries</item>
     </plurals>
+    <string name="library.book.audiobook">Audiolibru</string>
     <string name="library.book.downloading">Iscarrighende</string>
     <string name="library.book.ebook">Libru eletrònicu</string>
     <string name="library.book.hidden">Cuadu</string>

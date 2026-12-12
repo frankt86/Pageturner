@@ -236,6 +236,7 @@
         <item quantity="few">%d serii</item>
         <item quantity="other">%d de serii</item>
     </plurals>
+    <string name="library.book.audiobook">Carte audio</string>
     <string name="library.book.downloading">Se descarcă</string>
     <string name="library.book.ebook">Carte electronică</string>
     <string name="library.book.hidden">Ascunsă</string>

@@ -218,6 +218,7 @@
         <item quantity="one">%d مجموعه</item>
         <item quantity="other">%d مجموعه</item>
     </plurals>
+    <string name="library.book.audiobook">کتاب صوتی</string>
     <string name="library.book.downloading">در حال دانلود</string>
     <string name="library.book.ebook">کتاب الکترونیکی</string>
     <string name="library.book.hidden">پنهان</string>

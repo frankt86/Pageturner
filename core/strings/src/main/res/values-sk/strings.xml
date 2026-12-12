@@ -254,6 +254,7 @@
         <item quantity="many">%d sérií</item>
         <item quantity="other">%d sérií</item>
     </plurals>
+    <string name="library.book.audiobook">Zvuková kniha</string>
     <string name="library.book.downloading">Sťahuje sa</string>
     <string name="library.book.ebook">E-kniha</string>
     <string name="library.book.hidden">Skrytá</string>

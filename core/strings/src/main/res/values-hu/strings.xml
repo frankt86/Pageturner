@@ -218,6 +218,7 @@
         <item quantity="one">%d sorozat</item>
         <item quantity="other">%d sorozat</item>
     </plurals>
+    <string name="library.book.audiobook">Hangoskönyv</string>
     <string name="library.book.downloading">Letöltés folyamatban</string>
     <string name="library.book.ebook">E-könyv</string>
     <string name="library.book.hidden">Rejtett</string>

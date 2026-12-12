@@ -290,6 +290,7 @@
         <item quantity="many">%d سلسلة</item>
         <item quantity="other">%d سلسلة</item>
     </plurals>
+    <string name="library.book.audiobook">كتاب صوتي</string>
     <string name="library.book.downloading">جارٍ التنزيل</string>
     <string name="library.book.ebook">كتاب إلكتروني</string>
     <string name="library.book.hidden">مخفي</string>

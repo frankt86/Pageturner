@@ -335,6 +335,8 @@
         <item quantity="one">%d series</item>
         <item quantity="other">%d series</item>
     </plurals>
+    <!-- Read out by screen readers for the small headphones badge on the cover of an audiobook in the library, which tells audiobooks apart from ebooks. -->
+    <string name="library.book.audiobook">Audiobook</string>
     <!-- Shown while a book from a catalog downloads, next to its progress. -->
     <string name="library.book.downloading">Downloading</string>
     <!-- Read out by screen readers for the small book badge on the cover of an ebook in the library, which tells ebooks (EPUB, PDF, MOBI and AZW3) apart from audiobooks. -->

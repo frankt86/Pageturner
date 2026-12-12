@@ -218,6 +218,7 @@
         <item quantity="one">%d Reihe</item>
         <item quantity="other">%d Reihen</item>
     </plurals>
+    <string name="library.book.audiobook">Hörbuch</string>
     <string name="library.book.downloading">Wird heruntergeladen</string>
     <string name="library.book.ebook">E-Book</string>
     <string name="library.book.hidden">Ausgeblendet</string>

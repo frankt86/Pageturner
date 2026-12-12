@@ -200,6 +200,7 @@
     <plurals name="library.author.series_count">
         <item quantity="other">%d seri</item>
     </plurals>
+    <string name="library.book.audiobook">Buku audio</string>
     <string name="library.book.downloading">Mengunduh</string>
     <string name="library.book.ebook">E-book</string>
     <string name="library.book.hidden">Tersembunyi</string>

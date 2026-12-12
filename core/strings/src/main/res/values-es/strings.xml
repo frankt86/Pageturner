@@ -236,6 +236,7 @@
         <item quantity="many">%d series</item>
         <item quantity="other">%d series</item>
     </plurals>
+    <string name="library.book.audiobook">Audiolibro</string>
     <string name="library.book.downloading">Descargando</string>
     <string name="library.book.ebook">Libro electrónico</string>
     <string name="library.book.hidden">Oculto</string>

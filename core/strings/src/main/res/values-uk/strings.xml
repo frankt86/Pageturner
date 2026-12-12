@@ -254,6 +254,7 @@
         <item quantity="many">%d серій</item>
         <item quantity="other">%d серій</item>
     </plurals>
+    <string name="library.book.audiobook">Аудіокнига</string>
     <string name="library.book.downloading">Завантажується</string>
     <string name="library.book.ebook">Електронна книга</string>
     <string name="library.book.hidden">Прихована</string>

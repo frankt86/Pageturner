@@ -218,6 +218,7 @@
         <item quantity="one">%d seri</item>
         <item quantity="other">%d seri</item>
     </plurals>
+    <string name="library.book.audiobook">Sesli kitap</string>
     <string name="library.book.downloading">İndiriliyor</string>
     <string name="library.book.ebook">E-kitap</string>
     <string name="library.book.hidden">Gizli</string>

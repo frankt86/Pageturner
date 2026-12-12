@@ -200,6 +200,7 @@
     <plurals name="library.author.series_count">
         <item quantity="other">%d 個系列</item>
     </plurals>
+    <string name="library.book.audiobook">有聲書</string>
     <string name="library.book.downloading">下載中</string>
     <string name="library.book.ebook">電子書</string>
     <string name="library.book.hidden">已隱藏</string>
