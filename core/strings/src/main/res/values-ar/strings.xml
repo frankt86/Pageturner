@@ -605,14 +605,8 @@
     <string name="read_log.date.clear">إزالة التاريخ</string>
     <string name="read_log.empty.message">تظهر هنا الكتب الجارية والمكتملة من تلقاء نفسها. ويمكنك أيضًا إضافة كتب أخرى.</string>
     <string name="read_log.empty.title">لا كتب مكتملة بعد</string>
-    <string name="read_log.filter.all">الكل</string>
-    <string name="read_log.filter.listened">المسموعة</string>
-    <string name="read_log.filter.read">المقروءة</string>
     <string name="read_log.finished_on">اكتمل في %s</string>
     <string name="read_log.finished_on.label">تاريخ الإكمال</string>
-    <string name="read_log.format.audiobook">كتاب صوتي</string>
-    <string name="read_log.format.ebook">كتاب إلكتروني</string>
-    <string name="read_log.format.print">مطبوع</string>
     <string name="read_log.no_date">بلا تاريخ</string>
     <plurals name="read_log.rating">
         <item quantity="zero">%d نجمة</item>
@@ -640,7 +634,7 @@
         <item quantity="many">%d كتابًا هذا العام</item>
         <item quantity="other">%d كتاب هذا العام</item>
     </plurals>
-    <string name="read_log.title">المقروء والمسموع</string>
+    <string name="read_log.title">رفوفي</string>
     <string name="reader.auto_scroll">التمرير التلقائي</string>
     <string name="reader.auto_scroll.speed">سرعة التمرير</string>
     <string name="reader.auto_turn">تقليب الصفحات تلقائيًا</string>

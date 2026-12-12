@@ -541,14 +541,8 @@
     <string name="read_log.date.clear">Убрать дату</string>
     <string name="read_log.empty.message">Начатые и законченные книги появятся здесь сами. Можно добавить и другие книги.</string>
     <string name="read_log.empty.title">Законченных книг пока нет</string>
-    <string name="read_log.filter.all">Все</string>
-    <string name="read_log.filter.listened">Прослушанные</string>
-    <string name="read_log.filter.read">Прочитанные</string>
     <string name="read_log.finished_on">Закончена %s</string>
     <string name="read_log.finished_on.label">Дата окончания</string>
-    <string name="read_log.format.audiobook">Аудиокнига</string>
-    <string name="read_log.format.ebook">Электронная книга</string>
-    <string name="read_log.format.print">Бумажная</string>
     <string name="read_log.no_date">Без даты</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d звезда</item>
@@ -572,7 +566,7 @@
         <item quantity="many">%d книг за этот год</item>
         <item quantity="other">%d книги за этот год</item>
     </plurals>
-    <string name="read_log.title">Прочитано и прослушано</string>
+    <string name="read_log.title">Мои полки</string>
     <string name="reader.auto_scroll">Автопрокрутка</string>
     <string name="reader.auto_scroll.speed">Скорость прокрутки</string>
     <string name="reader.auto_turn">Листать автоматически</string>

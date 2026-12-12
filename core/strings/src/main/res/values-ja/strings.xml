@@ -445,14 +445,8 @@
     <string name="read_log.date.clear">日付を削除</string>
     <string name="read_log.empty.message">開始した本や完了した本は、ここに自動で表示されます。ほかの本も追加できます。</string>
     <string name="read_log.empty.title">完了した本はまだありません</string>
-    <string name="read_log.filter.all">すべて</string>
-    <string name="read_log.filter.listened">聴いた</string>
-    <string name="read_log.filter.read">読んだ</string>
     <string name="read_log.finished_on">%sに完了</string>
     <string name="read_log.finished_on.label">完了日</string>
-    <string name="read_log.format.audiobook">オーディオブック</string>
-    <string name="read_log.format.ebook">電子書籍</string>
-    <string name="read_log.format.print">紙の本</string>
     <string name="read_log.no_date">日付なし</string>
     <plurals name="read_log.rating">
         <item quantity="other">星 %d 個</item>
@@ -470,7 +464,7 @@
     <plurals name="read_log.this_year">
         <item quantity="other">今年 %d 冊</item>
     </plurals>
-    <string name="read_log.title">読んだ本・聴いた本</string>
+    <string name="read_log.title">マイ本棚</string>
     <string name="reader.auto_scroll">自動スクロール</string>
     <string name="reader.auto_scroll.speed">スクロール速度</string>
     <string name="reader.auto_turn">自動でページをめくる</string>

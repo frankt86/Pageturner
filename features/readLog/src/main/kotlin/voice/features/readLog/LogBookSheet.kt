@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +90,7 @@ internal fun LogBookSheet(
   onCoverClick: () -> Unit,
   onCoverChoose: (String) -> Unit,
   onPhotoPicked: (Uri) -> Unit,
+  onCoverSearchClick: () -> Unit,
   onCoverDismiss: () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -152,6 +154,7 @@ internal fun LogBookSheet(
         CoverChoice(
           choices = coverChoices,
           onChoose = onCoverChoose,
+          onSearchClick = onCoverSearchClick,
           onPhotoClick = {
             photoPicker.launch(
               PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -172,12 +175,6 @@ internal fun LogBookSheet(
             },
           )
         },
-      )
-      ConnectedChoice(
-        options = ReadFormat.entries,
-        selected = book.format,
-        label = { it.label },
-        onSelect = { onChange(book.copy(format = it)) },
       )
       if (book.shelf == Shelf.Finished) {
         DateRow(
@@ -382,14 +379,6 @@ private fun FinishedDatePicker(
   }
 }
 
-internal val ReadFormat.label: Int
-  get() =
-    when (this) {
-      ReadFormat.Ebook -> StringsR.string.read_log_format_ebook
-      ReadFormat.Print -> StringsR.string.read_log_format_print
-      ReadFormat.Audiobook -> StringsR.string.read_log_format_audiobook
-    }
-
 internal const val COVER_CHOICE_TAG = "readLogCoverChoice"
 
 internal val Shelf.label: Int
@@ -440,6 +429,7 @@ private fun CoverButton(
 private fun CoverChoice(
   choices: CoverChoices,
   onChoose: (String) -> Unit,
+  onSearchClick: () -> Unit,
   onPhotoClick: () -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,14 +466,32 @@ private fun CoverChoice(
           }
         }
     }
-    OutlinedButton(onClick = onPhotoClick, shapes = ButtonDefaults.shapes()) {
-      Icon(
-        painter = painterResource(UiR.drawable.ic_image),
-        contentDescription = null,
-        modifier = Modifier.size(ButtonDefaults.IconSize),
-      )
-      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-      Text(stringResource(StringsR.string.read_log_cover_photo))
-    }
+    CoverActionButton(
+      icon = UiR.drawable.ic_image_search,
+      text = stringResource(StringsR.string.book_edit_cover_internet),
+      onClick = onSearchClick,
+    )
+    CoverActionButton(
+      icon = UiR.drawable.ic_image,
+      text = stringResource(StringsR.string.read_log_cover_photo),
+      onClick = onPhotoClick,
+    )
+  }
+}
+
+@Composable
+private fun CoverActionButton(
+  @DrawableRes icon: Int,
+  text: String,
+  onClick: () -> Unit,
+) {
+  OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+    Icon(
+      painter = painterResource(icon),
+      contentDescription = null,
+      modifier = Modifier.size(ButtonDefaults.IconSize),
+    )
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(text)
   }
 }

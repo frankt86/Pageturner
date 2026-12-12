@@ -9,9 +9,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.common.PickedCovers
+import voice.navigation.Destination
 import voice.navigation.Navigator
 
 @Inject
@@ -21,11 +24,13 @@ internal constructor(
   private val store: ReadLogStore,
   covers: ReadLogCovers,
   private val navigator: Navigator,
+  private val pickedCovers: PickedCovers,
   dispatcherProvider: DispatcherProvider,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
   private val coverChooser = CoverChooser(openLibrary, covers, scope)
+
   private var searchJob: Job? = null
 
   internal var query by mutableStateOf("")
@@ -98,6 +103,28 @@ internal constructor(
     coverChooser.onPhotoPicked(uri) { cover -> editor = editor?.copy(cover = cover) }
   }
 
+  /** Takes the cover that the cover search picked for the open book, while the screen shows. */
+  internal suspend fun receivePickedCovers() {
+    pickedCovers.latest.filterNotNull().collect { picked ->
+      if (editor?.id != picked.key) return@collect
+      pickedCovers.take(picked)
+      coverChooser.onPhotoPicked(picked.file) { cover ->
+        if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
+      }
+    }
+  }
+
+  internal fun onCoverSearchClick() {
+    val book = editor ?: return
+    coverChooser.close()
+    navigator.goTo(
+      Destination.LogBookCoverFromInternet(
+        key = book.id,
+        query = listOfNotNull(book.title, book.author).joinToString(" ").trim(),
+      ),
+    )
+  }
+
   internal fun onCoverDismiss() {
     coverChooser.close()
   }
@@ -125,12 +152,10 @@ internal constructor(
 
 private val SEARCH_DELAY = 400.milliseconds
 
-// books from the library come in by themselves, so one added here is most likely on paper
 private fun newBook(title: String) =
   LogBook(
     id = Uuid.random().toString(),
     title = title,
-    format = ReadFormat.Print,
     finishedAt = System.currentTimeMillis(),
   )
 

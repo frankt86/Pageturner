@@ -4,15 +4,10 @@ import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import voice.core.datastore.VoiceDataStoreFactory
-
-@Serializable
-internal enum class ReadFormat {
-  Ebook,
-  Print,
-  Audiobook,
-}
 
 @Serializable
 internal enum class Shelf {
@@ -21,6 +16,9 @@ internal enum class Shelf {
   ForLater,
 }
 
+// books saved before the type was dropped still have a format
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 @Serializable
 internal data class LogBook(
   val id: String,
@@ -28,7 +26,6 @@ internal data class LogBook(
   val author: String? = null,
   /** A web address from Open Library, or the file of a cover in the library. */
   val cover: String? = null,
-  val format: ReadFormat,
   val shelf: Shelf = Shelf.Finished,
   /** Epoch milliseconds. Null when the listener doesn't remember, or the book isn't finished. */
   val finishedAt: Long? = null,

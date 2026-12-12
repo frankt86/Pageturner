@@ -210,6 +210,16 @@ sealed interface Destination {
       get() = "OpdsFeed"
   }
 
+  // a book in the read and listened list, which isn't in the library
+  @Serializable
+  data class LogBookCoverFromInternet(
+    val key: String,
+    val query: String,
+  ) : Compose {
+    override val trackingName: String
+      get() = "LogBookCoverFromInternet"
+  }
+
   @Serializable
   data object ReadLog : Compose {
     override val trackingName: String

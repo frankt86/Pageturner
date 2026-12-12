@@ -76,6 +76,15 @@ object SelectCoverFromInternetProvider {
         SelectCoverFromInternet(CoverTarget.ForEbook(key.uri))
       }
     }
+
+  @Provides
+  @IntoSet
+  fun selectLogBookCoverFromInternetNavEntryProvider(): NavEntryProvider<*> =
+    NavEntryProvider<Destination.LogBookCoverFromInternet> { key ->
+      NavEntry(key) {
+        SelectCoverFromInternet(CoverTarget.ForLogBook(key.key, key.query))
+      }
+    }
 }
 
 @Composable

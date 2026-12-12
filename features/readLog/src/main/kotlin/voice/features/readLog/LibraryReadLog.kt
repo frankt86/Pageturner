@@ -53,7 +53,6 @@ internal fun inLibrary(
       title = book.name,
       author = book.author,
       cover = book.coverUrl,
-      format = ReadFormat.Audiobook,
       shelf = if (finished) Shelf.Finished else Shelf.InProgress,
       finishedAt =
         if (finished) {
@@ -73,7 +72,6 @@ internal fun inLibrary(
       title = ebook.title,
       author = ebook.shownAuthor,
       cover = ebook.shownCover?.let { File(it).toURI().toString() },
-      format = ReadFormat.Ebook,
       shelf = if (finished) Shelf.Finished else Shelf.InProgress,
       finishedAt = if (finished) ebook.lastOpened else null,
       libraryKey = key,

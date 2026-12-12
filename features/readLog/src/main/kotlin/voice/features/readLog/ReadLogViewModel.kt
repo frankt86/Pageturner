@@ -10,10 +10,12 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.common.PickedCovers
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -24,6 +26,7 @@ internal constructor(
   private val navigator: Navigator,
   openLibrary: OpenLibrary,
   covers: ReadLogCovers,
+  private val pickedCovers: PickedCovers,
   dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -31,9 +34,6 @@ internal constructor(
   private val coverChooser = CoverChooser(openLibrary, covers, scope)
 
   internal var shelf by mutableStateOf(Shelf.Finished)
-    private set
-
-  internal var filter by mutableStateOf(ReadLogFilter.All)
     private set
 
   internal var editor by mutableStateOf<LogBook?>(null)
@@ -46,7 +46,6 @@ internal constructor(
     return readLogViewState(
       books = log.books,
       shelf = shelf,
-      filter = filter,
       zone = ZoneId.systemDefault(),
       now = System.currentTimeMillis(),
     )
@@ -54,10 +53,6 @@ internal constructor(
 
   internal fun onShelfChange(shelf: Shelf) {
     this.shelf = shelf
-  }
-
-  internal fun onFilterChange(filter: ReadLogFilter) {
-    this.filter = filter
   }
 
   internal fun onBookClick(id: String) {
@@ -82,6 +77,28 @@ internal constructor(
 
   internal fun onPhotoPicked(uri: Uri) {
     coverChooser.onPhotoPicked(uri) { cover -> editor = editor?.copy(cover = cover) }
+  }
+
+  /** Takes the cover that the cover search picked for the open book, while the screen shows. */
+  internal suspend fun receivePickedCovers() {
+    pickedCovers.latest.filterNotNull().collect { picked ->
+      if (editor?.id != picked.key) return@collect
+      pickedCovers.take(picked)
+      coverChooser.onPhotoPicked(picked.file) { cover ->
+        if (editor?.id == picked.key) editor = editor?.copy(cover = cover)
+      }
+    }
+  }
+
+  internal fun onCoverSearchClick() {
+    val book = editor ?: return
+    coverChooser.close()
+    navigator.goTo(
+      Destination.LogBookCoverFromInternet(
+        key = book.id,
+        query = listOfNotNull(book.title, book.author).joinToString(" ").trim(),
+      ),
+    )
   }
 
   internal fun onCoverDismiss() {
@@ -117,19 +134,6 @@ internal constructor(
   }
 }
 
-internal enum class ReadLogFilter {
-  All,
-  Read,
-  Listened;
-
-  fun matches(format: ReadFormat): Boolean =
-    when (this) {
-      All -> true
-      Read -> format != ReadFormat.Audiobook
-      Listened -> format == ReadFormat.Audiobook
-    }
-}
-
 internal data class ReadLogViewState(
   val hasBooks: Boolean,
   /** Only for the finished shelf. */
@@ -151,12 +155,11 @@ internal sealed interface SectionTitle {
 internal fun readLogViewState(
   books: List<LogBook>,
   shelf: Shelf,
-  filter: ReadLogFilter,
   zone: ZoneId,
   now: Long,
 ): ReadLogViewState {
   fun year(millis: Long?) = millis?.let { Instant.ofEpochMilli(it).atZone(zone).year }
-  val onShelf = books.filter { it.shelf == shelf && filter.matches(it.format) }
+  val onShelf = books.filter { it.shelf == shelf }
   if (shelf != Shelf.Finished) {
     // the last added first
     val sections =

@@ -509,14 +509,8 @@
     <string name="read_log.date.clear">Treu la data</string>
     <string name="read_log.empty.message">Els llibres que comenceu o acabeu apareixen aquí sols. També podeu afegir-hi altres llibres.</string>
     <string name="read_log.empty.title">Encara no hi ha res acabat</string>
-    <string name="read_log.filter.all">Tots</string>
-    <string name="read_log.filter.listened">Escoltats</string>
-    <string name="read_log.filter.read">Llegits</string>
     <string name="read_log.finished_on">Acabat el %s</string>
     <string name="read_log.finished_on.label">Data de finalització</string>
-    <string name="read_log.format.audiobook">Audiollibre</string>
-    <string name="read_log.format.ebook">Llibre electrònic</string>
-    <string name="read_log.format.print">En paper</string>
     <string name="read_log.no_date">Sense data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrella</item>
@@ -538,7 +532,7 @@
         <item quantity="many">%d llibres aquest any</item>
         <item quantity="other">%d llibres aquest any</item>
     </plurals>
-    <string name="read_log.title">Llegits i escoltats</string>
+    <string name="read_log.title">Els meus prestatges</string>
     <string name="reader.auto_scroll">Desplaça automàticament</string>
     <string name="reader.auto_scroll.speed">Velocitat de desplaçament</string>
     <string name="reader.auto_turn">Passa les pàgines automàticament</string>

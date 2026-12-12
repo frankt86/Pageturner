@@ -26,11 +26,10 @@ class ReadLogScreenTest {
       id = "dune",
       title = "Dune",
       author = "Frank Herbert",
-      format = ReadFormat.Audiobook,
       finishedAt = 1_780_000_000_000,
       rating = 4,
     )
-  private val notes = LogBook(id = "notes", title = "Old Notes", format = ReadFormat.Print)
+  private val notes = LogBook(id = "notes", title = "Old Notes")
 
   private val shelves = mutableListOf<Shelf>()
   private val clicks = mutableListOf<String>()
@@ -43,8 +42,6 @@ class ReadLogScreenTest {
           viewState = viewState,
           shelf = Shelf.Finished,
           onShelfChange = { shelves += it },
-          filter = ReadLogFilter.All,
-          onFilterChange = {},
           onBack = {},
           onAdd = { adds++ },
           onBookClick = { clicks += it },

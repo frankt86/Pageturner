@@ -14,11 +14,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
+import voice.core.common.PickedCover
+import voice.core.common.PickedCovers
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -31,14 +34,13 @@ class ReadLogViewModelTest {
       id = "ebook:dune",
       title = "Dune",
       author = "Frank Herbert",
-      format = ReadFormat.Ebook,
       finishedAt = 1_000,
       libraryKey = "ebook:dune",
     )
-  private val hobbit =
-    LogBook(id = "hobbit", title = "The Hobbit", format = ReadFormat.Print, shelf = Shelf.ForLater)
+  private val hobbit = LogBook(id = "hobbit", title = "The Hobbit", shelf = Shelf.ForLater)
   private val store = ReadLogStore(MemoryDataStore(ReadLog(listOf(dune, hobbit))))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary>()
   private val covers = mockk<ReadLogCovers>()
   private val viewModel =
@@ -47,6 +49,7 @@ class ReadLogViewModelTest {
       navigator = navigator,
       openLibrary = openLibrary,
       covers = covers,
+      pickedCovers = pickedCovers,
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
     )
@@ -169,6 +172,41 @@ class ReadLogViewModelTest {
         Snapshot.sendApplyNotifications()
         assertEquals(listOf(hobbit), awaitItem().sections.flatMap { it.books })
       }
+  }
+
+  @Test
+  fun `search the web for a cover, the cover search opens with the title and author`() =
+    scope.runTest {
+      viewModel.onBookClick(dune.id)
+      runCurrent()
+
+      viewModel.onCoverSearchClick()
+
+      verify {
+        navigator.goTo(
+          Destination.LogBookCoverFromInternet(key = dune.id, query = "Dune Frank Herbert"),
+        )
+      }
+    }
+
+  @Test
+  fun `the cover search hands back a cover, the open book gets a copy of it`() = scope.runTest {
+    val downloaded = mockk<Uri>()
+    coEvery { covers.copy(downloaded) } returns "file:/files/readLogCovers/web.jpg"
+    backgroundScope.launch { viewModel.receivePickedCovers() }
+    viewModel.onBookClick(dune.id)
+    runCurrent()
+
+    val other = PickedCover(key = "another book", file = downloaded)
+    pickedCovers.pick(other)
+    runCurrent()
+    assertEquals(dune.cover, viewModel.editor?.cover)
+    assertEquals(other, pickedCovers.latest.value)
+
+    pickedCovers.pick(PickedCover(key = dune.id, file = downloaded))
+    runCurrent()
+    assertEquals("file:/files/readLogCovers/web.jpg", viewModel.editor?.cover)
+    assertNull(pickedCovers.latest.value)
   }
 
   @Test

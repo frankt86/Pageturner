@@ -5,6 +5,7 @@ import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.serialization.json.Json
 
 class ReadLogTest {
 
@@ -61,6 +62,18 @@ class ReadLogTest {
   }
 
   @Test
+  fun `a list saved with book types still loads`() {
+    val saved =
+      """
+      {"books":[{"id":"a","title":"Dune","format":"Audiobook","finishedAt":5}],
+       "removedLibraryKeys":["ebook:x"]}
+      """
+    val log = Json.decodeFromString(ReadLog.serializer(), saved)
+    assertEquals(listOf(LogBook(id = "a", title = "Dune", finishedAt = 5)), log.books)
+    assertEquals(setOf("ebook:x"), log.removedLibraryKeys)
+  }
+
+  @Test
   fun `saving a book replaces the one with its id`() {
     val book = libraryBook("1")
     val log = ReadLog().save(book).save(book.copy(rating = 5))
@@ -79,14 +92,14 @@ class ReadLogTest {
   fun `finished books group by year, newest first, books without a date last`() {
     val books =
       listOf(
-        book("old", ReadFormat.Print, LocalDate.of(2025, 6, 1)),
-        book("undated", ReadFormat.Print, date = null),
-        book("audio", ReadFormat.Audiobook, LocalDate.of(2026, 3, 1)),
-        book("ebook", ReadFormat.Ebook, LocalDate.of(2026, 5, 1)),
-        book("later", ReadFormat.Ebook, date = null, shelf = Shelf.ForLater),
+        book("old", LocalDate.of(2025, 6, 1)),
+        book("undated", date = null),
+        book("audio", LocalDate.of(2026, 3, 1)),
+        book("ebook", LocalDate.of(2026, 5, 1)),
+        book("later", date = null, shelf = Shelf.ForLater),
       )
 
-    val all = state(books, Shelf.Finished, ReadLogFilter.All)
+    val all = state(books, Shelf.Finished)
     assertEquals(
       listOf(SectionTitle.Year(2026), SectionTitle.Year(2025), SectionTitle.NoDate),
       all.sections.map { it.title },
@@ -97,36 +110,19 @@ class ReadLogTest {
   }
 
   @Test
-  fun `the filter splits read from listened`() {
-    val books =
-      listOf(
-        book("old", ReadFormat.Print, LocalDate.of(2025, 6, 1)),
-        book("audio", ReadFormat.Audiobook, LocalDate.of(2026, 3, 1)),
-        book("ebook", ReadFormat.Ebook, LocalDate.of(2026, 5, 1)),
-      )
-
-    val read = state(books, Shelf.Finished, ReadLogFilter.Read)
-    assertEquals(listOf("ebook", "old"), read.sections.flatMap { it.books.map { book -> book.id } })
-    assertEquals(1, read.finishedThisYear)
-
-    val listened = state(books, Shelf.Finished, ReadLogFilter.Listened)
-    assertEquals(listOf("audio"), listened.sections.flatMap { it.books.map { book -> book.id } })
-  }
-
-  @Test
   fun `the other shelves list their books, the last added first, without headings`() {
     val books =
       listOf(
-        book("first", ReadFormat.Ebook, date = null, shelf = Shelf.ForLater),
-        book("done", ReadFormat.Ebook, LocalDate.of(2026, 5, 1)),
-        book("second", ReadFormat.Print, date = null, shelf = Shelf.ForLater),
+        book("first", date = null, shelf = Shelf.ForLater),
+        book("done", LocalDate.of(2026, 5, 1)),
+        book("second", date = null, shelf = Shelf.ForLater),
       )
 
-    val forLater = state(books, Shelf.ForLater, ReadLogFilter.All)
+    val forLater = state(books, Shelf.ForLater)
     assertEquals(listOf(ReadLogSection(null, listOf(books[2], books[0]))), forLater.sections)
     assertNull(forLater.finishedThisYear)
 
-    val inProgress = state(books, Shelf.InProgress, ReadLogFilter.All)
+    val inProgress = state(books, Shelf.InProgress)
     assertEquals(emptyList(), inProgress.sections)
     assertEquals(true, inProgress.hasBooks)
   }
@@ -134,12 +130,10 @@ class ReadLogTest {
   private fun state(
     books: List<LogBook>,
     shelf: Shelf,
-    filter: ReadLogFilter,
   ) =
     readLogViewState(
       books = books,
       shelf = shelf,
-      filter = filter,
       zone = ZoneOffset.UTC,
       now = millis(LocalDate.of(2026, 12, 10)),
     )
@@ -152,7 +146,6 @@ class ReadLogTest {
     LogBook(
       id = key,
       title = key,
-      format = ReadFormat.Ebook,
       shelf = shelf,
       finishedAt = finishedAt,
       libraryKey = key,
@@ -160,14 +153,12 @@ class ReadLogTest {
 
   private fun book(
     id: String,
-    format: ReadFormat,
     date: LocalDate?,
     shelf: Shelf = Shelf.Finished,
   ) =
     LogBook(
       id = id,
       title = id,
-      format = format,
       shelf = shelf,
       finishedAt = date?.let(::millis),
     )

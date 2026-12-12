@@ -803,44 +803,32 @@
     <string name="playback.speed.title">Playback speed</string>
     <!-- Button that turns volume boost off. -->
     <string name="playback.volume_boost.off">Off</string>
-    <!-- Read and listened screen: button that opens the search for a book to add to the list of finished books. Also the title of that search screen. -->
+    <!-- My shelves screen: button that opens the search for a book to add to the list of finished books. Also the title of that search screen. -->
     <string name="read_log.add">Add a book</string>
-    <!-- Read and listened sheet: content description and click label of the cover. Opens covers to choose from. -->
+    <!-- My shelves sheet: content description and click label of the cover. Opens covers to choose from. -->
     <string name="read_log.cover.change">Change cover</string>
-    <!-- Read and listened sheet: shown when Open Library has no covers for the book. -->
+    <!-- My shelves sheet: shown when Open Library has no covers for the book. -->
     <string name="read_log.cover.none">No covers found</string>
-    <!-- Read and listened sheet: button that picks a photo from the phone as the cover of the book. -->
+    <!-- My shelves sheet: button that picks a photo from the phone as the cover of the book. -->
     <string name="read_log.cover.photo">Choose a photo</string>
-    <!-- Read and listened sheet: content description of the button that removes the date finished, for a book whose date the listener doesn't remember. -->
+    <!-- My shelves sheet: content description of the button that removes the date finished, for a book whose date the listener doesn't remember. -->
     <string name="read_log.date.clear">Remove date</string>
-    <!-- Read and listened screen: shown while the list is empty. Books started or finished in the library come in by themselves. -->
+    <!-- My shelves screen: shown while the list is empty. Books started or finished in the library come in by themselves. -->
     <string name="read_log.empty.message">Books you start or finish show up here by themselves. You can add other books, too.</string>
-    <!-- Read and listened screen: title shown while the list is empty. -->
+    <!-- My shelves screen: title shown while the list is empty. -->
     <string name="read_log.empty.title">Nothing finished yet</string>
-    <!-- Read and listened screen: chip that shows all finished books. -->
-    <string name="read_log.filter.all">All</string>
-    <!-- Read and listened screen: chip that shows only the audiobooks the listener finished. -->
-    <string name="read_log.filter.listened">Listened</string>
-    <!-- Read and listened screen: chip that shows only the ebooks and printed books the listener finished. -->
-    <string name="read_log.filter.read">Read</string>
-    <!-- Read and listened screen: date under a finished book. %s is the date, like "Mar 3, 2026". -->
+    <!-- My shelves screen: date under a finished book. %s is the date, like "Mar 3, 2026". -->
     <string name="read_log.finished_on">Finished %s</string>
-    <!-- Read and listened sheet: label of the date on which the book was finished. -->
+    <!-- My shelves sheet: label of the date on which the book was finished. -->
     <string name="read_log.finished_on.label">Date finished</string>
-    <!-- Read and listened: format of a finished book. An audiobook. -->
-    <string name="read_log.format.audiobook">Audiobook</string>
-    <!-- Read and listened: format of a finished book. An ebook, read on a screen. -->
-    <string name="read_log.format.ebook">Ebook</string>
-    <!-- Read and listened: format of a finished book. A printed book, made of paper. -->
-    <string name="read_log.format.print">Print</string>
-    <!-- Read and listened: shown in place of the date finished when the book has none, and the heading of the books without a date. -->
+    <!-- My shelves: shown in place of the date finished when the book has none, and the heading of the books without a date. -->
     <string name="read_log.no_date">No date</string>
-    <!-- Read and listened sheet: content description of a star of the rating. %d is the number of stars, 1 to 5. -->
+    <!-- My shelves sheet: content description of a star of the rating. %d is the number of stars, 1 to 5. -->
     <plurals name="read_log.rating">
         <item quantity="one">%d star</item>
         <item quantity="other">%d stars</item>
     </plurals>
-    <!-- Read and listened sheet: button that takes the book off the list of finished books. Destructive. -->
+    <!-- My shelves sheet: button that takes the book off the list of finished books. Destructive. -->
     <string name="read_log.remove">Remove from the list</string>
     <!-- Add a book screen: button below the search results. Adds a book with what the listener typed as its title. %s is the typed text. -->
     <string name="read_log.search.add_own">Add “%s” yourself</string>
@@ -852,21 +840,21 @@
     <string name="read_log.search.hint">Title or author</string>
     <!-- Add a book screen: shown when the search finds no books. -->
     <string name="read_log.search.no_results">No books found</string>
-    <!-- Read and listened screen: shown when the chosen shelf has no books. -->
+    <!-- My shelves screen: shown when the chosen shelf has no books. -->
     <string name="read_log.shelf.empty">No books here yet</string>
-    <!-- Read and listened: shelf of the books the listener finished. Short, on a button. -->
+    <!-- My shelves: shelf of the books the listener finished. Short, on a button. -->
     <string name="read_log.shelf.finished">Finished</string>
-    <!-- Read and listened: shelf of the books the listener wants to read or listen to later. Short, on a button. -->
+    <!-- My shelves: shelf of the books the listener wants to read or listen to later. Short, on a button. -->
     <string name="read_log.shelf.for_later">For later</string>
-    <!-- Read and listened: shelf of the books the listener is reading or listening to now. Short, on a button. -->
+    <!-- My shelves: shelf of the books the listener is reading or listening to now. Short, on a button. -->
     <string name="read_log.shelf.in_progress">In progress</string>
-    <!-- Read and listened screen: number of books finished this calendar year, at the top of the list. -->
+    <!-- My shelves screen: number of books finished this calendar year, at the top of the list. -->
     <plurals name="read_log.this_year">
         <item quantity="one">%d book this year</item>
         <item quantity="other">%d books this year</item>
     </plurals>
-    <!-- Title of the screen with the list of finished books, both read and listened to. Also the content description of the button in the library that opens it. -->
-    <string name="read_log.title">Read &amp; listened</string>
+    <!-- Title of the screen that tracks the books the person finished, is on now, or keeps for later, whether read or listened to. Holds three shelves. Also the content description of the button in the library that opens it. -->
+    <string name="read_log.title">My shelves</string>
     <!-- Button in the top bar of the ebook reader in the scroll mode. Starts or stops the text scrolling up by itself, slowly, so it can be read without touching the phone. -->
     <string name="reader.auto_scroll">Scroll automatically</string>
     <!-- Label of the slider in the display sheet of the ebook reader for how fast the text scrolls up by itself. -->

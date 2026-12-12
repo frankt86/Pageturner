@@ -37,7 +37,6 @@ class LogBookSheetTest {
       id = "dune",
       title = "Dune",
       author = "Frank Herbert",
-      format = ReadFormat.Audiobook,
       finishedAt = 1_780_000_000_000,
     )
 
@@ -45,6 +44,7 @@ class LogBookSheetTest {
   private var coverChoices by mutableStateOf<CoverChoices?>(null)
   private var saves = 0
   private var coverClicks = 0
+  private var coverSearches = 0
   private val chosenCovers = mutableListOf<String>()
 
   private fun setContent(isNew: Boolean = false) {
@@ -61,6 +61,7 @@ class LogBookSheetTest {
           onCoverClick = { coverClicks++ },
           onCoverChoose = { chosenCovers += it },
           onPhotoPicked = {},
+          onCoverSearchClick = { coverSearches++ },
           onCoverDismiss = { coverChoices = null },
         )
       }
@@ -130,6 +131,8 @@ class LogBookSheetTest {
 
     coverChoices = CoverChoices.Found(listOf("https://covers/1.jpg"))
     compose.onNodeWithText("Choose a photo").assertIsDisplayed()
+    compose.onNodeWithText("Cover from the Internet").performClick()
+    assertEquals(1, coverSearches)
     compose.onNodeWithTag(COVER_CHOICE_TAG).performClick()
 
     assertEquals(listOf("https://covers/1.jpg"), chosenCovers)
@@ -158,11 +161,10 @@ class LogBookSheetTest {
   }
 
   @Test
-  fun `change format and save`() {
+  fun `save`() {
     setContent()
 
-    compose.onNodeWithText("Print").performClick()
-    assertEquals(ReadFormat.Print, book.format)
+    compose.onNodeWithText("Ebook").assertDoesNotExist()
     compose.onNodeWithText("Save").performScrollTo().performClick()
     assertEquals(1, saves)
   }
