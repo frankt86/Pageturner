@@ -11,6 +11,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,6 +37,7 @@ import voice.features.cover.SelectCoverFromInternetViewModel.Events
 import voice.features.cover.SelectCoverFromInternetViewModel.Results
 import voice.features.cover.api.CoverApi
 import voice.features.cover.api.SearchResponse
+import voice.navigation.Destination
 import voice.navigation.Navigator
 
 @RunWith(AndroidJUnit4::class)
@@ -166,6 +168,31 @@ class SelectCoverFromInternetViewModelTest {
     assertEquals(fileCover.absolutePath, stored.cover)
     assertEquals(false, state.value.downloadFailed)
     verify { navigator.goBack() }
+  }
+
+  @Test
+  fun `a cover picked for an audiobook opens the crop screen`() = runTest {
+    val api =
+      mockk<CoverApi> {
+        coEvery { token(any()) } returns "token"
+        coEvery { search(any(), any(), any()) } returns
+          SearchResponse(next = null, results = listOf(cover))
+      }
+    val downloaded = File(context.cacheDir, "downloaded").apply { writeText("new") }
+    coEvery { coverDownloader.download(any()) } returns downloaded
+    val viewModel = viewModel(api, CoverTarget.ForBook(bookId))
+    val events = MutableSharedFlow<Events>(extraBufferCapacity = 1)
+    backgroundScope.launchMolecule(RecompositionMode.Immediate) { viewModel.viewState(events) }
+    settle()
+
+    events.emit(Events.CoverClick(cover))
+    settle()
+
+    verifyOrder {
+      navigator.goBack()
+      navigator.goTo(Destination.EditCover(bookId, downloaded.toUri()))
+    }
+    assertEquals(null, pickedCovers.latest.value)
   }
 
   @Test

@@ -7,7 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.filterNotNull
@@ -19,6 +21,8 @@ import voice.core.common.PickedCovers
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
+// product: one for the app, so the open book stays while the cover search shows
+@SingleIn(AppScope::class)
 @Inject
 class ReadLogViewModel
 internal constructor(
@@ -38,6 +42,16 @@ internal constructor(
 
   internal var editor by mutableStateOf<LogBook?>(null)
     private set
+
+  private var visit: String? = null
+
+  internal fun onVisit(visit: String) {
+    if (this.visit == visit) return
+    this.visit = visit
+    coverChooser.close()
+    editor = null
+    shelf = Shelf.Finished
+  }
 
   /** Null until the log is read. */
   @Composable

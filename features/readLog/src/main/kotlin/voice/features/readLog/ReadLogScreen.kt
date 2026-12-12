@@ -31,7 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +56,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import kotlin.uuid.Uuid
 import voice.core.common.rootGraphAs
 import voice.core.strings.R as StringsR
 import voice.core.ui.CenteredContent
@@ -90,7 +92,13 @@ object ReadLogProvider {
 
 @Composable
 private fun ReadLogScreen() {
-  val viewModel = retain { rootGraphAs<ReadLogGraph>().readLogViewModel }
+  ReadLogScreen(remember { rootGraphAs<ReadLogGraph>().readLogViewModel })
+}
+
+@Composable
+internal fun ReadLogScreen(viewModel: ReadLogViewModel) {
+  val visit = rememberSaveable { Uuid.random().toString() }
+  viewModel.onVisit(visit)
   LaunchedEffect(viewModel) { viewModel.receivePickedCovers() }
   ReadLogScreen(
     viewState = viewModel.viewState(),
