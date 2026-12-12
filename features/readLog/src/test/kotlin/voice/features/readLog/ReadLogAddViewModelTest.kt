@@ -1,5 +1,6 @@
 package voice.features.readLog
 
+import android.net.Uri
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -9,11 +10,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
+import voice.core.common.PickedCover
+import voice.core.common.PickedCovers
 import voice.navigation.Navigator
 
 class ReadLogAddViewModelTest {
@@ -21,6 +25,7 @@ class ReadLogAddViewModelTest {
   private val scope = TestScope()
   private val store = ReadLogStore(MemoryDataStore(ReadLog()))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary>()
   private val dune =
     OpenLibraryBook(
@@ -31,12 +36,14 @@ class ReadLogAddViewModelTest {
       year = 1965,
       pages = 600,
     )
+  private val covers = mockk<ReadLogCovers>()
   private val viewModel =
     ReadLogAddViewModel(
       openLibrary = openLibrary,
       store = store,
-      covers = mockk(),
+      covers = covers,
       navigator = navigator,
+      pickedCovers = pickedCovers,
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
     )
@@ -111,5 +118,20 @@ class ReadLogAddViewModelTest {
     runCurrent()
 
     assertEquals(emptyList(), store.data.first().books)
+  }
+
+  @Test
+  fun `the cover search hands back a cover, the new book gets a copy of it`() = scope.runTest {
+    val downloaded = mockk<Uri>()
+    coEvery { covers.copy(downloaded) } returns "file:/files/readLogCovers/web.jpg"
+    backgroundScope.launch { viewModel.receivePickedCovers() }
+    viewModel.onResultClick(dune)
+    runCurrent()
+
+    pickedCovers.pick(PickedCover(key = viewModel.editor!!.id, file = downloaded))
+    runCurrent()
+
+    assertEquals("file:/files/readLogCovers/web.jpg", viewModel.editor?.cover)
+    assertNull(pickedCovers.latest.value)
   }
 }

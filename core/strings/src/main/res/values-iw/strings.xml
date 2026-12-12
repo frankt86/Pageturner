@@ -509,14 +509,8 @@
     <string name="read_log.date.clear">הסרת התאריך</string>
     <string name="read_log.empty.message">ספרים שמתחילים או מסיימים מופיעים כאן מעצמם. אפשר להוסיף גם ספרים אחרים.</string>
     <string name="read_log.empty.title">אין עדיין ספרים שהסתיימו</string>
-    <string name="read_log.filter.all">הכול</string>
-    <string name="read_log.filter.listened">האזנה</string>
-    <string name="read_log.filter.read">קריאה</string>
     <string name="read_log.finished_on">הסתיים ב-%s</string>
     <string name="read_log.finished_on.label">תאריך סיום</string>
-    <string name="read_log.format.audiobook">קולספר</string>
-    <string name="read_log.format.ebook">ספר דיגיטלי</string>
-    <string name="read_log.format.print">מודפס</string>
     <string name="read_log.no_date">ללא תאריך</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d כוכב</item>
@@ -538,7 +532,7 @@
         <item quantity="two">%d ספרים השנה</item>
         <item quantity="other">%d ספרים השנה</item>
     </plurals>
-    <string name="read_log.title">קריאה והאזנה</string>
+    <string name="read_log.title">המדפים שלי</string>
     <string name="reader.auto_scroll">גלילה אוטומטית</string>
     <string name="reader.auto_scroll.speed">מהירות גלילה</string>
     <string name="reader.auto_turn">דפדוף אוטומטי</string>

@@ -477,14 +477,8 @@
     <string name="read_log.date.clear">Отстрани датум</string>
     <string name="read_log.empty.message">Книгите што ќе ги започнете или завршите сами се појавуваат тука. Можете да додадете и други книги.</string>
     <string name="read_log.empty.title">Сè уште нема завршени книги</string>
-    <string name="read_log.filter.all">Сите</string>
-    <string name="read_log.filter.listened">Слушани</string>
-    <string name="read_log.filter.read">Прочитани</string>
     <string name="read_log.finished_on">Завршена на %s</string>
     <string name="read_log.finished_on.label">Датум на завршување</string>
-    <string name="read_log.format.audiobook">Аудио книга</string>
-    <string name="read_log.format.ebook">Е-книга</string>
-    <string name="read_log.format.print">Печатена</string>
     <string name="read_log.no_date">Без датум</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ѕвезда</item>
@@ -504,7 +498,7 @@
         <item quantity="one">%d книга оваа година</item>
         <item quantity="other">%d книги оваа година</item>
     </plurals>
-    <string name="read_log.title">Прочитани и слушани</string>
+    <string name="read_log.title">Мои полици</string>
     <string name="reader.auto_scroll">Автоматско лизгање</string>
     <string name="reader.auto_scroll.speed">Брзина на лизгање</string>
     <string name="reader.auto_turn">Автоматско листање</string>

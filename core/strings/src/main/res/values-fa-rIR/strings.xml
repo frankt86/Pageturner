@@ -477,14 +477,8 @@
     <string name="read_log.date.clear">حذف تاریخ</string>
     <string name="read_log.empty.message">کتاب‌هایی که شروع یا تمام می‌کنید خودشان اینجا می‌آیند. کتاب‌های دیگر را هم می‌توانید اضافه کنید.</string>
     <string name="read_log.empty.title">هنوز کتابی تمام نشده</string>
-    <string name="read_log.filter.all">همه</string>
-    <string name="read_log.filter.listened">شنیده‌شده</string>
-    <string name="read_log.filter.read">خوانده‌شده</string>
     <string name="read_log.finished_on">تمام‌شده در %s</string>
     <string name="read_log.finished_on.label">تاریخ اتمام</string>
-    <string name="read_log.format.audiobook">کتاب صوتی</string>
-    <string name="read_log.format.ebook">کتاب الکترونیکی</string>
-    <string name="read_log.format.print">چاپی</string>
     <string name="read_log.no_date">بدون تاریخ</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d ستاره</item>
@@ -504,7 +498,7 @@
         <item quantity="one">امسال %d کتاب</item>
         <item quantity="other">امسال %d کتاب</item>
     </plurals>
-    <string name="read_log.title">خوانده‌ها و شنیده‌ها</string>
+    <string name="read_log.title">قفسه‌های من</string>
     <string name="reader.auto_scroll">پیمایش خودکار</string>
     <string name="reader.auto_scroll.speed">سرعت پیمایش</string>
     <string name="reader.auto_turn">ورق زدن خودکار</string>

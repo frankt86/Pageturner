@@ -477,14 +477,8 @@
     <string name="read_log.date.clear">Datum entfernen</string>
     <string name="read_log.empty.message">Bücher, die Du anfängst oder beendest, erscheinen hier von selbst. Du kannst auch andere Bücher hinzufügen.</string>
     <string name="read_log.empty.title">Noch nichts beendet</string>
-    <string name="read_log.filter.all">Alle</string>
-    <string name="read_log.filter.listened">Gehört</string>
-    <string name="read_log.filter.read">Gelesen</string>
     <string name="read_log.finished_on">Beendet am %s</string>
     <string name="read_log.finished_on.label">Beendet am</string>
-    <string name="read_log.format.audiobook">Hörbuch</string>
-    <string name="read_log.format.ebook">E-Book</string>
-    <string name="read_log.format.print">Gedruckt</string>
     <string name="read_log.no_date">Kein Datum</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d Stern</item>
@@ -504,7 +498,7 @@
         <item quantity="one">%d Buch dieses Jahr</item>
         <item quantity="other">%d Bücher dieses Jahr</item>
     </plurals>
-    <string name="read_log.title">Gelesen &amp; gehört</string>
+    <string name="read_log.title">Meine Regale</string>
     <string name="reader.auto_scroll">Automatisch scrollen</string>
     <string name="reader.auto_scroll.speed">Scrollgeschwindigkeit</string>
     <string name="reader.auto_turn">Automatisch blättern</string>

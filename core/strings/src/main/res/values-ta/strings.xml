@@ -477,14 +477,8 @@
     <string name="read_log.date.clear">தேதியை அகற்று</string>
     <string name="read_log.empty.message">நீங்கள் தொடங்கும் அல்லது முடிக்கும் புத்தகங்கள் தானாகவே இங்கே தோன்றும். மற்ற புத்தகங்களையும் சேர்க்கலாம்.</string>
     <string name="read_log.empty.title">இன்னும் எதுவும் முடிக்கவில்லை</string>
-    <string name="read_log.filter.all">அனைத்தும்</string>
-    <string name="read_log.filter.listened">கேட்டவை</string>
-    <string name="read_log.filter.read">படித்தவை</string>
     <string name="read_log.finished_on">%s அன்று முடிந்தது</string>
     <string name="read_log.finished_on.label">முடித்த தேதி</string>
-    <string name="read_log.format.audiobook">ஆடியோபுக்</string>
-    <string name="read_log.format.ebook">மின்புத்தகம்</string>
-    <string name="read_log.format.print">அச்சுப் புத்தகம்</string>
     <string name="read_log.no_date">தேதி இல்லை</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d நட்சத்திரம்</item>
@@ -504,7 +498,7 @@
         <item quantity="one">இந்த ஆண்டு %d புத்தகம்</item>
         <item quantity="other">இந்த ஆண்டு %d புத்தகங்கள்</item>
     </plurals>
-    <string name="read_log.title">படித்தவை &amp; கேட்டவை</string>
+    <string name="read_log.title">என் அலமாரிகள்</string>
     <string name="reader.auto_scroll">தானாக உருட்டு</string>
     <string name="reader.auto_scroll.speed">உருட்டும் வேகம்</string>
     <string name="reader.auto_turn">பக்கங்களைத் தானாகப் புரட்டு</string>

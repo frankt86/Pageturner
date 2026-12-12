@@ -541,14 +541,8 @@
     <string name="read_log.date.clear">Вилучити дату</string>
     <string name="read_log.empty.message">Розпочаті й завершені книги з\'являться тут самі. Можна додати й інші книги.</string>
     <string name="read_log.empty.title">Завершених книг поки немає</string>
-    <string name="read_log.filter.all">Усі</string>
-    <string name="read_log.filter.listened">Прослухані</string>
-    <string name="read_log.filter.read">Прочитані</string>
     <string name="read_log.finished_on">Завершено %s</string>
     <string name="read_log.finished_on.label">Дата завершення</string>
-    <string name="read_log.format.audiobook">Аудіокнига</string>
-    <string name="read_log.format.ebook">Електронна книга</string>
-    <string name="read_log.format.print">Паперова</string>
     <string name="read_log.no_date">Без дати</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d зірка</item>
@@ -572,7 +566,7 @@
         <item quantity="many">%d книг цього року</item>
         <item quantity="other">%d книги цього року</item>
     </plurals>
-    <string name="read_log.title">Прочитане й прослухане</string>
+    <string name="read_log.title">Мої полиці</string>
     <string name="reader.auto_scroll">Автопрокручування</string>
     <string name="reader.auto_scroll.speed">Швидкість прокручування</string>
     <string name="reader.auto_turn">Гортати автоматично</string>

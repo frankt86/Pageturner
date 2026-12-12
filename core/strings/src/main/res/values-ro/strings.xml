@@ -509,14 +509,8 @@
     <string name="read_log.date.clear">Elimină data</string>
     <string name="read_log.empty.message">Cărțile pe care le începi sau le termini apar aici de la sine. Poți adăuga și alte cărți.</string>
     <string name="read_log.empty.title">Nimic terminat încă</string>
-    <string name="read_log.filter.all">Toate</string>
-    <string name="read_log.filter.listened">Ascultate</string>
-    <string name="read_log.filter.read">Citite</string>
     <string name="read_log.finished_on">Terminată pe %s</string>
     <string name="read_log.finished_on.label">Data terminării</string>
-    <string name="read_log.format.audiobook">Carte audio</string>
-    <string name="read_log.format.ebook">Carte electronică</string>
-    <string name="read_log.format.print">Tipărită</string>
     <string name="read_log.no_date">Fără dată</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d stea</item>
@@ -538,7 +532,7 @@
         <item quantity="few">%d cărți anul acesta</item>
         <item quantity="other">%d de cărți anul acesta</item>
     </plurals>
-    <string name="read_log.title">Citite și ascultate</string>
+    <string name="read_log.title">Rafturile mele</string>
     <string name="reader.auto_scroll">Derulează automat</string>
     <string name="reader.auto_scroll.speed">Viteza de derulare</string>
     <string name="reader.auto_turn">Întoarce paginile automat</string>

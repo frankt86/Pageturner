@@ -445,14 +445,8 @@
     <string name="read_log.date.clear">移除日期</string>
     <string name="read_log.empty.message">你開始或完成的書會自動顯示在這裡。也可以新增其他書。</string>
     <string name="read_log.empty.title">還沒有完成的書</string>
-    <string name="read_log.filter.all">全部</string>
-    <string name="read_log.filter.listened">已聽</string>
-    <string name="read_log.filter.read">已讀</string>
     <string name="read_log.finished_on">完成於 %s</string>
     <string name="read_log.finished_on.label">完成日期</string>
-    <string name="read_log.format.audiobook">有聲書</string>
-    <string name="read_log.format.ebook">電子書</string>
-    <string name="read_log.format.print">紙本書</string>
     <string name="read_log.no_date">無日期</string>
     <plurals name="read_log.rating">
         <item quantity="other">%d 顆星</item>
@@ -470,7 +464,7 @@
     <plurals name="read_log.this_year">
         <item quantity="other">今年 %d 本</item>
     </plurals>
-    <string name="read_log.title">讀過和聽過</string>
+    <string name="read_log.title">我的書架</string>
     <string name="reader.auto_scroll">自動捲動</string>
     <string name="reader.auto_scroll.speed">捲動速度</string>
     <string name="reader.auto_turn">自動翻頁</string>

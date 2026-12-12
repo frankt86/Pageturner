@@ -477,14 +477,8 @@
     <string name="read_log.date.clear">Boga sa data</string>
     <string name="read_log.empty.message">Sos libros chi cumintzas o acabbas aparessent inoghe in automàticu. Podes agiùnghere fintzas àteros libros.</string>
     <string name="read_log.empty.title">Galu nudda acabbadu</string>
-    <string name="read_log.filter.all">Totu</string>
-    <string name="read_log.filter.listened">Ascurtados</string>
-    <string name="read_log.filter.read">Lèghidos</string>
     <string name="read_log.finished_on">Acabbadu su %s</string>
     <string name="read_log.finished_on.label">Data de acabbu</string>
-    <string name="read_log.format.audiobook">Audiolibru</string>
-    <string name="read_log.format.ebook">Libru eletrònicu</string>
-    <string name="read_log.format.print">Imprentadu</string>
     <string name="read_log.no_date">Chene data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d isteddu</item>
@@ -504,7 +498,7 @@
         <item quantity="one">%d libru ocannu</item>
         <item quantity="other">%d libros ocannu</item>
     </plurals>
-    <string name="read_log.title">Lèghidos e ascurtados</string>
+    <string name="read_log.title">Sos parastàgios mios</string>
     <string name="reader.auto_scroll">Iscurre in automàticu</string>
     <string name="reader.auto_scroll.speed">Velotzidade de iscurrimentu</string>
     <string name="reader.auto_turn">Gira sas pàginas in automàticu</string>

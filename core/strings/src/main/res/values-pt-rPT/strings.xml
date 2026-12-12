@@ -509,14 +509,8 @@
     <string name="read_log.date.clear">Remover data</string>
     <string name="read_log.empty.message">Os livros que começar ou terminar aparecem aqui automaticamente. Também pode adicionar outros livros.</string>
     <string name="read_log.empty.title">Ainda nada terminado</string>
-    <string name="read_log.filter.all">Todos</string>
-    <string name="read_log.filter.listened">Ouvidos</string>
-    <string name="read_log.filter.read">Lidos</string>
     <string name="read_log.finished_on">Terminado a %s</string>
     <string name="read_log.finished_on.label">Data de conclusão</string>
-    <string name="read_log.format.audiobook">Audiolivro</string>
-    <string name="read_log.format.ebook">Livro digital</string>
-    <string name="read_log.format.print">Impresso</string>
     <string name="read_log.no_date">Sem data</string>
     <plurals name="read_log.rating">
         <item quantity="one">%d estrela</item>
@@ -538,7 +532,7 @@
         <item quantity="many">%d livros este ano</item>
         <item quantity="other">%d livros este ano</item>
     </plurals>
-    <string name="read_log.title">Lidos e ouvidos</string>
+    <string name="read_log.title">As minhas estantes</string>
     <string name="reader.auto_scroll">Deslocar automaticamente</string>
     <string name="reader.auto_scroll.speed">Velocidade de deslocamento</string>
     <string name="reader.auto_turn">Virar páginas automaticamente</string>
