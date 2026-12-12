@@ -218,6 +218,7 @@
         <item quantity="one">%d தொடர்</item>
         <item quantity="other">%d தொடர்கள்</item>
     </plurals>
+    <string name="library.book.audiobook">ஆடியோபுக்</string>
     <string name="library.book.downloading">பதிவிறக்குகிறது</string>
     <string name="library.book.ebook">மின்புத்தகம்</string>
     <string name="library.book.hidden">மறைக்கப்பட்டது</string>

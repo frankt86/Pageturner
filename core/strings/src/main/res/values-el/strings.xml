@@ -218,6 +218,7 @@
         <item quantity="one">%d σειρά</item>
         <item quantity="other">%d σειρές</item>
     </plurals>
+    <string name="library.book.audiobook">Ηχητικό βιβλίο</string>
     <string name="library.book.downloading">Λήψη σε εξέλιξη</string>
     <string name="library.book.ebook">Ηλεκτρονικό βιβλίο</string>
     <string name="library.book.hidden">Κρυφό</string>

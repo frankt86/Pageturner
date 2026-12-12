@@ -218,6 +218,7 @@
         <item quantity="one">%d serie</item>
         <item quantity="other">%d serier</item>
     </plurals>
+    <string name="library.book.audiobook">Lydbok</string>
     <string name="library.book.downloading">Laster ned</string>
     <string name="library.book.ebook">E-bok</string>
     <string name="library.book.hidden">Skjult</string>

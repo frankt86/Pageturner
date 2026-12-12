@@ -218,6 +218,7 @@
         <item quantity="one">%d reeks</item>
         <item quantity="other">%d reeksen</item>
     </plurals>
+    <string name="library.book.audiobook">Luisterboek</string>
     <string name="library.book.downloading">Wordt gedownload</string>
     <string name="library.book.ebook">E-book</string>
     <string name="library.book.hidden">Verborgen</string>

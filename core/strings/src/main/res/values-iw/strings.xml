@@ -236,6 +236,7 @@
         <item quantity="two">%d סדרות</item>
         <item quantity="other">%d סדרות</item>
     </plurals>
+    <string name="library.book.audiobook">קולספר</string>
     <string name="library.book.downloading">בהורדה</string>
     <string name="library.book.ebook">ספר דיגיטלי</string>
     <string name="library.book.hidden">מוסתר</string>

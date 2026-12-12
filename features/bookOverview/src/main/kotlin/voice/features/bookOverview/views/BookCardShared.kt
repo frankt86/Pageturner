@@ -46,12 +46,12 @@ internal val CoverShape = RoundedCornerShape(percent = 12)
 internal fun BookCover(
   bookId: BookId,
   cover: String?,
+  ebook: Boolean,
   modifier: Modifier = Modifier,
   shape: Shape = CoverShape,
   finished: Boolean = false,
   hidden: Boolean = false,
   selected: Boolean? = null,
-  ebook: Boolean = false,
 ) {
   Box(modifier = modifier) {
     AsyncImage(
@@ -63,15 +63,17 @@ internal fun BookCover(
       contentScale = ContentScale.Crop,
       contentDescription = null,
     )
-    if (ebook) {
-      CoverBadge(
-        icon = UiR.drawable.ic_book,
-        contentDescription = stringResource(StringsR.string.library_book_ebook),
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.align(Alignment.TopStart).offset(x = (-4).dp, y = (-4).dp),
-      )
-    }
+    // every cover says what kind of book it is, so neither kind looks like the odd one out
+    CoverBadge(
+      icon = if (ebook) UiR.drawable.ic_book else UiR.drawable.ic_headphones,
+      contentDescription =
+        stringResource(
+          if (ebook) StringsR.string.library_book_ebook else StringsR.string.library_book_audiobook,
+        ),
+      containerColor = MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      modifier = Modifier.align(Alignment.TopStart).offset(x = (-4).dp, y = (-4).dp),
+    )
     // one badge per cover, being finished matters least
     val badgeModifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp)
     val colors = MaterialTheme.colorScheme

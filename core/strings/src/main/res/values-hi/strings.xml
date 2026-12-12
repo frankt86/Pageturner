@@ -218,6 +218,7 @@
         <item quantity="one">%d सीरीज़</item>
         <item quantity="other">%d सीरीज़</item>
     </plurals>
+    <string name="library.book.audiobook">ऑडियोबुक</string>
     <string name="library.book.downloading">डाउनलोड हो रहा है</string>
     <string name="library.book.ebook">ई-बुक</string>
     <string name="library.book.hidden">छिपी हुई</string>

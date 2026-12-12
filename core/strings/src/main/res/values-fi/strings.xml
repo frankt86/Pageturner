@@ -218,6 +218,7 @@
         <item quantity="one">%d sarja</item>
         <item quantity="other">%d sarjaa</item>
     </plurals>
+    <string name="library.book.audiobook">Äänikirja</string>
     <string name="library.book.downloading">Ladataan</string>
     <string name="library.book.ebook">E-kirja</string>
     <string name="library.book.hidden">Piilotettu</string>

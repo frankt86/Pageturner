@@ -218,6 +218,7 @@
         <item quantity="one">%d серијал</item>
         <item quantity="other">%d серијали</item>
     </plurals>
+    <string name="library.book.audiobook">Аудио книга</string>
     <string name="library.book.downloading">Се презема</string>
     <string name="library.book.ebook">Е-книга</string>
     <string name="library.book.hidden">Скриена</string>
