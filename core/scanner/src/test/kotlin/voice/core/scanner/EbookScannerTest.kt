@@ -1,0 +1,109 @@
+package voice.core.scanner
+
+import android.app.Application
+import androidx.core.net.toUri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
+import voice.core.data.OpdsSource
+import voice.core.data.store.EbooksStore
+
+@RunWith(AndroidJUnit4::class)
+class EbookScannerTest {
+
+  private val context = ApplicationProvider.getApplicationContext<Application>()
+  private val coverBytes = byteArrayOf(1, 2, 3)
+  private val coverFolder = File(context.filesDir, "ebookCovers")
+  private val epubFile = File(context.cacheDir, "orbit.epub").apply { writeBytes(epub()) }
+  private val store =
+    EbooksStore(
+      MemoryDataStore(
+        listOf(
+          Ebook(
+            uri = epubFile.toUri(),
+            name = "The Quiet Orbit",
+            format = EbookFormat.Epub,
+            opdsSource = OpdsSource(catalogId = "c", entryId = "e", acquisitionUrl = "u"),
+          ),
+        ),
+      ),
+    )
+  private val scanner = EbookScanner(store, context)
+
+  @AfterTest
+  fun tearDown() {
+    coverFolder.deleteRecursively()
+    epubFile.delete()
+  }
+
+  @Test
+  fun `a cover that can't be saved is skipped, and a later scan saves it`() = runTest {
+    // a file where the cover folder belongs makes saving a cover fail, like a full phone
+    coverFolder.deleteRecursively()
+    coverFolder.writeText("")
+
+    scanner.scan(emptyList())
+
+    val skipped = store.data.first().single()
+    assertNull(skipped.cover)
+    assertEquals(expected = "Mara Quill", actual = skipped.author)
+    assertFalse(skipped.metadataRead)
+
+    coverFolder.delete()
+    scanner.scan(emptyList())
+
+    val saved = store.data.first().single()
+    assertTrue(saved.metadataRead)
+    assertContentEquals(expected = coverBytes, actual = File(saved.cover!!).readBytes())
+  }
+
+  private fun epub(): ByteArray {
+    val files =
+      mapOf(
+        "META-INF/container.xml" to
+          """<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>""",
+        "OEBPS/content.opf" to
+          """
+          <package xmlns="http://www.idpf.org/2007/opf">
+            <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+              <dc:title>The Quiet Orbit</dc:title>
+              <dc:creator>Mara Quill</dc:creator>
+              <meta name="cover" content="cover"/>
+            </metadata>
+            <manifest>
+              <item id="cover" href="images/cover.jpg" media-type="image/jpeg"/>
+              <item id="one" href="text/one.xhtml" media-type="application/xhtml+xml"/>
+            </manifest>
+            <spine><itemref idref="one"/></spine>
+          </package>
+          """
+            .trimIndent(),
+        "OEBPS/text/one.xhtml" to "<html><body><p>First line.</p></body></html>",
+      )
+    val bytes = ByteArrayOutputStream()
+    ZipOutputStream(bytes).use { zip ->
+      files.forEach { (name, content) ->
+        zip.putNextEntry(ZipEntry(name))
+        zip.write(content.toByteArray())
+      }
+      zip.putNextEntry(ZipEntry("OEBPS/images/cover.jpg"))
+      zip.write(coverBytes)
+    }
+    return bytes.toByteArray()
+  }
+}

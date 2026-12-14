@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import dev.zacsweers.metro.Inject
 import java.io.File
+import java.io.IOException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import voice.core.data.Ebook
@@ -72,13 +73,14 @@ internal class EbookScanner(
     deleteStaleKindleEpubs(context, keep = kindleBooks)
   }
 
-  private class Metadata(
+  private data class Metadata(
     val title: String?,
     val author: String?,
     val cover: String?,
     val series: String? = null,
     val seriesPart: String? = null,
     val chapterNames: List<String> = emptyList(),
+    val coverFailed: Boolean = false,
   )
 
   private fun Ebook.withMetadata(metadata: Metadata?): Ebook {
@@ -103,7 +105,8 @@ internal class EbookScanner(
       series = metadata?.series,
       seriesPart = metadata?.seriesPart,
       chapterNames = metadata?.chapterNames.orEmpty(),
-      metadataRead = true,
+      // a cover that couldn't be saved, like on a full phone, is tried again on a later scan
+      metadataRead = metadata?.coverFailed != true,
       seriesRead = true,
       chaptersRead = true,
     )
@@ -113,51 +116,65 @@ internal class EbookScanner(
     ebook: Ebook,
     withCover: Boolean,
   ): Metadata? {
-    return try {
-      when (ebook.format) {
-        EbookFormat.Epub ->
-          context.contentResolver
-            .openInputStream(ebook.uri)
-            ?.use { parseEpub(it, withText = false) }
-            ?.let { epub ->
-              Metadata(
-                title = epub.title,
-                author = epub.author,
-                cover =
-                  epub.cover
-                    ?.takeIf { withCover }
-                    ?.let { bytes -> newCoverFile().apply { writeBytes(bytes) }.absolutePath },
-                series = epub.series,
-                seriesPart = epub.seriesPart,
-                chapterNames = epub.tocNames,
-              )
-            }
-        EbookFormat.Pdf ->
-          renderPdfCover(context, ebook.uri, width = 600)?.let { bitmap ->
-            val file = newCoverFile()
-            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-            Metadata(title = null, author = null, cover = file.absolutePath)
-          }
-        EbookFormat.Mobi,
-        EbookFormat.Azw3 ->
-          context.contentResolver
-            .openInputStream(ebook.uri)
-            ?.use { readKindleMetadata(it, withCover) }
-            ?.let { kindle ->
-              Metadata(
-                title = kindle.title,
-                author = kindle.author,
-                cover =
-                  kindle.cover?.let { bytes ->
-                    newCoverFile().apply { writeBytes(bytes) }.absolutePath
-                  },
-              )
-            }
+    var coverFailed = false
+    fun saveCover(write: (File) -> Unit): String? {
+      val file = newCoverFile()
+      return try {
+        write(file)
+        file.absolutePath
+      } catch (e: IOException) {
+        Logger.w(e, "Can't save the cover of a ${ebook.format}")
+        file.delete()
+        coverFailed = true
+        null
       }
-    } catch (e: Exception) {
-      Logger.w(e, "Could not read the metadata of a ${ebook.format}")
-      null
     }
+    val metadata =
+      try {
+        when (ebook.format) {
+          EbookFormat.Epub ->
+            context.contentResolver
+              .openInputStream(ebook.uri)
+              ?.use { parseEpub(it, withText = false) }
+              ?.let { epub ->
+                Metadata(
+                  title = epub.title,
+                  author = epub.author,
+                  cover =
+                    epub.cover
+                      ?.takeIf { withCover }
+                      ?.let { bytes -> saveCover { it.writeBytes(bytes) } },
+                  series = epub.series,
+                  seriesPart = epub.seriesPart,
+                  chapterNames = epub.tocNames,
+                )
+              }
+          EbookFormat.Pdf ->
+            renderPdfCover(context, ebook.uri, width = 600)?.let { bitmap ->
+              Metadata(title = null, author = null, cover = saveCover { bitmap.saveJpeg(it) })
+            }
+          EbookFormat.Mobi,
+          EbookFormat.Azw3 ->
+            context.contentResolver
+              .openInputStream(ebook.uri)
+              ?.use { readKindleMetadata(it, withCover) }
+              ?.let { kindle ->
+                Metadata(
+                  title = kindle.title,
+                  author = kindle.author,
+                  cover = kindle.cover?.let { bytes -> saveCover { it.writeBytes(bytes) } },
+                )
+              }
+        }
+      } catch (e: Exception) {
+        Logger.w(e, "Could not read the metadata of a ${ebook.format}")
+        null
+      }
+    return if (coverFailed) metadata?.copy(coverFailed = true) else metadata
+  }
+
+  private fun Bitmap.saveJpeg(file: File) {
+    file.outputStream().use { compress(Bitmap.CompressFormat.JPEG, 85, it) }
   }
 
   private fun newCoverFile(): File {
