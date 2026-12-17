@@ -22,6 +22,7 @@ internal data class ReadAloudNow(
   val author: String?,
   val cover: Uri?,
   val playing: Boolean,
+  val chapter: String? = null,
 )
 
 internal enum class ReadAloudCommand {
@@ -49,6 +50,16 @@ class ReadAloudSession(private val application: Application) {
       val token =
         SessionToken(application, ComponentName(application, ReadAloudService::class.java))
       controller = MediaController.Builder(application, token).buildAsync()
+    }
+  }
+
+  internal fun chapter(
+    book: Uri,
+    chapter: String?,
+  ) {
+    val current = _now.value ?: return
+    if (current.book == book && current.chapter != chapter) {
+      _now.value = current.copy(chapter = chapter)
     }
   }
 

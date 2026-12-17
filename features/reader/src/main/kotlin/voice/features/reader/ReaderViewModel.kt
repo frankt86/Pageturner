@@ -1038,6 +1038,7 @@ class ReaderViewModel(
         author = ebook?.shownAuthor,
         cover = ebook?.shownCover?.let(::coverUri),
         playing = true,
+        chapter = editionPlace().chapter,
       ),
     )
     readAloudJob = scope.launch {
@@ -1183,6 +1184,7 @@ class ReaderViewModel(
         if (firstChapter == null) firstChapter = chapter
         if (sleepsBefore(chapter, firstChapter)) return@speakInTurn false
         book.readingAloud = passage.place
+        readAloudSession.chapter(uri, book.chapterTitle(passage.place))
         speak(passage.text, next, speaker)
       }
     if (!hadText) {
@@ -1219,6 +1221,10 @@ class ReaderViewModel(
         if (sleepsBefore(place.section, firstChapter)) return@speakInTurn false
         moveTo(place)
         readingRange = range
+        readAloudSession.chapter(
+          uri,
+          (content as? ReaderContent.Epub)?.chapterTitles?.getOrNull(place.section),
+        )
         speak(passage.text, next, speaker)
       }
     if (!hadText) {
