@@ -93,13 +93,7 @@ private class ReadAloudPlayer(private val readAloud: ReadAloudSession) :
     if (now == null) {
       return builder.setPlaybackState(Player.STATE_IDLE).build()
     }
-    val metadata =
-      MediaMetadata.Builder()
-        .setTitle(now.title)
-        .setArtist(now.author)
-        .setArtworkUri(now.cover)
-        .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK)
-        .build()
+    val metadata = now.metadata()
     val item =
       MediaItemData.Builder(now.book)
         .setMediaItem(
@@ -125,3 +119,15 @@ private class ReadAloudPlayer(private val readAloud: ReadAloudSession) :
 
   override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
 }
+
+/** Like an audiobook in the notification: the book, the chapter, then the author. */
+internal fun ReadAloudNow.metadata(): MediaMetadata =
+  MediaMetadata.Builder()
+    .setTitle(title)
+    .setDisplayTitle(chapter)
+    .setSubtitle(author.takeIf { chapter != null })
+    .setArtist(chapter ?: author)
+    .setAlbumTitle(author.orEmpty().takeIf { chapter != null })
+    .setArtworkUri(cover)
+    .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK)
+    .build()
