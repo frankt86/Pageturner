@@ -66,9 +66,9 @@ import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.epub.css.ColCount
 import org.readium.r2.navigator.epub.css.Color as ReadiumCssColor
 import org.readium.r2.navigator.epub.css.Length
-import org.readium.r2.navigator.epub.css.ColCount
 import org.readium.r2.navigator.epub.css.RsProperties
 import org.readium.r2.navigator.html.HtmlDecorationTemplates
 import org.readium.r2.navigator.input.InputListener

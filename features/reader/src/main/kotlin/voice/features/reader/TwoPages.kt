@@ -6,7 +6,9 @@ import voice.core.data.ReaderPages
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingMode
 
-/** Whether a reader [width] wide and [height] high shows two pages side by side, in both engines. */
+/**
+ * Whether a reader [width] wide and [height] high shows two pages side by side, in both engines.
+ */
 internal fun ReaderSettings.showsTwoPages(
   width: Dp,
   height: Dp,
