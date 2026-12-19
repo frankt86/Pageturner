@@ -726,7 +726,7 @@ class FreeBooksViewModelTest {
       val viewModel = ebooksViewModel()
 
       states(viewModel) {
-        openFrankenstein(viewModel)
+        val sheet = openFrankenstein(viewModel).sheet
         assertEquals(
           expected =
             FreeBookSheetViewState(
@@ -737,7 +737,7 @@ class FreeBooksViewModelTest {
                   size = 520_000,
                 ),
             ),
-          actual = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Ebook }.sheet,
+          actual = sheet,
         )
       }
     }
@@ -747,7 +747,7 @@ class FreeBooksViewModelTest {
     val viewModel = ebooksViewModel()
 
     states(viewModel) {
-      openFrankenstein(viewModel)
+      val _ = openFrankenstein(viewModel)
       viewModel.onAdd()
       val _ = awaitState { it.sheet == null }
     }
@@ -767,7 +767,7 @@ class FreeBooksViewModelTest {
     val viewModel = ebooksViewModel(Origin.Onboarding)
 
     states(viewModel) {
-      openFrankenstein(viewModel)
+      val _ = openFrankenstein(viewModel)
       viewModel.onAdd()
       val _ = awaitState { it.sheet == null }
     }
@@ -782,7 +782,7 @@ class FreeBooksViewModelTest {
       val viewModel = ebooksViewModel()
 
       states(viewModel) {
-        openFrankenstein(viewModel)
+        val _ = openFrankenstein(viewModel)
         viewModel.onAdd()
         val failed = awaitState {
           (it.sheet?.detail as? FreeBookSheetViewState.Detail.Ebook)?.adding == EbookAdding.Failed
@@ -805,7 +805,7 @@ class FreeBooksViewModelTest {
     val viewModel = ebooksViewModel()
 
     states(viewModel) {
-      openFrankenstein(viewModel)
+      val _ = openFrankenstein(viewModel)
       viewModel.onReadSample()
     }
 
@@ -1123,10 +1123,10 @@ class FreeBooksViewModelTest {
 
   private suspend fun ReceiveTurbine<FreeBooksViewState>.openFrankenstein(
     viewModel: FreeBooksViewModel,
-  ) {
+  ): FreeBooksViewState {
     val _ = awaitBooks()
     viewModel.onBookClick("84")
-    val _ = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Ebook }
+    return awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Ebook }
   }
 
   private fun FreeEbook.shown(inLibrary: Boolean = false) =

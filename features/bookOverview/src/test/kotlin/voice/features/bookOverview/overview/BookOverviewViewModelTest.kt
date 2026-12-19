@@ -712,7 +712,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `an empty library with a folder shows no free books start`() = runTest {
     every { audiobookFolders.all() } returns
-      flowOf(mapOf(FolderType.Root to listOf(mockk<DocumentFileWithUri>())))
+      flowOf(mapOf(FolderType.Root to listOf(mockk<DocumentFileWithUri>(relaxed = true))))
     val viewModel = viewModel()
 
     backgroundScope
