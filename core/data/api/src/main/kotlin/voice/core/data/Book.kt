@@ -2,6 +2,9 @@ package voice.core.data
 
 import java.io.File
 
+public fun freeBookCoverUrl(archiveIdentifier: String): String =
+  "https://archive.org/services/img/$archiveIdentifier"
+
 public data class Book(
   val content: BookContent,
   val chapters: List<Chapter>,
@@ -38,7 +41,12 @@ public data class Book(
     get() = custom.part ?: content.metadata.part
 
   val coverUrl: String?
-    get() = cover?.toURI()?.toString()
+    get() = cover?.toURI()?.toString() ?: serverCoverUrl
+
+  val serverCoverUrl: String?
+    get() =
+      // mirror: [voice.core.freebooks.AudioSeriesCovers] turns the id of a series into its cover
+      id.freeBookIdentifier?.let(::freeBookCoverUrl) ?: id.value.takeIf { id.isAudioSeries }
 
   val currentChapter: Chapter = chapters[content.currentChapterIndex]
   val currentMark: ChapterMark = currentChapter.markForPosition(content.positionInChapter)

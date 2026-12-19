@@ -26,6 +26,42 @@ public const val AUDIOBOOKSHELF_SCHEME: String = "abs"
 public val BookId.isRemote: Boolean
   get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
 
+private const val FREE_BOOK_PREFIX = "librivox://item/"
+
+// product: a free book keeps this id when it leaves the library, so its position stays for the day
+// it comes back
+public fun freeBookId(archiveIdentifier: String): BookId =
+  BookId("$FREE_BOOK_PREFIX$archiveIdentifier")
+
+public val BookId.freeBookIdentifier: String?
+  get() =
+    value
+      .takeIf { it.startsWith(FREE_BOOK_PREFIX) }
+      ?.removePrefix(FREE_BOOK_PREFIX)
+      ?.takeIf { it.isNotEmpty() }
+
+private const val AUDIO_SERIES_PREFIX = "podcast://series/"
+
+public fun audioSeriesId(seriesIdentifier: String): BookId =
+  BookId("$AUDIO_SERIES_PREFIX$seriesIdentifier")
+
+public val BookId.audioSeriesIdentifier: String?
+  get() =
+    value
+      .takeIf { it.startsWith(AUDIO_SERIES_PREFIX) }
+      ?.removePrefix(AUDIO_SERIES_PREFIX)
+      ?.takeIf { it.isNotEmpty() }
+
+public val BookId.isAudioSeries: Boolean
+  get() = audioSeriesIdentifier != null
+
+// product: an audio series is a free book whose chapters are the episodes of a podcast
+public val BookId.isFreeBook: Boolean
+  get() = freeBookIdentifier != null || isAudioSeries
+
+public val BookId.isStreamed: Boolean
+  get() = isRemote || isFreeBook
+
 public fun BookId.isIn(folder: Uri): Boolean {
   val book = toUri()
   // platform: a single file added on its own has a document uri, so nothing is in it

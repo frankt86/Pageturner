@@ -39,6 +39,8 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -56,6 +58,8 @@ import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.deleteBook.DeleteBookViewState
 import voice.features.bookOverview.di.BookOverviewScope
 import voice.features.bookOverview.editBook.toNameSuggestions
+import voice.features.bookOverview.freeBooks.LibraryFreeBooks
+import voice.features.bookOverview.freeBooks.RemovedFreeBook
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.select.BookField
@@ -68,6 +72,7 @@ import voice.features.bookOverview.select.of
 import voice.features.bookOverview.stats.WeekListening
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @SingleIn(BookOverviewScope::class)
 @Inject
@@ -94,6 +99,9 @@ class BookOverviewViewModel(
   private val selectedBooksEditor: SelectedBooksEditor,
   private val bookDeleter: BookDeleter,
   private val weekListening: WeekListening,
+  private val freeBooks: LibraryFreeBooks,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeEbookLibrary: FreeEbookLibrary,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -105,6 +113,9 @@ class BookOverviewViewModel(
 
   internal val hiddenBooks: Flow<HiddenBooks>
     get() = bookHider.hidden
+
+  internal val removedFreeBooks: Flow<RemovedFreeBook>
+    get() = freeBooks.removed
 
   internal val selectionRequests: Flow<List<BookId>>
     get() = bookSelectionRequests.requests
@@ -145,6 +156,18 @@ class BookOverviewViewModel(
       .collectAsState(initial = false)
       .value
     val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
+    val hasFolders = remember {
+      audiobookFolders.all().map { folders -> folders.values.any { it.isNotEmpty() } }
+    }
+      .collectAsState(initial = null)
+      .value
+    val hasFreeBooks = remember {
+      combine(freeBookLibrary.hasBooks, freeEbookLibrary.hasBooks) { audio, ebooks ->
+        audio || ebooks
+      }
+    }
+      .collectAsState(initial = null)
+      .value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
     }
@@ -166,6 +189,8 @@ class BookOverviewViewModel(
       library == null ||
         currentBook == null ||
         gridMode == null ||
+        hasFolders == null ||
+        hasFreeBooks == null ||
         hasFoldersWithoutAccess == null ||
         showHiddenBooks == null ||
         grouping == null
@@ -203,6 +228,8 @@ class BookOverviewViewModel(
     LaunchedEffect(showEmptyLibrary) {
       if (showEmptyLibrary) emptyLibraryTracker.track()
     }
+    // product: with a folder, the listener has books of their own to look for first
+    val showFreeBooksStart = showEmptyLibrary && !hasFolders
 
     val layoutMode =
       when (gridMode) {
@@ -305,6 +332,8 @@ class BookOverviewViewModel(
           }
           .takeIf { currentBookId != null || upNext is LibraryBook.Audiobook },
       showEmptyLibrary = showEmptyLibrary,
+      showFreeBooksStart = showFreeBooksStart,
+      showFindMoreFreeBooks = hasFreeBooks && !showEmptyLibrary,
       showSearchIcon = library.books.isNotEmpty() || library.ebooks.isNotEmpty(),
       showFilterIcon = library.books.isNotEmpty() || library.ebooks.isNotEmpty(),
       isLoading = scannerActive,
@@ -599,6 +628,20 @@ class BookOverviewViewModel(
 
   fun onShowFoldersClick() {
     navigator.goTo(Destination.FolderPicker)
+  }
+
+  fun onChooseFolderClick() {
+    navigator.goTo(Destination.AddContent(Origin.Default))
+  }
+
+  fun onFindFreeBooksClick() {
+    freeBooks.open()
+  }
+
+  internal fun onUndoRemove(id: BookId) {
+    scope.launch {
+      freeBooks.restore(id)
+    }
   }
 
   fun onPermissionBugCardClick() {

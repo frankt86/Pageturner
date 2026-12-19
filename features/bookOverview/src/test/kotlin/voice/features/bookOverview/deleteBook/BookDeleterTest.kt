@@ -1,9 +1,11 @@
 package voice.features.bookOverview.deleteBook
 
 import android.app.Application
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
@@ -20,10 +22,15 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.OpdsSource
+import voice.core.data.freeBookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.bookTextFile
 import voice.core.ebook.bookTextFolder
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
+import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.overview.bookId
@@ -58,6 +65,8 @@ class BookDeleterTest {
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
+  private val freeBookLibrary = mockk<FreeBookLibrary>(relaxUnitFun = true)
+  private val freeEbookLibrary = mockk<FreeEbookLibrary>(relaxed = true)
   private val deleter =
     BookDeleter(
       application = application,
@@ -69,6 +78,8 @@ class BookDeleterTest {
       currentBookStore = CurrentBookStore(MemoryDataStore(null)),
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
+      freeBookLibrary = freeBookLibrary,
+      freeEbookLibrary = freeEbookLibrary,
     )
 
   private suspend fun storedUris() = ebooksStore.data.first().map { it.uri }
@@ -82,6 +93,42 @@ class BookDeleterTest {
       verify { navigator.remove(Destination.Playback(audiobook)) }
       verify { mediaScanTrigger.scan(restartIfScanning = true) }
       assertNull(ShadowToast.getTextOfLatestToast())
+    }
+
+  @Test
+  fun `a free book only leaves the library, as it has no file of the listener`() = scope.runTest {
+    val freeBook = freeBookId("emma_librivox")
+
+    deleter.delete(listOf(freeBook))
+
+    coVerify { freeBookLibrary.remove(freeBook) }
+    assertEquals(4, files.files.size)
+    verify(exactly = 0) { mediaScanTrigger.scan(any()) }
+  }
+
+  @Test
+  fun `a free ebook only leaves the library and its reader, the file stays for undo`() =
+    scope.runTest {
+      val free =
+        Ebook(
+          uri = Uri.fromFile(application.filesDir.resolve("freeEbooks/84.epub")),
+          name = "Frankenstein",
+          format = EbookFormat.Epub,
+          opdsSource =
+            OpdsSource(
+              catalogId = FREE_EBOOKS_CATALOG,
+              entryId = "84",
+              acquisitionUrl = "https://www.gutenberg.org/ebooks/84.epub3.images",
+            ),
+        )
+      ebooksStore.updateData { it + free }
+
+      deleter.delete(listOf(free.bookId))
+
+      coVerify { freeEbookLibrary.remove(free.uri) }
+      verify { navigator.remove(Destination.Reader(free.uri)) }
+      assertEquals(4, files.files.size)
+      verify(exactly = 0) { mediaScanTrigger.scan(any()) }
     }
 
   @Test

@@ -49,6 +49,7 @@ fun AddContent(origin: Origin) {
     onFolderPickerCancel = viewModel::onFolderPickerCancel,
     onHelpAnswer = viewModel::onHelpAnswer,
     onOpenLibriVox = viewModel::openLibriVox,
+    onFindFreeBooks = viewModel::findFreeBooks,
     // the onboarding has no room for a detour through the catalogs
     onOpenCatalogs = if (origin == Origin.Default) viewModel::openCatalogs else null,
   )

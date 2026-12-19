@@ -157,6 +157,19 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
   LaunchedEffect(bookOverviewViewModel) {
     bookOverviewViewModel.selectionRequests.collect(bookOverviewViewModel::onSelectionStart)
   }
+  LaunchedEffect(bookOverviewViewModel) {
+    bookOverviewViewModel.removedFreeBooks.collect { removed ->
+      val result =
+        snackbarHostState.showSnackbar(
+          message = resources.getString(StringsR.string.library_book_removed_message, removed.name),
+          actionLabel = undoLabel,
+          duration = SnackbarDuration.Long,
+        )
+      if (result == SnackbarResult.ActionPerformed) {
+        bookOverviewViewModel.onUndoRemove(removed.id)
+      }
+    }
+  }
 
   BookOverview(
     viewState = viewState,
@@ -173,6 +186,8 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onPermissionBugCardClick = bookOverviewViewModel::onPermissionBugCardClick,
     onListeningClick = bookOverviewViewModel::onListeningClick,
     onShowFoldersClick = bookOverviewViewModel::onShowFoldersClick,
+    onChooseFolderClick = bookOverviewViewModel::onChooseFolderClick,
+    onFindFreeBooksClick = bookOverviewViewModel::onFindFreeBooksClick,
     onShowHiddenBooksChange = bookOverviewViewModel::onShowHiddenBooksChange,
     onGroupingChange = bookOverviewViewModel::onGroupingChange,
     onSourceChange = bookOverviewViewModel::onSourceChange,
@@ -219,6 +234,8 @@ internal fun BookOverview(
   onPermissionBugCardClick: () -> Unit,
   onListeningClick: () -> Unit,
   onShowFoldersClick: () -> Unit,
+  onChooseFolderClick: () -> Unit,
+  onFindFreeBooksClick: () -> Unit,
   onShowHiddenBooksChange: (Boolean) -> Unit,
   onGroupingChange: (LibraryGrouping) -> Unit,
   onSourceChange: (LibrarySource, Boolean) -> Unit,
@@ -329,6 +346,8 @@ internal fun BookOverview(
         onPermissionBugCardClick = onPermissionBugCardClick,
         onListeningClick = onListeningClick,
         onShowFoldersClick = onShowFoldersClick,
+        onChooseFolderClick = onChooseFolderClick,
+        onFindFreeBooksClick = onFindFreeBooksClick,
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
       )
@@ -405,6 +424,8 @@ fun BookOverviewPreview(
       onPermissionBugCardClick = {},
       onListeningClick = {},
       onShowFoldersClick = {},
+      onChooseFolderClick = {},
+      onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},
       onSourceChange = { _, _ -> },

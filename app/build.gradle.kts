@@ -241,6 +241,8 @@ dependencies {
   implementation(projects.core.opds)
   implementation(projects.features.opds)
   implementation(projects.features.readLog)
+  implementation(projects.core.freebooks)
+  implementation(projects.features.freeBooks)
 
   implementation(libs.appCompat)
   implementation(libs.lifecycle.compose)

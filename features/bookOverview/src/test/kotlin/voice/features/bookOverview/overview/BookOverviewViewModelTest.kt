@@ -53,6 +53,8 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -106,6 +108,10 @@ class BookOverviewViewModelTest {
       every { withoutAccess() } returns flowOf(emptyMap())
     }
   private val emptyLibraryTracker = mockk<EmptyLibraryTracker>(relaxUnitFun = true)
+  private val hasFreeBooks = MutableStateFlow(false)
+  private val freeBookLibrary = mockk<FreeBookLibrary> { every { hasBooks } returns hasFreeBooks }
+  private val freeEbookLibrary =
+    mockk<FreeEbookLibrary> { every { hasBooks } returns flowOf(false) }
   private val emptyEbooks = EbooksStore(MemoryDataStore(emptyList()))
 
   @Test
@@ -153,6 +159,9 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
         bookDeleter = mockk(),
         weekListening = weekListening(),
+        freeBooks = mockk(),
+        freeBookLibrary = freeBookLibrary,
+        freeEbookLibrary = freeEbookLibrary,
       )
 
     backgroundScope
@@ -266,6 +275,9 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
         bookDeleter = mockk(),
         weekListening = weekListening(),
+        freeBooks = mockk(),
+        freeBookLibrary = freeBookLibrary,
+        freeEbookLibrary = freeEbookLibrary,
       )
 
     backgroundScope
@@ -677,6 +689,39 @@ class BookOverviewViewModelTest {
       .test {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
         assertEquals(expected = true, actual = awaitItem().showEmptyLibrary)
+      }
+  }
+
+  @Test
+  fun `an empty library without folders starts with free books`() = runTest {
+    val viewModel = viewModel()
+
+    backgroundScope
+      .launchStartedMolecule {
+        viewModel.state()
+      }
+      .test {
+        assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
+        val state = awaitItem()
+        assertEquals(expected = true, actual = state.showFreeBooksStart)
+        assertEquals(expected = false, actual = state.showFindMoreFreeBooks)
+      }
+  }
+
+  @Test
+  fun `an empty library with a folder shows no free books start`() = runTest {
+    every { audiobookFolders.all() } returns flowOf(mapOf(FolderType.Root to listOf(mockk<Uri>())))
+    val viewModel = viewModel()
+
+    backgroundScope
+      .launchStartedMolecule {
+        viewModel.state()
+      }
+      .test {
+        assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
+        val state = awaitItem()
+        assertEquals(expected = true, actual = state.showEmptyLibrary)
+        assertEquals(expected = false, actual = state.showFreeBooksStart)
       }
   }
 
@@ -1536,6 +1581,9 @@ class BookOverviewViewModelTest {
       selectedBooksEditor = SelectedBooksEditor(repo, ebooksStore),
       bookDeleter = bookDeleter,
       weekListening = weekListening(listenedThisWeek),
+      freeBooks = mockk(),
+      freeBookLibrary = freeBookLibrary,
+      freeEbookLibrary = freeEbookLibrary,
     )
   }
 

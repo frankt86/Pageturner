@@ -4,6 +4,7 @@ import android.net.Uri
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -30,6 +31,8 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
+import voice.core.freebooks.download.BookDownloadState
+import voice.core.freebooks.download.FreeBookDownloads
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
@@ -50,11 +53,21 @@ class BottomSheetViewModelTest {
   private val book =
     book(chapters = listOf(chapter(duration = 10_000), chapter(duration = 10_000)), time = 0)
   private val storedBook = MutableStateFlow<Book?>(book)
+  private val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
+  private val audioSeries = book(time = 0, id = BookId("podcast://series/serial"))
+  private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+  private val downloads =
+    mockk<FreeBookDownloads>(relaxUnitFun = true) {
+      every { states } returns downloadStates
+      coEvery { shouldAskForNotifications() } returns true
+    }
   private val livePlaybackState = MutableStateFlow<LivePlaybackState?>(null)
 
   private val repo =
     mockk<BookRepository> {
       every { flow(book.id) } returns storedBook
+      every { flow(freeBook.id) } returns MutableStateFlow(freeBook)
+      every { flow(audioSeries.id) } returns MutableStateFlow(audioSeries)
     }
   private val playerController =
     mockk<PlayerController> {
@@ -221,6 +234,89 @@ class BottomSheetViewModelTest {
     }
 
   @Test
+  fun `a free book offers the download that fits its state`() =
+    runTest(dispatcher) {
+      viewModel(bookId = freeBook.id).test {
+        val state = awaitLoaded()
+        assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.Download), state.items)
+        assertEquals(BookDownloadState.NotDownloaded, state.download)
+        assertTrue(state.askForNotifications)
+
+        downloadStates.value =
+          mapOf(
+            freeBook.id to
+              BookDownloadState.Downloading(
+                progress = 0.5F,
+                downloadedBytes = 5,
+                totalBytes = 10,
+                waitingFor = null,
+              ),
+          )
+        assertEquals(
+          listOf(BottomSheetItem.Edit, BottomSheetItem.StopDownload),
+          awaitItem()!!.items,
+        )
+
+        downloadStates.value = mapOf(freeBook.id to BookDownloadState.Failed)
+        assertEquals(
+          listOf(
+            BottomSheetItem.Edit,
+            BottomSheetItem.RetryDownload,
+            BottomSheetItem.RemoveDownload,
+          ),
+          awaitItem()!!.items,
+        )
+
+        downloadStates.value = mapOf(freeBook.id to BookDownloadState.Downloaded(bytes = 10))
+        assertEquals(
+          listOf(BottomSheetItem.Edit, BottomSheetItem.RemoveDownload),
+          awaitItem()!!.items,
+        )
+      }
+    }
+
+  @Test
+  fun `library, a free book, open the book menu, from LibriVox`() =
+    runTest(dispatcher) {
+      viewModel(bookId = freeBook.id).test {
+        assertEquals(BookSource.LibriVox(BookSource.Download.None), awaitLoaded().source)
+
+        downloadStates.value = mapOf(freeBook.id to BookDownloadState.Downloaded(bytes = 10))
+
+        assertEquals(BookSource.LibriVox(BookSource.Download.Done), awaitItem()!!.source)
+      }
+    }
+
+  @Test
+  fun `library, an audio series, open the book menu, from an audio series`() =
+    runTest(dispatcher) {
+      viewModel(bookId = audioSeries.id).test {
+        assertEquals(BookSource.AudioSeries(BookSource.Download.None), awaitLoaded().source)
+      }
+    }
+
+  @Test
+  fun `a book from a folder offers no download and names no source`() =
+    runTest(dispatcher) {
+      viewModel().test {
+        val state = awaitLoaded()
+        assertNull(state.source)
+        assertNull(state.download)
+        assertFalse(BottomSheetItem.Download in state.items)
+      }
+    }
+
+  @Test
+  fun `a free book, tap download, the download starts`() =
+    runTest(dispatcher) {
+      bottomSheetViewModel(bookId = freeBook.id).onItemClick(BottomSheetItem.Download)
+      coVerify { downloads.download(freeBook.id) }
+
+      bottomSheetViewModel(bookId = freeBook.id).onItemClick(BottomSheetItem.RemoveDownload)
+      coVerify { downloads.remove(freeBook.id) }
+    }
+
+  @Test
   fun `the actions of a file added on its own, a book from Audiobookshelf or from a folder with a layout have no split or join`() =
     runTest(dispatcher) {
       viewModel().test {
@@ -236,6 +332,7 @@ class BottomSheetViewModelTest {
       bookId = bookId,
       viewModels = itemViewModels,
       repo = repo,
+      downloads = downloads,
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,

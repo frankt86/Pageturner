@@ -28,14 +28,17 @@ import voice.core.data.Ebook
 import voice.core.data.pairEditions
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
+import voice.core.freebooks.ebooks.isFreeEbook
 import voice.core.logging.api.Logger
 import voice.core.strings.R as StringsR
+import voice.features.bookOverview.bottomSheet.BookSource
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.deleteBook.DeleteBookViewState
 import voice.features.bookOverview.deleteBook.fileToDelete
 import voice.features.bookOverview.editBook.EditBookState
 import voice.features.bookOverview.editBook.seriesOfOtherBooks
+import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.bookId
@@ -59,6 +62,7 @@ class EbookActionsViewModel(
   private val bookHider: BookHider,
   private val bookSelectionRequests: BookSelectionRequests,
   private val bookDeleter: BookDeleter,
+  private val freeBooks: LibraryFreeBooks,
   @Assisted private val uri: Uri,
 ) {
 
@@ -82,6 +86,7 @@ class EbookActionsViewModel(
     return EbookActionsState(
       book = ebook.toItemViewState(),
       category = ebook.category,
+      source = BookSource.Gutenberg.takeIf { ebook.isFreeEbook },
       items =
         listOfNotNull(
           BottomSheetItem.Select.takeIf { canSelect },
@@ -90,7 +95,8 @@ class EbookActionsViewModel(
           BottomSheetItem.FileCover,
           BottomSheetItem.PairAudiobook,
           if (ebook.hidden) BottomSheetItem.Show else BottomSheetItem.Hide,
-          BottomSheetItem.DeleteBook,
+          // product: a free ebook leaves the library with undo, like a free audiobook
+          if (ebook.isFreeEbook) BottomSheetItem.RemoveFromLibrary else BottomSheetItem.DeleteBook,
         ),
     )
   }
@@ -256,6 +262,10 @@ class EbookActionsViewModel(
       )
   }
 
+  internal fun onRemoveFromLibrary() {
+    scope.launch { freeBooks.removeEbook(uri) }
+  }
+
   internal fun onDeleteCheckBoxCheck(checked: Boolean) {
     deleteState = deleteState?.copy(deleteCheckBoxChecked = checked)
   }
@@ -293,4 +303,5 @@ internal data class EbookActionsState(
   val book: BookOverviewItemViewState,
   val category: BookCategory,
   val items: List<BottomSheetItem>,
+  val source: BookSource? = null,
 )

@@ -2,7 +2,9 @@
 
 package voice.features.bookOverview.bottomSheet
 
+import android.text.format.Formatter
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -28,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -51,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +69,8 @@ import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import voice.core.data.BookCategory
+import voice.core.freebooks.download.BookDownloadState
+import voice.core.freebooks.download.WaitingFor
 import voice.core.strings.R as StringsR
 import voice.core.ui.MorphShape
 import voice.core.ui.R as UiR
@@ -82,6 +88,10 @@ import voice.features.bookOverview.views.CoverShape
 
 private val EditItems =
   listOf(
+    BottomSheetItem.Download,
+    BottomSheetItem.StopDownload,
+    BottomSheetItem.RetryDownload,
+    BottomSheetItem.RemoveDownload,
     BottomSheetItem.Select,
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
@@ -91,7 +101,7 @@ private val EditItems =
     BottomSheetItem.Show,
   )
 
-private val RemovalItems = listOf(BottomSheetItem.DeleteBook)
+private val RemovalItems = listOf(BottomSheetItem.DeleteBook, BottomSheetItem.RemoveFromLibrary)
 
 /** The order a book moves through, so the picker reads like a timeline. */
 private val StatusOrder =
@@ -106,6 +116,9 @@ internal fun BookActionsContent(
   book: BookOverviewItemViewState,
   category: BookCategory,
   items: List<BottomSheetItem>,
+  source: BookSource? = null,
+  download: BookDownloadState? = null,
+  bookSize: Long = 0,
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
@@ -121,6 +134,7 @@ internal fun BookActionsContent(
   ) {
     BookHeader(
       book = book,
+      source = source,
       modifier = Modifier.entrance(entrance, 0).padding(horizontal = 8.dp),
     )
     Spacer(Modifier.height(24.dp))
@@ -141,6 +155,11 @@ internal fun BookActionsContent(
             shape = segmentedShape(index, edits.size),
             onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
+            supportingText = item.supportingText(download, bookSize),
+            progress =
+              (download as? BookDownloadState.Downloading)?.progress?.takeIf {
+                item == BottomSheetItem.StopDownload
+              },
           )
         }
       }
@@ -154,7 +173,10 @@ internal fun BookActionsContent(
         shape = MaterialTheme.shapes.largeIncreased,
         onClick = { onItemClick(removal) },
         modifier = Modifier.entrance(entrance, 2 + edits.size),
-        titleColor = MaterialTheme.colorScheme.error,
+        // product: only the action without an undo warns
+        titleColor =
+          if (removal == BottomSheetItem.DeleteBook) MaterialTheme.colorScheme.error
+          else MaterialTheme.colorScheme.onSurface,
       )
     }
   }
@@ -163,6 +185,7 @@ internal fun BookActionsContent(
 @Composable
 private fun BookHeader(
   book: BookOverviewItemViewState,
+  source: BookSource?,
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -195,6 +218,10 @@ private fun BookHeader(
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
+      }
+      if (source != null) {
+        Spacer(Modifier.height(4.dp))
+        SourceLine(source)
       }
       Spacer(Modifier.height(10.dp))
       LinearWavyProgressIndicator(
@@ -232,6 +259,44 @@ private fun BookHeader(
         }
       }
     }
+  }
+}
+
+@Composable
+private fun freeSource(
+  @StringRes from: Int,
+  download: BookSource.Download,
+): String =
+  when (download) {
+    BookSource.Download.None -> stringResource(from)
+    BookSource.Download.Done ->
+      stringResource(StringsR.string.book_source_server_downloaded, stringResource(from))
+  }
+
+@Composable
+private fun SourceLine(source: BookSource) {
+  val text =
+    when (source) {
+      is BookSource.LibriVox -> freeSource(StringsR.string.book_source_librivox, source.download)
+      is BookSource.AudioSeries ->
+        freeSource(StringsR.string.book_source_audio_series, source.download)
+      BookSource.Gutenberg -> stringResource(StringsR.string.book_source_gutenberg)
+    }
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(
+      painter = painterResource(UiR.drawable.ic_cloud),
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(16.dp),
+    )
+    Spacer(Modifier.width(6.dp))
+    Text(
+      text = text,
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -445,6 +510,18 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->
       ActionStyle(MaterialShapes.Cookie9Sided, colors.errorContainer, colors.onErrorContainer)
+    BottomSheetItem.Download,
+    BottomSheetItem.StopDownload,
+    BottomSheetItem.RetryDownload ->
+      ActionStyle(MaterialShapes.Sunny, colors.primaryContainer, colors.onPrimaryContainer)
+    BottomSheetItem.RemoveDownload ->
+      ActionStyle(MaterialShapes.Sunny, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+    BottomSheetItem.RemoveFromLibrary ->
+      ActionStyle(
+        MaterialShapes.Cookie9Sided,
+        colors.surfaceContainerHighest,
+        colors.onSurfaceVariant,
+      )
     // the shapes and colors of the status picker
     BottomSheetItem.BookCategoryMarkAsNotStarted ->
       ActionStyle(
@@ -468,6 +545,8 @@ internal fun ActionRow(
   modifier: Modifier = Modifier,
   title: String = stringResource(item.titleRes),
   titleColor: Color = MaterialTheme.colorScheme.onSurface,
+  supportingText: String? = null,
+  progress: Float? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
@@ -488,21 +567,39 @@ internal fun ActionRow(
       modifier = Modifier.heightIn(min = 68.dp).padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      ShapedIcon(
-        icon = item.icon,
-        shape = style.shape,
-        containerColor = style.container,
-        contentColor = style.content,
-        size = 44.dp,
-        shapeRotation = rotation,
-      )
+      Box(contentAlignment = Alignment.Center) {
+        ShapedIcon(
+          icon = item.icon,
+          shape = style.shape,
+          containerColor = style.container,
+          contentColor = style.content,
+          size = if (progress != null) 36.dp else 44.dp,
+          shapeRotation = rotation,
+        )
+        if (progress != null) {
+          val animatedProgress by animateFloatAsState(progress, label = "downloadProgress")
+          CircularProgressIndicator(
+            progress = { animatedProgress },
+            modifier = Modifier.size(48.dp),
+            strokeWidth = 3.dp,
+          )
+        }
+      }
       Spacer(Modifier.width(16.dp))
-      Text(
-        modifier = Modifier.weight(1F),
-        text = title,
-        style = MaterialTheme.typography.titleMedium.copy(hyphens = Hyphens.Auto),
-        color = titleColor,
-      )
+      Column(Modifier.weight(1F)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium.copy(hyphens = Hyphens.Auto),
+          color = titleColor,
+        )
+        if (supportingText != null) {
+          Text(
+            text = supportingText,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
       Spacer(Modifier.width(8.dp))
       Icon(
         painter = painterResource(UiR.drawable.ic_chevron_right),
@@ -510,5 +607,43 @@ internal fun ActionRow(
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
+  }
+}
+
+@Composable
+private fun BottomSheetItem.supportingText(
+  download: BookDownloadState?,
+  bookSize: Long,
+): String? {
+  val context = LocalContext.current
+  return when (this) {
+    BottomSheetItem.Download ->
+      bookSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
+    BottomSheetItem.StopDownload -> {
+      val downloading = download as? BookDownloadState.Downloading ?: return null
+      when (downloading.waitingFor) {
+        WaitingFor.Connection ->
+          stringResource(StringsR.string.book_download_waiting_for_connection)
+        null ->
+          if (downloading.totalBytes > 0) {
+            stringResource(
+              StringsR.string.book_download_progress,
+              Formatter.formatShortFileSize(context, downloading.downloadedBytes),
+              Formatter.formatShortFileSize(context, downloading.totalBytes),
+            )
+          } else {
+            NumberFormat.getPercentInstance().format(downloading.progress)
+          }
+      }
+    }
+    BottomSheetItem.RetryDownload -> stringResource(StringsR.string.book_download_failed)
+    BottomSheetItem.RemoveDownload ->
+      (download as? BookDownloadState.Downloaded)?.let {
+        stringResource(
+          StringsR.string.book_download_used,
+          Formatter.formatShortFileSize(context, it.bytes),
+        )
+      }
+    else -> null
   }
 }

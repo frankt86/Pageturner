@@ -10,13 +10,20 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.category
+import voice.core.data.isAudioSeries
+import voice.core.data.isFreeBook
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
+import voice.core.freebooks.download.BookDownloadState
+import voice.core.freebooks.download.FreeBookDownloads
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.scanner.FoundBookLocation
@@ -34,6 +41,7 @@ class BottomSheetViewModel(
   private val bookId: BookId,
   private val viewModels: Set<@JvmSuppressWildcards BottomSheetItemViewModel>,
   private val repo: BookRepository,
+  private val downloads: FreeBookDownloads,
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
@@ -50,13 +58,36 @@ class BottomSheetViewModel(
           value = viewModels.flatMap { it.items(bookId) }.toSet().sorted()
         }
         .value
+    val download =
+      if (bookId.isStreamed) {
+        remember {
+            downloads.states
+              .map { it[bookId] ?: BookDownloadState.NotDownloaded }
+              .distinctUntilChanged()
+          }
+          .collectAsState(initial = null)
+          .value ?: return null
+      } else {
+        null
+      }
+    val askForNotifications =
+      produceState<Boolean?>(initialValue = null) {
+          value = bookId.isStreamed && downloads.shouldAskForNotifications()
+        }
+        .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
     val location =
       produceState<Located?>(initialValue = null) {
           value = Located(foundBookLocator.locate(bookId))
         }
         .value
-    if (book == null || items == null || canSelect == null || location == null) {
+    if (
+      book == null ||
+        items == null ||
+        askForNotifications == null ||
+        canSelect == null ||
+        location == null
+    ) {
       return null
     }
     val select =
@@ -67,8 +98,26 @@ class BottomSheetViewModel(
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
-      items = (items + select).toSet().sorted(),
+      items = (items + download?.items().orEmpty() + select).toSet().sorted(),
+      source = source(download),
+      download = download,
+      bookSize =
+        book.chapters.takeIf { chapters -> chapters.all { it.fileSize > 0 } }?.sumOf { it.fileSize }
+          ?: 0L,
+      askForNotifications = askForNotifications,
     )
+  }
+
+  // product: a free book always tells where it comes from, as it is no file of the listener
+  private fun source(download: BookDownloadState?): BookSource? {
+    val downloaded =
+      if (download is BookDownloadState.Downloaded) BookSource.Download.Done
+      else BookSource.Download.None
+    return when {
+      bookId.isAudioSeries -> BookSource.AudioSeries(downloaded)
+      bookId.isFreeBook -> BookSource.LibriVox(downloaded)
+      else -> null
+    }
   }
 
   private fun book(): Flow<Book> {
@@ -95,6 +144,10 @@ class BottomSheetViewModel(
     scope
       .launch {
         when (item) {
+          BottomSheetItem.Download,
+          BottomSheetItem.RetryDownload -> downloads.download(bookId)
+          BottomSheetItem.StopDownload,
+          BottomSheetItem.RemoveDownload -> downloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }
@@ -107,6 +160,12 @@ class BottomSheetViewModel(
       .join()
   }
 
+  internal fun onAskedForNotifications() {
+    scope.launch {
+      downloads.onAskedForNotifications()
+    }
+  }
+
   internal fun onClose() {
     navigator.remove(Destination.BookActions(bookId))
   }
@@ -116,3 +175,12 @@ private class Located(val location: FoundBookLocation?)
 
 internal fun FoundBookLocation.toDestination(): Destination =
   Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)
+
+private fun BookDownloadState.items(): List<BottomSheetItem> =
+  when (this) {
+    BookDownloadState.NotDownloaded -> listOf(BottomSheetItem.Download)
+    is BookDownloadState.Downloading -> listOf(BottomSheetItem.StopDownload)
+    BookDownloadState.Failed ->
+      listOf(BottomSheetItem.RetryDownload, BottomSheetItem.RemoveDownload)
+    is BookDownloadState.Downloaded -> listOf(BottomSheetItem.RemoveDownload)
+  }
