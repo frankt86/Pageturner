@@ -764,7 +764,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `folders without access show the badge`() = runTest {
     every { audiobookFolders.withoutAccess() } returns
-      flowOf(mapOf(FolderType.Root to listOf(mockk<DocumentFileWithUri>())))
+      flowOf(mapOf(FolderType.Root to listOf(mockk<Uri>())))
     val viewModel = viewModel()
 
     backgroundScope
