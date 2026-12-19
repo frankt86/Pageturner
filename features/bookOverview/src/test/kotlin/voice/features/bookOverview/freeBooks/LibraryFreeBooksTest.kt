@@ -129,7 +129,7 @@ class LibraryFreeBooksTest {
 
     coVerifyOrder {
       navigator.remove(Destination.Reader(frankenstein.uri))
-      ebookLibrary.remove(frankenstein.uri)
+      val _ = ebookLibrary.remove(frankenstein.uri)
     }
     verify { analytics.event("free_book_remove", mapOf("kind" to "ebook")) }
     freeBooks.removed.test {

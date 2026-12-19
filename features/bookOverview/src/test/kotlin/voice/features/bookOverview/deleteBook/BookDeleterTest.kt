@@ -125,7 +125,9 @@ class BookDeleterTest {
 
       deleter.delete(listOf(free.bookId))
 
-      coVerify { freeEbookLibrary.remove(free.uri) }
+      coVerify {
+        val _ = freeEbookLibrary.remove(free.uri)
+      }
       verify { navigator.remove(Destination.Reader(free.uri)) }
       assertEquals(4, files.files.size)
       verify(exactly = 0) { mediaScanTrigger.scan(any()) }
