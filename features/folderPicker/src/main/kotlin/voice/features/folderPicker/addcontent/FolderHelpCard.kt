@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +68,7 @@ internal fun FolderHelpCard(
   answer: FolderHelpAnswer?,
   onAnswer: (FolderHelpAnswer) -> Unit,
   onLibriVox: () -> Unit,
+  onFindFreeBooks: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Surface(
@@ -104,6 +108,16 @@ internal fun FolderHelpCard(
             FolderHelpAnswer.NoFiles -> {
               Spacer(Modifier.height(12.dp))
               NoFilesText(onLibriVox = onLibriVox)
+              Spacer(Modifier.height(12.dp))
+              FilledTonalButton(onClick = onFindFreeBooks, shapes = ButtonDefaults.shapes()) {
+                Icon(
+                  painter = painterResource(UiR.drawable.ic_search),
+                  contentDescription = null,
+                  modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(StringsR.string.free_books_find))
+              }
             }
             FolderHelpAnswer.NotFound -> {
               // platform: older versions of Android still let apps open the Download folder
@@ -247,6 +261,7 @@ private fun FolderHelpCardPreview(
       answer = state.second,
       onAnswer = {},
       onLibriVox = {},
+      onFindFreeBooks = {},
     )
   }
 }

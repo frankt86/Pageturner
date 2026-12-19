@@ -17,8 +17,11 @@
     <string name="book.download.action">Unduh</string>
     <string name="book.download.failed">Unduhan tidak selesai</string>
     <string name="book.download.progress">%1$s dari %2$s</string>
+    <string name="book.download.remove">Hapus unduhan</string>
     <string name="book.download.retry">Unduh lagi</string>
     <string name="book.download.stop">Hentikan unduhan</string>
+    <string name="book.download.used">%s di perangkat ini</string>
+    <string name="book.download.waiting_for_connection">Menunggu koneksi</string>
     <string name="book.edit.author.label">Penulis</string>
     <string name="book.edit.cover.file">Sampul dari penyimpanan</string>
     <string name="book.edit.cover.internet">Sampul dari Internet</string>
@@ -31,8 +34,13 @@
     <string name="book.pair.ebook">Pasangkan dengan e-book</string>
     <string name="book.pair.empty">Belum ada yang bisa dipasangkan</string>
     <string name="book.pair.none">Tanpa pasangan</string>
+    <string name="book.remove_from_library">Hapus dari pustaka</string>
     <string name="book.select">Pilih</string>
     <string name="book.show">Tampilkan di pustaka</string>
+    <string name="book.source.audio_series">Serial audio gratis</string>
+    <string name="book.source.gutenberg">Dari Project Gutenberg</string>
+    <string name="book.source.librivox">Dari LibriVox</string>
+    <string name="book.source.server_downloaded">%s · sudah diunduh</string>
     <plurals name="book.split.action">
         <item quantity="other">Pisahkan menjadi %d buku</item>
     </plurals>
@@ -168,6 +176,49 @@
     <plurals name="folder.type.file_count">
         <item quantity="other">%d file audio</item>
     </plurals>
+    <string name="free_books.add">Tambahkan ke pustaka</string>
+    <plurals name="free_books.download.notification.books">
+        <item quantity="other">Mengunduh %d buku</item>
+    </plurals>
+    <string name="free_books.download.notification.done">Siap didengarkan secara offline</string>
+    <string name="free_books.download.notification.retry">Coba lagi</string>
+    <string name="free_books.download.notification.stop">Hentikan</string>
+    <string name="free_books.download.notification.title">Mengunduh…</string>
+    <string name="free_books.downloads.channel">Unduhan</string>
+    <string name="free_books.ebooks.add_failed">Tidak dapat mengunduh buku. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="free_books.ebooks.sample">Baca cuplikan</string>
+    <string name="free_books.ebooks.search.empty">Tidak ada e-book gratis untuk “%s”.</string>
+    <string name="free_books.ebooks.subtitle">Karya klasik untuk dibaca, dari Project Gutenberg</string>
+    <string name="free_books.error.message">Tidak dapat memuat buku gratis. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="free_books.error.retry">Coba lagi</string>
+    <string name="free_books.find">Cari buku gratis</string>
+    <string name="free_books.find_more">Cari lebih banyak buku gratis</string>
+    <string name="free_books.genre.adventure">Petualangan</string>
+    <string name="free_books.genre.children">Anak-anak</string>
+    <string name="free_books.genre.horror">Horor</string>
+    <string name="free_books.genre.humor">Humor</string>
+    <string name="free_books.genre.mystery">Misteri</string>
+    <string name="free_books.genre.romance">Romansa</string>
+    <string name="free_books.genre.science_fiction">Fiksi ilmiah</string>
+    <string name="free_books.in_library">Di pustaka Anda</string>
+    <string name="free_books.language">Bahasa buku</string>
+    <string name="free_books.public_domain">Gratis dan termasuk domain publik.</string>
+    <string name="free_books.sample.play">Putar cuplikan</string>
+    <string name="free_books.sample.stop">Hentikan cuplikan</string>
+    <string name="free_books.search.empty">Tidak ada buku audio gratis untuk “%s”.</string>
+    <string name="free_books.search.hint">Cari judul atau penulis</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="other">%d episode</item>
+    </plurals>
+    <string name="free_books.series.explicit">Eksplisit</string>
+    <string name="free_books.series.podcast">Podcast gratis. Tiap episode mungkin berisi iklan.</string>
+    <string name="free_books.series.search.empty">Tidak ada serial audio untuk “%s”.</string>
+    <string name="free_books.series.subtitle">Drama audio dan cerita, episode demi episode</string>
+    <string name="free_books.subtitle">Karya klasik yang dibacakan relawan, dari LibriVox</string>
+    <string name="free_books.tab.audiobooks">Buku audio</string>
+    <string name="free_books.tab.ebooks">E-book</string>
+    <string name="free_books.tab.series">Serial audio</string>
+    <string name="free_books.title">Buku gratis</string>
     <string name="history.empty.message">Pemutaran, jeda, dan lompatan muncul di sini, jadi Anda selalu bisa kembali ke posisi semula.</string>
     <string name="history.empty.title">Belum ada apa-apa</string>
     <string name="history.event.bookmark_jump">Pindah ke markah</string>
@@ -205,6 +256,7 @@
     <string name="library.book.ebook">E-book</string>
     <string name="library.book.hidden">Tersembunyi</string>
     <string name="library.book.hidden.message">%1$s disembunyikan</string>
+    <string name="library.book.removed.message">%1$s dihapus</string>
     <string name="library.category.completed.title">Selesai</string>
     <string name="library.category.current.title">Sedang didengarkan</string>
     <string name="library.category.not_started.title">Belum dimulai</string>
@@ -213,6 +265,8 @@
     <string name="library.empty.add_first_book">Mari tambahkan folder buku Anda agar Anda dapat mulai mendengarkan atau membaca!</string>
     <string name="library.empty.title">Buku tidak ditemukan</string>
     <string name="library.empty.message">Pageturner tidak dapat menemukan buku apa pun di folder Anda. Pastikan berkasnya masih ada, atau tambahkan folder.</string>
+    <string name="library.empty.start.message">Mulailah dengan buku klasik gratis, atau pilih folder berisi buku audio Anda.</string>
+    <string name="library.empty.start.title">Belum ada apa-apa</string>
     <string name="library.empty.action">Tampilkan folder</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Kelompokkan menurut</string>

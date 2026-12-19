@@ -138,3 +138,7 @@ include(":core:opds")
 include(":features:opds")
 
 include(":features:readLog")
+
+include(":core:freebooks")
+
+include(":features:freeBooks")

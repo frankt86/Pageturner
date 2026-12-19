@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
@@ -15,6 +16,8 @@ import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.data.BookContent
 import voice.core.data.ListeningEvent
+import voice.core.data.isAudioSeries
+import voice.core.data.isFreeBook
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -268,6 +271,16 @@ class VoicePlayer(
     playWhenReady = true
   }
 
+  fun refreshSeries(items: MediaItemsWithStartPosition) {
+    if (player.playbackState == STATE_ENDED || player.playbackState == STATE_IDLE) {
+      // platform: an ended player can still have playWhenReady set
+      player.pause()
+      player.clearMediaItems()
+    } else {
+      player.refreshSeries(items)
+    }
+  }
+
   override fun setMediaItems(
     mediaItems: List<MediaItem>,
     startIndex: Int,
@@ -324,7 +337,13 @@ class VoicePlayer(
         "skip_silence" to skipSilence.onOff(),
         "speed" to speedRange(playbackParameters.speed),
         "source" to source.analyticsName(),
-        "book_from" to if (bookId.isRemote) "audiobookshelf" else "folder",
+        "book_from" to
+          when {
+            bookId.isRemote -> "audiobookshelf"
+            bookId.isAudioSeries -> "series"
+            bookId.isFreeBook -> "librivox"
+            else -> "folder"
+          },
       ),
     )
   }

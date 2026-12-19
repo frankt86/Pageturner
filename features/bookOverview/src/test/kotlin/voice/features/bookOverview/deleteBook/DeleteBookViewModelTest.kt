@@ -79,6 +79,8 @@ class DeleteBookViewModelTest {
           playerController = playerController,
           currentBookStore = currentBookStore,
           dispatcherProvider = dispatcherProvider,
+          freeBookLibrary = mockk(relaxUnitFun = true),
+          freeEbookLibrary = mockk(relaxed = true),
         ),
       dispatcherProvider = dispatcherProvider,
     )

@@ -10,6 +10,8 @@ import voice.app.BuildConfig
 import voice.app.MainActivity
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.store.CurrentBookStore
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.playback.PlayerController
 import voice.features.onboarding.OnboardingCompletedStore
 import voice.navigation.Destination
@@ -20,6 +22,8 @@ class StartDestinationProvider(
   private val audiobookFolders: AudiobookFolders,
   private val currentBookStore: CurrentBookStore,
   private val playerController: PlayerController,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeEbookLibrary: FreeEbookLibrary,
   private val json: Json,
 ) {
 
@@ -68,6 +72,8 @@ class StartDestinationProvider(
     return when {
       onboardingCompletedStore.data.first() -> false
       audiobookFolders.hasAnyFolders() -> false
+      freeBookLibrary.hasBooks.first() -> false
+      freeEbookLibrary.hasBooks.first() -> false
       else -> true
     }
   }

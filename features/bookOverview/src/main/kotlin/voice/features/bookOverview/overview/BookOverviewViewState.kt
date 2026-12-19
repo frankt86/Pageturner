@@ -18,6 +18,8 @@ data class BookOverviewViewState(
   val layoutMode: BookOverviewLayoutMode,
   val playButtonState: PlayButtonState?,
   val showEmptyLibrary: Boolean,
+  val showFreeBooksStart: Boolean = false,
+  val showFindMoreFreeBooks: Boolean = false,
   val showSearchIcon: Boolean,
   val isLoading: Boolean,
   val showStoragePermissionBugCard: Boolean,

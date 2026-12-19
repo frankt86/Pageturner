@@ -178,6 +178,7 @@ private fun EbookActions(uri: Uri) {
           book = state.book,
           category = state.category,
           items = state.items,
+          source = state.source,
           onItemClick = { item ->
             when (item) {
               BottomSheetItem.Edit -> hideThen(viewModel::onEdit)
@@ -193,6 +194,7 @@ private fun EbookActions(uri: Uri) {
               BottomSheetItem.Show -> hideThen(viewModel::onShow)
               BottomSheetItem.Select -> hideThen(viewModel::onSelect)
               BottomSheetItem.DeleteBook -> hideThen(viewModel::onDelete)
+              BottomSheetItem.RemoveFromLibrary -> hideThen(viewModel::onRemoveFromLibrary)
               else -> Unit
             }
           },

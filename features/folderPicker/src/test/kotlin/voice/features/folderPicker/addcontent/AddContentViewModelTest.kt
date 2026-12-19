@@ -42,6 +42,13 @@ class AddContentViewModelTest {
   }
 
   @Test
+  fun `find free books opens the free books, which go back to the onboarding`() = runTest {
+    viewModel().findFreeBooks()
+
+    verify { navigator.goTo(Destination.FreeBooks(Origin.Onboarding)) }
+  }
+
+  @Test
   fun `LibriVox opens its website`() = runTest {
     viewModel().openLibriVox()
 

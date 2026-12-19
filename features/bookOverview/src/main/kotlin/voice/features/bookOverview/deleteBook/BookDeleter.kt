@@ -7,12 +7,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
-import voice.core.data.isRemote
+import voice.core.data.isFreeBook
+import voice.core.data.isStreamed
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.bookTextFile
 import voice.core.ebook.bookTextFolder
 import voice.core.ebook.mobi.deleteKindleEpub
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.ebooks.FreeEbookLibrary
+import voice.core.freebooks.ebooks.isFreeEbook
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 import voice.core.scanner.MediaScanTrigger
@@ -31,14 +35,23 @@ class BookDeleter(
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
   private val dispatcherProvider: DispatcherProvider,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeEbookLibrary: FreeEbookLibrary,
 ) {
 
   /** Deletes the files of the books, and tells the listener about the ones that stay. */
   internal suspend fun delete(ids: Collection<BookId>) {
-    // Pageturner never deletes files on a server
-    val local = ids.filterNot { it.isRemote }
-    if (local.isEmpty()) return
+    // product: a free book has no file of the listener, it only leaves the library
+    ids.filter { it.isFreeBook }.forEach { freeBookLibrary.remove(it) }
     val ebooks = ebooksStore.data.first().associateBy { it.bookId }
+    // product: a free ebook only leaves the library too, and its undo is in the book menu
+    val freeEbooks = ids.mapNotNull { ebooks[it]?.takeIf { ebook -> ebook.isFreeEbook } }
+    freeEbooks.forEach { ebook ->
+      navigator.remove(Destination.Reader(ebook.uri))
+      val _ = freeEbookLibrary.remove(ebook.uri)
+    }
+    val local = ids.filterNot { it.isStreamed || ebooks[it]?.isFreeEbook == true }
+    if (local.isEmpty()) return
     var failed = 0
     local.forEach { id ->
       val ebook = ebooks[id]

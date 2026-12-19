@@ -3,9 +3,11 @@ package voice.core.playback.di
 import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -28,6 +30,7 @@ import voice.core.playback.misc.VolumeGain
 import voice.core.playback.notification.MainActivityIntentProvider
 import voice.core.playback.player.DurationInconsistenciesUpdater
 import voice.core.playback.player.OnlyAudioRenderersFactory
+import voice.core.playback.player.PlaybackLoadErrorPolicy
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.onAudioSessionIdChanged
 import voice.core.playback.player.streamBuffer
@@ -44,10 +47,15 @@ object PlaybackModule {
 
   @Provides
   @SingleIn(PlaybackScope::class)
-  fun mediaSourceFactory(context: Context): MediaSource.Factory {
-    val dataSourceFactory = DefaultDataSource.Factory(context)
+  fun mediaSourceFactory(
+    context: Context,
+    @RemoteMediaDataSource remoteDataSourceFactory: DataSource.Factory,
+  ): MediaSource.Factory {
+    // platform: urls, like the chapters of free books, go to the remote data source
+    val dataSourceFactory = DefaultDataSource.Factory(context, remoteDataSourceFactory)
     val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     return DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
+      .setLoadErrorHandlingPolicy(PlaybackLoadErrorPolicy())
   }
 
   @Provides
@@ -103,6 +111,16 @@ object PlaybackModule {
         }
         player.addListener(
           object : Player.Listener {
+            // platform: a free book streams, and over Wi-Fi that needs the Wi-Fi to stay awake
+            // while the screen is off
+            override fun onMediaItemTransition(
+              mediaItem: MediaItem?,
+              reason: Int,
+            ) {
+              val streams = mediaItem?.localConfiguration?.uri?.scheme == "https"
+              player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+            }
+
             override fun onPlayerError(error: PlaybackException) {
               Logger.w(error, "Playback failed: ${error.errorCodeName}")
             }

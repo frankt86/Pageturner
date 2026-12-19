@@ -62,6 +62,10 @@ class AddContentViewModel(
     analytics.event("folder_help_answer", mapOf("answer" to answer.value()))
   }
 
+  internal fun findFreeBooks() {
+    navigator.goTo(Destination.FreeBooks(origin))
+  }
+
   internal fun openLibriVox() {
     navigator.goTo(Destination.Website("https://librivox.org"))
   }

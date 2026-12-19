@@ -27,13 +27,17 @@ import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
+import voice.core.data.OpdsSource
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
+import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
+import voice.features.bookOverview.bottomSheet.BookSource
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.editBook.NameSuggestion
+import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.overview.bookId
@@ -64,6 +68,7 @@ class EbookActionsViewModelTest {
   private val bookHider = BookHider(repo, store)
   private val bookSelectionRequests = BookSelectionRequests()
   private val bookDeleter = mockk<BookDeleter>(relaxUnitFun = true)
+  private val freeBooks = mockk<LibraryFreeBooks>(relaxUnitFun = true)
   private val viewModel =
     EbookActionsViewModel(
       store = store,
@@ -75,6 +80,7 @@ class EbookActionsViewModelTest {
       bookHider = bookHider,
       bookSelectionRequests = bookSelectionRequests,
       bookDeleter = bookDeleter,
+      freeBooks = freeBooks,
       uri = ebook.uri,
     )
 
@@ -326,6 +332,45 @@ class EbookActionsViewModelTest {
 
         assertTrue(BottomSheetItem.Show in awaitItem().orEmpty())
       }
+  }
+
+  @Test
+  fun `a free ebook, open its menu, from Project Gutenberg and remove from library, no delete`() =
+    scope.runTest {
+      store.updateData { ebooks ->
+        ebooks.map {
+          it.copy(
+            opdsSource =
+              OpdsSource(
+                catalogId = FREE_EBOOKS_CATALOG,
+                entryId = "84",
+                acquisitionUrl = "https://www.gutenberg.org/ebooks/84.epub3.images",
+              ),
+          )
+        }
+      }
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) { viewModel.state() }
+        .test {
+          assertEquals(expected = null, actual = awaitItem())
+          val state = awaitItem()!!
+          assertEquals(expected = BookSource.Gutenberg, actual = state.source)
+          assertTrue(BottomSheetItem.RemoveFromLibrary in state.items)
+          assertFalse(BottomSheetItem.DeleteBook in state.items)
+        }
+
+      viewModel.onRemoveFromLibrary()
+      testScheduler.advanceUntilIdle()
+
+      coVerify { freeBooks.removeEbook(ebook.uri) }
+      coVerify(exactly = 0) { bookDeleter.delete(any()) }
+    }
+
+  @Test
+  fun `a book of the listener has no source line`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.state()?.source }
+      .test { assertEquals(expected = null, actual = awaitItem()) }
   }
 
   @Test

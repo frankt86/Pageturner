@@ -5,3 +5,4 @@ core/strings/src/main/res/values-de/strings.xml -linguist-generated
 fastlane/metadata/android/** linguist-generated=true
 fastlane/metadata/android/en-US/** -linguist-generated
 fastlane/metadata/android/de-DE/** -linguist-generated
+core/freebooks/src/main/assets/free_books.tsv linguist-generated=true

@@ -29,6 +29,7 @@ internal fun SelectFolder(
   onFolderPickerCancel: () -> Unit,
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
   onOpenLibriVox: () -> Unit,
+  onFindFreeBooks: () -> Unit,
   origin: Origin,
   modifier: Modifier = Modifier,
 ) {
@@ -66,6 +67,7 @@ internal fun SelectFolder(
             }
           },
           onLibriVox = onOpenLibriVox,
+          onFindFreeBooks = onFindFreeBooks,
         )
       }
     },
@@ -78,6 +80,7 @@ internal fun SelectFolder(
         },
         onNoPicker = { help = FolderHelp.NoPicker },
         onOpenCatalogs = onOpenCatalogs,
+        onFindFreeBooks = onFindFreeBooks,
       )
     },
   )
@@ -94,6 +97,7 @@ private fun SelectFolderPreview() {
       onFolderPickerCancel = {},
       onHelpAnswer = {},
       onOpenLibriVox = {},
+      onFindFreeBooks = {},
       origin = Origin.Onboarding,
     )
   }
