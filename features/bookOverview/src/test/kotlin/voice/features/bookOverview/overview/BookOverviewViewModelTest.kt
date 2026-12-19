@@ -47,6 +47,7 @@ import voice.core.data.CustomMetadata
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.folders.AudiobookFolders
+import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
@@ -710,7 +711,8 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `an empty library with a folder shows no free books start`() = runTest {
-    every { audiobookFolders.all() } returns flowOf(mapOf(FolderType.Root to listOf(mockk<Uri>())))
+    every { audiobookFolders.all() } returns
+      flowOf(mapOf(FolderType.Root to listOf(mockk<DocumentFileWithUri>())))
     val viewModel = viewModel()
 
     backgroundScope
@@ -762,7 +764,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `folders without access show the badge`() = runTest {
     every { audiobookFolders.withoutAccess() } returns
-      flowOf(mapOf(FolderType.Root to listOf(mockk<Uri>())))
+      flowOf(mapOf(FolderType.Root to listOf(mockk<DocumentFileWithUri>())))
     val viewModel = viewModel()
 
     backgroundScope

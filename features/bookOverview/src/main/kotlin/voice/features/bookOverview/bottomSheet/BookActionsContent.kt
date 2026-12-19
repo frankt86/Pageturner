@@ -116,12 +116,12 @@ internal fun BookActionsContent(
   book: BookOverviewItemViewState,
   category: BookCategory,
   items: List<BottomSheetItem>,
-  source: BookSource? = null,
-  download: BookDownloadState? = null,
-  bookSize: Long = 0,
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
+  source: BookSource? = null,
+  download: BookDownloadState? = null,
+  bookSize: Long = 0,
 ) {
   val entrance = rememberEntranceState()
   Column(
