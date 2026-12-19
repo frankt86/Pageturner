@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,6 +66,7 @@ import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
+import org.readium.r2.navigator.epub.css.ColCount
 import org.readium.r2.navigator.epub.css.Color as ReadiumCssColor
 import org.readium.r2.navigator.epub.css.Length
 import org.readium.r2.navigator.epub.css.RsProperties
@@ -86,7 +88,6 @@ import voice.core.data.MouseWheel
 import voice.core.data.PageTransition
 import voice.core.data.ProgressVisibility
 import voice.core.data.ReaderImageFilter
-import voice.core.data.ReaderPages
 import voice.core.data.ReaderSettings
 import voice.core.data.ReaderTextAlign
 import voice.core.data.ReaderTheme
@@ -128,11 +129,59 @@ internal fun ReadiumPages(
   onHighlightClick: (LocatedHighlight) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  // Readium's own choice of two pages needs a screen at least 960 wide, more than an unfolded
+  // foldable has, so it shows what the old engine would in the same space
+  BoxWithConstraints(modifier) {
+    ReadiumSpreadPages(
+      book = book,
+      settings = settings,
+      onKey = onKey,
+      transition = transition,
+      jumps = jumps,
+      turnRequests = turnRequests,
+      autoScrollSpeed = autoScrollSpeed,
+      onAutoScrollEnd = onAutoScrollEnd,
+      onLocatorChange = onLocatorChange,
+      onPageTurn = onPageTurn,
+      onTap = onTap,
+      onHighlightAdd = onHighlightAdd,
+      onNoteAdd = onNoteAdd,
+      onHighlightClick = onHighlightClick,
+      twoPages = settings.showsTwoPages(maxWidth, maxHeight),
+      modifier = Modifier.fillMaxSize(),
+    )
+  }
+}
+
+@Composable
+private fun ReadiumSpreadPages(
+  book: ReadiumBook,
+  settings: ReaderSettings,
+  // gets the key code, whether Ctrl and Shift are held and whether the key went down, returns
+  // whether it took the key
+  onKey: (keyCode: Int, ctrl: Boolean, shift: Boolean, down: Boolean) -> Boolean,
+  transition: PageTransition,
+  jumps: Flow<Locator>,
+  // each request turns a page, or in the scroll mode scrolls a screen, forward for a positive step
+  turnRequests: Flow<Int>,
+  // in dp per second while the text scrolls by itself, else null
+  autoScrollSpeed: Int?,
+  onAutoScrollEnd: () -> Unit,
+  onLocatorChange: (Locator) -> Unit,
+  onPageTurn: () -> Unit,
+  // with where the tap was across the page, from 0 to 1
+  onTap: (Float) -> Unit,
+  onHighlightAdd: (Locator, HighlightColor) -> Unit,
+  onNoteAdd: (Locator) -> Unit,
+  onHighlightClick: (LocatedHighlight) -> Unit,
+  twoPages: Boolean,
+  modifier: Modifier = Modifier,
+) {
   val activity = LocalActivity.current as? FragmentActivity ?: return
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val pageColors = settings.pageColors()
-  val preferences = settings.epubPreferences(pageColors)
+  val preferences = settings.epubPreferences(pageColors, twoPages)
   val latestPreferences by rememberUpdatedState(preferences)
   val latestBook by rememberUpdatedState(book)
   val latestOnTap by rememberUpdatedState(onTap)
@@ -215,6 +264,11 @@ internal fun ReadiumPages(
       linkColor = link?.let { ReadiumCssColor.Int(it.toArgb()) },
       visitedColor = link?.let { ReadiumCssColor.Int(it.toArgb()) },
       selectionBackgroundColor = selectionColor?.let { ReadiumCssColor.Int(it.toArgb()) },
+      // Readium CSS only applies the column count from the preferences on screens at least 960
+      // wide, these apply everywhere
+      colCount = if (twoPages) ColCount.TWO else ColCount.ONE,
+      // its column width of 45 em would leave one column on narrower screens
+      overrides = if (twoPages) mapOf("--RS__colWidth" to "auto") else emptyMap(),
     )
   // Readium draws highlights at 0.3 where the old engine draws them at 0.45
   val highlightAlpha = settled(settings.highlightOpacity) * 0.3 / 0.45
@@ -506,7 +560,10 @@ private fun <T> settled(value: T): T {
 }
 
 @Composable
-private fun ReaderSettings.epubPreferences(colors: PageColors?): EpubPreferences {
+private fun ReaderSettings.epubPreferences(
+  colors: PageColors?,
+  twoPages: Boolean,
+): EpubPreferences {
   val paper = colors?.paper ?: MaterialTheme.colorScheme.surface
   val ink = colors?.ink ?: MaterialTheme.colorScheme.onSurface
   val sepia = shownTheme() == ReaderTheme.Sepia
@@ -554,19 +611,9 @@ private fun ReaderSettings.epubPreferences(colors: PageColors?): EpubPreferences
     pageMargins = margin / 20.0,
     publisherStyles = publisherStyles,
     scroll = readingMode == ReadingMode.Scroll,
-    columnCount =
-      when (pages) {
-        ReaderPages.Auto -> ColumnCount.AUTO
-        ReaderPages.One -> ColumnCount.ONE
-        ReaderPages.Two -> ColumnCount.TWO
-      },
+    columnCount = if (twoPages) ColumnCount.TWO else ColumnCount.ONE,
     // the same choice for books with fixed pages
-    spread =
-      when (pages) {
-        ReaderPages.Auto -> null
-        ReaderPages.One -> Spread.NEVER
-        ReaderPages.Two -> Spread.ALWAYS
-      },
+    spread = if (twoPages) Spread.ALWAYS else Spread.NEVER,
   )
 }
 
