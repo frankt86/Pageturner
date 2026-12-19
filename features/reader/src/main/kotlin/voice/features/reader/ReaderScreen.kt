@@ -114,7 +114,6 @@ import voice.core.data.ProgressVisibility
 import voice.core.data.ReaderAction
 import voice.core.data.ReaderHeader
 import voice.core.data.ReaderOrientation
-import voice.core.data.ReaderPages
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingMode
 import voice.core.data.ScreenAwake
@@ -1010,15 +1009,7 @@ internal fun Book(
 ) {
   BoxWithConstraints(modifier) {
     val scroll = state.settings.readingMode == ReadingMode.Scroll
-    val twoPages =
-      !scroll &&
-        when (state.settings.pages) {
-          // an unfolded foldable, a tablet or a phone on its side has room for a spread like an
-          // open book
-          ReaderPages.Auto -> maxWidth >= 600.dp && maxWidth >= maxHeight * 0.8F
-          ReaderPages.One -> false
-          ReaderPages.Two -> true
-        }
+    val twoPages = state.settings.showsTwoPages(maxWidth, maxHeight)
     val spineWidth = state.settings.pageGap?.dp ?: SpineWidth
     val pageWidth = if (twoPages) (maxWidth - spineWidth) / 2 else maxWidth
     val textStyle = state.settings.pageTextStyle()
