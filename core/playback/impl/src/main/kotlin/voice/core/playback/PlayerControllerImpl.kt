@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -29,9 +30,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
+import voice.core.data.isBigJump
+import voice.core.data.markForPosition
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -39,10 +43,12 @@ import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
+import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.PlaybackItem
 import voice.core.playback.session.PlaybackService
 import voice.core.playback.session.currentBookId
 import voice.core.playback.session.durationMs
@@ -62,13 +68,17 @@ class PlayerControllerImpl(
   private val historyRecorder: ListeningHistoryRecorder,
 ) : PlayerController {
 
-  private val connection = MediaControllerConnection {
-    MediaController.Builder(
-        context,
-        SessionToken(context, ComponentName(context, PlaybackService::class.java)),
-      )
-      .buildAsync()
-      .asDeferred()
+  internal var servicePlayer: VoicePlayer? = null
+
+  private val connection by lazy {
+    MediaControllerConnection {
+      MediaController.Builder(
+          context,
+          SessionToken(context, ComponentName(context, PlaybackService::class.java)),
+        )
+        .buildAsync()
+        .asDeferred()
+    }
   }
   private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
@@ -77,19 +87,75 @@ class PlayerControllerImpl(
     id: ChapterId,
     type: ListeningEvent.Type,
     source: ListeningEvent.Source,
-  ) = executeAfterPrepare { controller ->
-    val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
-    val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
-    val playbackItem =
-      book.playbackItemForPosition(
-        chapterId = id,
-        positionInChapterMs = time,
+  ) = seek(time, id, type, source)
+
+  override fun jumpFromHistory(time: Long, id: ChapterId) =
+    seek(time, id, type = null, source = ListeningEvent.Source.App)
+
+  override suspend fun applyRemotePosition(
+    book: Book,
+    time: Long,
+    id: ChapterId,
+  ): Boolean =
+    withContext(Dispatchers.Main.immediate) {
+      val controller = awaitConnect()
+      val player = servicePlayer ?: return@withContext true
+      val from = player.playbackPosition()
+      if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
+        return@withContext true
+      // order: A local command can reach the player or the controller first.
+      if (
+        controller != null &&
+          (!controller.showsPlayButton() || controller.playbackPosition() != from)
       )
-    if (playbackItem != null) {
-      controller.record(type, source, to = PlaybackPosition(bookId, id, time))
-      controller.seekTo(playbackItem.index, playbackItem.positionInMediaItem(time))
+        return@withContext false
+      // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
+      if (
+        !player.showsPlayButton() ||
+          from.chapterId != book.content.currentChapter ||
+          abs(from.time - book.content.positionInChapter) > 1
+      )
+        return@withContext false
+
+      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
+      val offset = target.positionInMediaItem(time)
+      historyRecorder.record(
+        ListeningEvent.Type.Seek,
+        ListeningEvent.Source.OtherDevice,
+        from,
+        PlaybackPosition(book.id, id, time),
+      )
+      if (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE) {
+        player.pause()
+        player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
+        player.prepare()
+      } else {
+        player.seekTo(target.index, offset)
+      }
+      true
     }
-  }
+
+  private fun seek(
+    time: Long,
+    id: ChapterId,
+    type: ListeningEvent.Type?,
+    source: ListeningEvent.Source,
+  ) =
+    executeAfterPrepare(pauseIfEnded = type == ListeningEvent.Type.BookmarkJump) { controller ->
+      val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
+      val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
+      val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
+      val from = controller.playbackPosition() ?: storedPosition()
+      if (from != null) {
+        historyRecorder.record(
+          type = type ?: target.historyJumpType(from, time),
+          source = source,
+          position = from,
+          to = PlaybackPosition(bookId, id, time),
+        )
+      }
+      controller.seekTo(target.index, target.positionInMediaItem(time))
+    }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
@@ -150,9 +216,7 @@ class PlayerControllerImpl(
   ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
-      // platform: At the end of the book the player still wants to play, so a seek out of it would
-      // start playback.
-      if (controller.playbackState == Player.STATE_ENDED) controller.pause()
+      controller.pauseBeforeSkip()
       val canSeek =
         when (maybePrepare(controller)) {
           Preparation.NoBook -> false
@@ -335,6 +399,7 @@ class PlayerControllerImpl(
         ) {
           if (
             events.containsAny(
+              Player.EVENT_IS_PLAYING_CHANGED,
               Player.EVENT_PLAY_WHEN_READY_CHANGED,
               Player.EVENT_MEDIA_ITEM_TRANSITION,
               Player.EVENT_PLAYBACK_STATE_CHANGED,
@@ -346,6 +411,7 @@ class PlayerControllerImpl(
           if (
             events.containsAny(
               Player.EVENT_POSITION_DISCONTINUITY,
+              Player.EVENT_PLAYER_ERROR,
               Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
             )
           ) {
@@ -363,9 +429,14 @@ class PlayerControllerImpl(
     }
   }
 
-  private inline fun executeAfterPrepare(crossinline action: suspend (MediaController) -> Unit) {
+  private inline fun executeAfterPrepare(
+    pauseIfEnded: Boolean = false,
+    crossinline action: suspend (MediaController) -> Unit,
+  ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
+      // platform: Media3 keeps playWhenReady at the end, so reloading the book can start playback.
+      if (pauseIfEnded && controller.playbackState == Player.STATE_ENDED) controller.pause()
       if (maybePrepare(controller) != Preparation.NoBook) {
         action(controller)
       }
@@ -382,6 +453,21 @@ class PlayerControllerImpl(
       null
     }
   }
+}
+
+internal fun PlaybackItem.historyJumpType(
+  from: PlaybackPosition,
+  time: Long,
+): ListeningEvent.Type =
+  when {
+    isBigJump(from.chapterId, from.time, chapter.id, time) -> ListeningEvent.Type.Seek
+    chapter.markForPosition(from.time) != mark -> ListeningEvent.Type.ChapterChange
+    else -> ListeningEvent.Type.Seek
+  }
+
+internal fun Player.pauseBeforeSkip() {
+  // platform: Media3 can keep playWhenReady after an error or at the end.
+  if (playbackState == Player.STATE_ENDED || playerError != null) pause()
 }
 
 // platform: A book that Voice just loaded can't seek before it is ready, and the session drops a

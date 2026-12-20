@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.data.BookId
+import voice.core.playback.PlaybackFailure
 import voice.core.playback.misc.Decibel
 
 @Immutable
@@ -27,6 +28,7 @@ data class BookPlayViewState(
   val chapterSegments: List<Float>,
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
+  val playbackFailure: PlaybackFailure? = null,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
   /** The ebook of the same title, which opens in the reader at the same place. */

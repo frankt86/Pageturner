@@ -1,5 +1,6 @@
 package voice.core.playback.player
 
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -7,8 +8,12 @@ import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.session.MediaController
+import androidx.media3.session.MediaSession
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -20,7 +25,9 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
+import java.io.FileNotFoundException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -35,6 +42,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -56,6 +64,7 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.MemoryDataStore
+import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
@@ -66,6 +75,7 @@ import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
+import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.realChapterId
@@ -197,6 +207,36 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    player.play()
+    val _ =
+      internalPlayer
+        .createMessage { _, _ ->
+          throw ExoPlaybackException.createForSource(
+            FileNotFoundException(),
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+          )
+        }
+        .send()
+    val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
+    assertEquals(Player.STATE_IDLE, player.playbackState)
+    assertTrue(player.playWhenReady)
+
+    player.pauseBeforeSkip()
+    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
+    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    player.prepare()
+    awaitReady()
+    player.seekForward()
+
+    player.shouldHavePosition(0, 40_000)
+    assertFalse(player.playWhenReady)
+  }
+
+  @Test
   fun `10 seconds before the end of a chapter, skip forward goes to the start of the next chapter`() =
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
@@ -246,6 +286,53 @@ class VoicePlayerTest {
       player.seekForward()
       player.shouldHavePosition(1, 7_000)
     }
+
+  @Test
+  fun `after the book ends, rewind from any control goes back 20 seconds and stays paused`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute())
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      awaitReady()
+
+      listOf(
+          ListeningEvent.Source.Headset to player::seekToPrevious,
+          ListeningEvent.Source.Car to player::seekToPreviousMediaItem,
+          ListeningEvent.Source.Watch to player::seekToPrevious,
+          ListeningEvent.Source.Notification to player::seekBack,
+        )
+        .forEach { (source, rewind) ->
+          player.seekTo(1, 58_000)
+          TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+          every { commandSourceResolver.current() } returns CommandSource(source)
+
+          rewind()
+
+          player.shouldHavePosition(1, player.duration - 20_000)
+          awaitReady()
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+        }
+    }
+
+  @Test
+  fun `while playing at 0_50, rewind on headphones keeps playing from 0_30`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    seekTimeStore.updateData { 20.seconds }
+    player.seekTo(1, 50_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+
+    player.seekToPrevious()
+
+    player.shouldHavePosition(1, 30_000)
+    TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 31_000)
+    assertTrue(player.isPlaying)
+  }
 
   @Test
   fun `seekToPrevious carries over into the previous chapter mark`() = scope.runTest {
@@ -806,6 +893,144 @@ class VoicePlayerTest {
     Util.handlePlayButtonAction(player)
 
     assertEquals(expected = 2, actual = plays.size)
+  }
+
+  @Test
+  fun `after the book ends, tapping a bookmark jumps there and stays paused`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    player.next()
+    TestPlayerRunHelper.advance(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(player.playWhenReady)
+
+    withAppController { app ->
+      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(0, 20_000)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a local seek after the sync reads the player keeps its place`() = scope.runTest {
+    withPausedBook { app, book ->
+      listOf(0 to 25_000L, 1 to 0L).forEach { (chapter, time) ->
+        player.seekTo(chapter, time)
+        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+        awaitReady()
+        player.shouldHavePosition(chapter, time)
+      }
+    }
+  }
+
+  @Test
+  fun `play from the app before the remote seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.play(ListeningEvent.Source.App)
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `the old chapter of a replaced book does not block a remote position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      val replacement = book(twoChaptersOfAMinute(), loaded.id)
+      assertTrue(app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id))
+      player.shouldHavePosition(0, 0)
+    }
+  }
+
+  @Test
+  fun `playback starts before a seek from another device`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.play()
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a finished book with new chapter marks takes the remote position and stays paused`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+      player.prepare()
+      awaitReady()
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      val changed =
+        chapters.last().copy(markData = listOf(MarkData(0, "One"), MarkData(10_000, "Two")))
+      val finished =
+        currentBook.copy(chapters = listOf(chapters.first(), changed)).update {
+          it.copy(positionInChapter = changed.duration)
+        }
+
+      withAppController { app ->
+        assertTrue(app.applyRemotePosition(finished, 20_000, changed.id))
+        shadowOf(Looper.getMainLooper()).idle()
+        awaitReady()
+        internalPlayer.shouldHavePosition(1, 20_000)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `a paused player takes a position from another device`() = scope.runTest {
+    withPausedBook { app, book ->
+      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyRecorder.lastSource)
+    }
+  }
+
+  private suspend fun TestScope.withPausedBook(
+    block: suspend (PlayerControllerImpl, Book) -> Unit,
+  ) {
+    setMediaItems(twoChaptersOfAMinute())
+    player.prepare()
+    awaitReady()
+    withAppController { block(it, currentBook) }
+  }
+
+  private suspend fun withAppController(block: suspend (PlayerControllerImpl) -> Unit) {
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    val session = MediaSession.Builder(context, player).build()
+    val connection = MediaController.Builder(context, session.token).buildAsync()
+    try {
+      shadowOf(Looper.getMainLooper()).idle()
+      val controller = connection.await()
+      val app =
+        spyk(
+          PlayerControllerImpl(
+            context = context,
+            currentBookStoreId = CurrentBookStore(currentBookStore),
+            bookRepository = mockk { coEvery { get(bookId) } returns currentBook },
+            mediaItemProvider = mediaItemProvider,
+            historyRecorder = historyRecorder,
+          ),
+        ) {
+          coEvery { awaitConnect() } returns controller
+        }
+
+      app.servicePlayer = player
+      block(app)
+    } finally {
+      MediaController.releaseFuture(connection)
+      session.release()
+    }
   }
 
   @Test
