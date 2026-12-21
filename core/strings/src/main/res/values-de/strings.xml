@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Stimme %d</string>
     <string name="reader.voice.speed">Geschwindigkeit</string>
     <string name="reader.voice.start">Vorlesen starten</string>
+    <string name="reader.voice.update">Aktualisieren</string>
+    <string name="reader.voice.update.needed">Zum Vorlesen wird die neueste Version der Sprach-App von Google benötigt.</string>
     <string name="reader.volume_keys">Mit den Lautstärketasten blättern</string>
     <string name="reader.word_spacing">Wortabstand</string>
     <string name="series.continue">Weiterhören</string>

@@ -933,6 +933,8 @@
     <string name="reader.voice.number">الصوت %d</string>
     <string name="reader.voice.speed">السرعة</string>
     <string name="reader.voice.start">بدء القراءة</string>
+    <string name="reader.voice.update">تحديث</string>
+    <string name="reader.voice.update.needed">تتطلّب القراءة بصوت عالٍ أحدث إصدار من تطبيق الكلام من Google.</string>
     <string name="reader.volume_keys">تقليب الصفحات بأزرار مستوى الصوت</string>
     <string name="reader.word_spacing">تباعد الكلمات</string>
     <string name="series.continue">متابعة</string>

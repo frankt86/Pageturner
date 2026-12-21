@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Boghe %d</string>
     <string name="reader.voice.speed">Velotzidade</string>
     <string name="reader.voice.start">Cumintza a lèghere</string>
+    <string name="reader.voice.update">Atualiza</string>
+    <string name="reader.voice.update.needed">Pro sa letura a boghe arta serbit s\'ùrtima versione de s\'aplicatzione de boghe de Google.</string>
     <string name="reader.volume_keys">Gira sas pàginas cun sos butones de su volùmene</string>
     <string name="reader.word_spacing">Ispàtziu intre sas paràulas</string>
     <string name="series.continue">Sighi</string>

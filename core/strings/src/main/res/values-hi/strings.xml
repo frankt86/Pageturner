@@ -777,6 +777,8 @@
     <string name="reader.voice.number">आवाज़ %d</string>
     <string name="reader.voice.speed">गति</string>
     <string name="reader.voice.start">पढ़ना शुरू करें</string>
+    <string name="reader.voice.update">अपडेट करें</string>
+    <string name="reader.voice.update.needed">ज़ोर से पढ़ने के लिए Google के स्पीच ऐप्लिकेशन का सबसे नया वर्शन ज़रूरी है।</string>
     <string name="reader.volume_keys">वॉल्यूम बटन से पृष्ठ पलटें</string>
     <string name="reader.word_spacing">शब्दों के बीच की दूरी</string>
     <string name="series.continue">जारी रखें</string>

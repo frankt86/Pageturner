@@ -855,6 +855,8 @@
     <string name="reader.voice.number">Głos %d</string>
     <string name="reader.voice.speed">Szybkość</string>
     <string name="reader.voice.start">Zacznij czytać</string>
+    <string name="reader.voice.update">Aktualizuj</string>
+    <string name="reader.voice.update.needed">Czytanie na głos wymaga najnowszej wersji aplikacji głosowej Google.</string>
     <string name="reader.volume_keys">Przewracaj strony przyciskami głośności</string>
     <string name="reader.word_spacing">Odstępy między wyrazami</string>
     <string name="series.continue">Kontynuuj</string>

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.onCompletion
 internal class FakeVoiceCatalog : VoiceCatalog {
 
   var voices = listOf(FIRST, SECOND)
+  var problem = VoiceProblem(VoiceProblem.Cause.Unsupported, detail = "Reason 4")
+  var asked = 0
   val availability = mutableMapOf<NaturalVoice, VoiceAvailability>()
   val downloaded = mutableListOf<NaturalVoice>()
   var download: Flow<VoiceDownload> = flow {
@@ -18,7 +20,12 @@ internal class FakeVoiceCatalog : VoiceCatalog {
     emit(VoiceDownload.Completed)
   }
 
-  override suspend fun voices(locale: Locale): List<NaturalVoice> = voices
+  override suspend fun voices(locale: Locale): List<NaturalVoice> {
+    asked++
+    return voices
+  }
+
+  override suspend fun problem(locale: Locale): VoiceProblem = problem
 
   override suspend fun availability(voice: NaturalVoice): VoiceAvailability =
     availability[voice] ?: VoiceAvailability.NotDownloaded
@@ -39,6 +46,7 @@ internal class FakeSpeechMaker : SpeechMaker {
   val made = mutableListOf<Pair<String, NaturalVoice>>()
   private val texts = mutableMapOf<SpeechAudio, String>()
   var failures = 0
+  override var problem: String? = null
   var released = 0
 
   override suspend fun make(

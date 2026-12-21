@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Hääl %d</string>
     <string name="reader.voice.speed">Kiirus</string>
     <string name="reader.voice.start">Alusta lugemist</string>
+    <string name="reader.voice.update">Uuenda</string>
+    <string name="reader.voice.update.needed">Ettelugemiseks on vaja Google\'i kõnerakenduse uusimat versiooni.</string>
     <string name="reader.volume_keys">Keera lehti helitugevuse nuppudega</string>
     <string name="reader.word_spacing">Sõnavahe</string>
     <string name="series.continue">Jätka</string>

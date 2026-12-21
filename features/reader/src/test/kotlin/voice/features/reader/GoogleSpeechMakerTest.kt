@@ -96,6 +96,10 @@ class GoogleSpeechMakerTest {
     val works = answer
     answer = { id, _ -> listener.captured.onError(id, TextToSpeech.ERROR_SERVICE) }
     assertNull(maker.make("One.", voice))
+    assertEquals(
+      expected = "Google's speech service failed with ${TextToSpeech.ERROR_SERVICE}",
+      actual = maker.problem,
+    )
 
     answer = works
     assertNotNull(maker.make("One.", voice))

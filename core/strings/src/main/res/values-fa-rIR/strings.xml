@@ -777,6 +777,8 @@
     <string name="reader.voice.number">صدای %d</string>
     <string name="reader.voice.speed">سرعت</string>
     <string name="reader.voice.start">شروع خواندن</string>
+    <string name="reader.voice.update">به‌روزرسانی</string>
+    <string name="reader.voice.update.needed">خواندن با صدای بلند به جدیدترین نسخهٔ برنامهٔ گفتار Google نیاز دارد.</string>
     <string name="reader.volume_keys">ورق زدن با دکمه‌های صدا</string>
     <string name="reader.word_spacing">فاصلهٔ کلمات</string>
     <string name="series.continue">ادامه</string>

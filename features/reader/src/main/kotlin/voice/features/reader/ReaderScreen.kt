@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -130,6 +131,7 @@ internal fun ReaderScreen(
       rootGraphAs<ReaderGraph>().readerViewModelFactory.create(uri, start)
     }
   val activity = LocalActivity.current
+  val context = LocalContext.current
   DisposableEffect(viewModel) {
     onDispose {
       if (activity?.isChangingConfigurations != true) {
@@ -541,6 +543,7 @@ internal fun ReaderScreen(
       voice = loaded.voice,
       onVoiceSelect = viewModel::onVoiceSelect,
       onVoiceDownloadClick = viewModel::onVoiceDownloadClick,
+      onSpeechServiceUpdateClick = { openSpeechServiceInStore(context) },
       onSpeechRateChange = viewModel::onSpeechRateChange,
       onSleepTimerSelect = viewModel::onSleepTimerSelect,
       onStartClick = {

@@ -820,7 +820,7 @@ class ReaderViewModel(
 
   internal fun onVoiceDownloadClick() {
     scope.launch {
-      if (voiceChoice.status == VoiceStatus.Unavailable) {
+      if (voiceChoice.status is VoiceStatus.Unavailable) {
         readAloudVoice.refresh()
       } else {
         val _ = readAloudVoice.download()
@@ -905,6 +905,10 @@ class ReaderViewModel(
     resumed = true
     readAloud.shown = uri
     readProgress?.let { readingTime.opened(bookId, it) }
+    // ux: back from the Play Store with a newer speech service, the voice is there without a tap
+    if (voiceChoice.status is VoiceStatus.Unavailable) {
+      scope.launch { readAloudVoice.refresh() }
+    }
   }
 
   internal fun onPause() {

@@ -1396,6 +1396,10 @@
     <string name="reader.voice.speed">Speed</string>
     <!-- Primary button of the read aloud sheet in the ebook reader. Starts reading the book aloud from the current page. -->
     <string name="reader.voice.start">Start reading</string>
+    <!-- Button in the read aloud sheet of the ebook reader. Opens the Play Store to update Google's speech app. -->
+    <string name="reader.voice.update">Update</string>
+    <!-- Shown in the read aloud sheet when Google's speech app on the phone is missing or too old. The button below says Update. -->
+    <string name="reader.voice.update.needed">Reading aloud needs the newest version of Google\'s speech app.</string>
     <!-- Switch in the display sheet of the ebook reader. When it's on, volume down turns to the next page and volume up to the previous one, except while the book is read aloud. -->
     <string name="reader.volume_keys">Turn pages with the volume keys</string>
     <!-- Label of the slider in the display sheet of the ebook reader that sets the space between words. -->

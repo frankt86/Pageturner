@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Глас %d</string>
     <string name="reader.voice.speed">Брзина</string>
     <string name="reader.voice.start">Почни со читање</string>
+    <string name="reader.voice.update">Ажурирај</string>
+    <string name="reader.voice.update.needed">За читање на глас е потребна најновата верзија на апликацијата за говор од Google.</string>
     <string name="reader.volume_keys">Листај со копчињата за јачина на звук</string>
     <string name="reader.word_spacing">Растојание меѓу зборовите</string>
     <string name="series.continue">Продолжи</string>

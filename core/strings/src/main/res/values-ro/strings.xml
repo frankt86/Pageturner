@@ -816,6 +816,8 @@
     <string name="reader.voice.number">Vocea %d</string>
     <string name="reader.voice.speed">Viteză</string>
     <string name="reader.voice.start">Începe să citești</string>
+    <string name="reader.voice.update">Actualizează</string>
+    <string name="reader.voice.update.needed">Citirea cu voce tare are nevoie de cea mai nouă versiune a aplicației de vorbire de la Google.</string>
     <string name="reader.volume_keys">Întoarce paginile cu butoanele de volum</string>
     <string name="reader.word_spacing">Spațiere între cuvinte</string>
     <string name="series.continue">Continuă</string>

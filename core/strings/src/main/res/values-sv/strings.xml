@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Röst %d</string>
     <string name="reader.voice.speed">Hastighet</string>
     <string name="reader.voice.start">Börja läsa</string>
+    <string name="reader.voice.update">Uppdatera</string>
+    <string name="reader.voice.update.needed">Uppläsning kräver den senaste versionen av Googles talapp.</string>
     <string name="reader.volume_keys">Bläddra med volymknapparna</string>
     <string name="reader.word_spacing">Ordavstånd</string>
     <string name="series.continue">Fortsätt lyssna</string>

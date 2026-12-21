@@ -55,6 +55,7 @@ class ReaderSheetsTest {
     voice: VoiceState,
     onVoiceSelect: (NaturalVoice) -> Unit = {},
     onVoiceDownloadClick: () -> Unit = {},
+    onSpeechServiceUpdateClick: () -> Unit = {},
     onSleepTimerSelect: (ReadAloudTimer?) -> Unit = {},
     onStartClick: () -> Unit = {},
   ) = setContent {
@@ -63,6 +64,7 @@ class ReaderSheetsTest {
       voice = voice,
       onVoiceSelect = onVoiceSelect,
       onVoiceDownloadClick = onVoiceDownloadClick,
+      onSpeechServiceUpdateClick = onSpeechServiceUpdateClick,
       onSpeechRateChange = {},
       onSleepTimerSelect = onSleepTimerSelect,
       onStartClick = onStartClick,
@@ -121,14 +123,66 @@ class ReaderSheetsTest {
   fun `the voice didn't download, try again`() {
     var tries = 0
     setReadAloudSheet(
-      voice.copy(choice = choice.copy(status = VoiceStatus.DownloadFailed)),
+      voice.copy(choice = choice.copy(status = VoiceStatus.DownloadFailed("No space"))),
       onVoiceDownloadClick = { tries++ },
     )
 
     compose.onNodeWithText("The voice couldn't be downloaded. Tap to try again.").assertExists()
+    compose.onNodeWithText("No space").assertExists()
     compose.onNodeWithText("Try again").performScrollTo().performClick()
 
     assertEquals(expected = 1, actual = tries)
+  }
+
+  private fun unavailable(cause: VoiceProblem.Cause) =
+    voice.copy(
+      choice = VoiceChoice(status = VoiceStatus.Unavailable(VoiceProblem(cause, "Reason 0"))),
+    )
+
+  @Test
+  fun `the phone has no voice, the sheet says why and tries again`() {
+    var tries = 0
+    setReadAloudSheet(
+      unavailable(VoiceProblem.Cause.Unsupported),
+      onVoiceDownloadClick = { tries++ },
+    )
+
+    compose.onNodeWithText("Reading aloud isn't available on this device").assertExists()
+    compose.onNodeWithText("Reason 0").assertExists()
+    compose.onNodeWithText("Try again").performScrollTo().performClick()
+
+    assertEquals(expected = 1, actual = tries)
+  }
+
+  @Test
+  fun `the speech service is too old, update it`() {
+    var updates = 0
+    setReadAloudSheet(
+      unavailable(VoiceProblem.Cause.SpeechServiceTooOld),
+      onSpeechServiceUpdateClick = { updates++ },
+    )
+
+    compose
+      .onNodeWithText("Reading aloud needs the newest version of Google's speech app.")
+      .assertExists()
+    compose.onNodeWithText("Update").performScrollTo().performClick()
+
+    assertEquals(expected = 1, actual = updates)
+  }
+
+  @Test
+  fun `the voice couldn't speak, the sheet says why and starts again`() {
+    var starts = 0
+    setReadAloudSheet(
+      voice.copy(choice = choice.copy(status = VoiceStatus.SpeechFailed("No answer"))),
+      onStartClick = { starts++ },
+    )
+
+    compose.onNodeWithText("The natural voice couldn't start.").assertExists()
+    compose.onNodeWithText("No answer").assertExists()
+    compose.onNodeWithText("Start reading").performScrollTo().performClick()
+
+    assertEquals(expected = 1, actual = starts)
   }
 
   @Test

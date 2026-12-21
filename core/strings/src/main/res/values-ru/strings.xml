@@ -855,6 +855,8 @@
     <string name="reader.voice.number">Голос %d</string>
     <string name="reader.voice.speed">Скорость</string>
     <string name="reader.voice.start">Начать чтение</string>
+    <string name="reader.voice.update">Обновить</string>
+    <string name="reader.voice.update.needed">Для чтения вслух нужна последняя версия речевого приложения Google.</string>
     <string name="reader.volume_keys">Листать кнопками громкости</string>
     <string name="reader.word_spacing">Межсловный интервал</string>
     <string name="series.continue">Продолжить</string>

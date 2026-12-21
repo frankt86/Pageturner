@@ -816,6 +816,8 @@
     <string name="reader.voice.number">Voz %d</string>
     <string name="reader.voice.speed">Velocidad</string>
     <string name="reader.voice.start">Empezar a leer</string>
+    <string name="reader.voice.update">Actualizar</string>
+    <string name="reader.voice.update.needed">La lectura en voz alta necesita la última versión de la aplicación de voz de Google.</string>
     <string name="reader.volume_keys">Pasar páginas con los botones de volumen</string>
     <string name="reader.word_spacing">Espaciado entre palabras</string>
     <string name="series.continue">Continuar</string>

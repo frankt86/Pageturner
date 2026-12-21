@@ -738,6 +738,8 @@
     <string name="reader.voice.number">Suara %d</string>
     <string name="reader.voice.speed">Kecepatan</string>
     <string name="reader.voice.start">Mulai membaca</string>
+    <string name="reader.voice.update">Update</string>
+    <string name="reader.voice.update.needed">Fitur bacakan memerlukan versi terbaru aplikasi ucapan dari Google.</string>
     <string name="reader.volume_keys">Balik halaman dengan tombol volume</string>
     <string name="reader.word_spacing">Spasi kata</string>
     <string name="series.continue">Lanjutkan</string>

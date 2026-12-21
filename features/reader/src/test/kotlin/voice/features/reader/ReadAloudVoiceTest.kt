@@ -114,13 +114,16 @@ class ReadAloudVoiceTest {
   fun `a failed download can be tried again`() = scope.runTest {
     voice.refresh()
     val works = catalog.download
-    catalog.download = flowOf(VoiceDownload.Failed)
+    catalog.download = flowOf(VoiceDownload.Failed("No space"))
     assertFalse(voice.download())
-    assertEquals(expected = VoiceStatus.DownloadFailed, actual = status)
+    assertEquals(expected = VoiceStatus.DownloadFailed("No space"), actual = status)
 
     catalog.download = flow { throw IllegalStateException("No connection") }
     assertFalse(voice.download())
-    assertEquals(expected = VoiceStatus.DownloadFailed, actual = status)
+    assertEquals(
+      expected = VoiceStatus.DownloadFailed("java.lang.IllegalStateException: No connection"),
+      actual = status,
+    )
 
     catalog.download = works
     assertTrue(voice.download())
@@ -133,9 +136,51 @@ class ReadAloudVoiceTest {
 
     assertFalse(voice.prepare())
 
-    assertEquals(expected = VoiceStatus.Unavailable, actual = status)
+    assertEquals(expected = VoiceStatus.Unavailable(catalog.problem), actual = status)
+    assertEquals(expected = 1, actual = catalog.asked)
     assertFalse(speak("Hello there."))
     assertEquals(expected = emptyList(), actual = speechMaker.made)
+  }
+
+  @Test
+  fun `a speech service that needs a moment is asked again`() = scope.runTest {
+    val voices = catalog.voices
+    catalog.voices = emptyList()
+    catalog.problem = VoiceProblem(VoiceProblem.Cause.Temporary, detail = "Reason 2")
+
+    val looking = launch { voice.refresh() }
+    runCurrent()
+    assertEquals(expected = VoiceStatus.Checking, actual = status)
+    catalog.voices = voices
+    looking.join()
+
+    assertEquals(expected = VoiceStatus.NotDownloaded, actual = status)
+    assertEquals(expected = 2, actual = catalog.asked)
+  }
+
+  @Test
+  fun `a speech service that never answers shows its problem`() = scope.runTest {
+    catalog.voices = emptyList()
+    catalog.problem = VoiceProblem(VoiceProblem.Cause.Temporary, detail = "Reason 2")
+
+    voice.refresh()
+
+    assertEquals(expected = VoiceStatus.Unavailable(catalog.problem), actual = status)
+    assertEquals(expected = 3, actual = catalog.asked)
+  }
+
+  @Test
+  fun `a voice that can't speak shows its problem, and can start again`() = scope.runTest {
+    assertTrue(voice.prepare())
+    speechMaker.failures = 2
+    speechMaker.problem = "No answer"
+
+    assertFalse(speak("Hello there."))
+    assertEquals(expected = VoiceStatus.SpeechFailed("No answer"), actual = status)
+
+    assertTrue(voice.prepare())
+    assertEquals(expected = VoiceStatus.Ready, actual = status)
+    assertTrue(speak("Hello there."))
   }
 
   @Test

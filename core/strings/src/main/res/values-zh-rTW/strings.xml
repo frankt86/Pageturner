@@ -738,6 +738,8 @@
     <string name="reader.voice.number">語音 %d</string>
     <string name="reader.voice.speed">速度</string>
     <string name="reader.voice.start">開始朗讀</string>
+    <string name="reader.voice.update">更新</string>
+    <string name="reader.voice.update.needed">朗讀需要最新版本的 Google 語音應用程式。</string>
     <string name="reader.volume_keys">用音量鍵翻頁</string>
     <string name="reader.word_spacing">詞間距</string>
     <string name="series.continue">繼續收聽</string>

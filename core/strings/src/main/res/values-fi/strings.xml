@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Ääni %d</string>
     <string name="reader.voice.speed">Nopeus</string>
     <string name="reader.voice.start">Aloita lukeminen</string>
+    <string name="reader.voice.update">Päivitä</string>
+    <string name="reader.voice.update.needed">Ääneen lukeminen vaatii Googlen puhesovelluksen uusimman version.</string>
     <string name="reader.volume_keys">Käännä sivuja äänenvoimakkuuspainikkeilla</string>
     <string name="reader.word_spacing">Sanaväli</string>
     <string name="series.continue">Jatka</string>

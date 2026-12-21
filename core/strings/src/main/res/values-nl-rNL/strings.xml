@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Stem %d</string>
     <string name="reader.voice.speed">Snelheid</string>
     <string name="reader.voice.start">Voorlezen starten</string>
+    <string name="reader.voice.update">Updaten</string>
+    <string name="reader.voice.update.needed">Voorlezen heeft de nieuwste versie van de spraakapp van Google nodig.</string>
     <string name="reader.volume_keys">Bladeren met de volumeknoppen</string>
     <string name="reader.word_spacing">Woordafstand</string>
     <string name="series.continue">Verder luisteren</string>
