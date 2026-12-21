@@ -141,7 +141,7 @@ class SelectCoverFromInternetViewModelTest {
         coEvery { search(any(), any(), any()) } returns
           SearchResponse(next = null, results = listOf(cover))
       }
-    val coversDir = File(context.filesDir, "ebookCovers").apply { mkdirs() }
+    val coversDir = File(context.filesDir, "customEbookCovers").apply { mkdirs() }
     val oldCover = coversDir.resolve("old").apply { writeText("old") }
     val fileCover = coversDir.resolve("file").apply { writeText("file") }
     ebooksStore.updateData { ebooks ->

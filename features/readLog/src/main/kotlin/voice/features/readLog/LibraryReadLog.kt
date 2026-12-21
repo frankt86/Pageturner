@@ -82,7 +82,8 @@ internal fun inLibrary(
 
 /**
  * Adds the books started or finished in the library, and moves a book that was in progress to the
- * finished ones once it is finished there.
+ * finished ones once it is finished there. A cover file that came from the library follows the
+ * library, where a move or a restore gives it a new path.
  */
 internal fun ReadLog.withLibrary(
   library: List<LogBook>,
@@ -92,17 +93,20 @@ internal fun ReadLog.withLibrary(
   fun LogBook.dated() =
     if (shelf == Shelf.Finished && (finishedAt ?: 0) <= 0) copy(finishedAt = now) else this
   val byKey = library.associateBy { it.libraryKey }
-  var moved = false
   val updated = books.map { book ->
     val there = book.libraryKey?.let(byKey::get)
+    val current =
+      if (there?.cover != null && book.hasLibraryCover()) book.copy(cover = there.cover) else book
     if (book.shelf == Shelf.InProgress && there?.shelf == Shelf.Finished) {
-      moved = true
-      book.copy(shelf = Shelf.Finished, finishedAt = there.dated().finishedAt)
+      current.copy(shelf = Shelf.Finished, finishedAt = there.dated().finishedAt)
     } else {
-      book
+      current
     }
   }
   val known = books.mapNotNullTo(HashSet()) { it.libraryKey } + removedLibraryKeys
   val new = library.filter { it.libraryKey !in known }.map { it.dated() }
-  return if (!moved && new.isEmpty()) this else copy(books = updated + new)
+  return if (updated == books && new.isEmpty()) this else copy(books = updated + new)
 }
+
+private fun LogBook.hasLibraryCover(): Boolean =
+  cover?.startsWith("file:") == true && "/$READ_LOG_COVERS/" !in cover

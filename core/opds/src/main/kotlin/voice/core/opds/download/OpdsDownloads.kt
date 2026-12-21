@@ -218,15 +218,7 @@ internal constructor(
       // a scan may have found the file already
       val earlier = ebooks.filter { it.matches(key) || it.uri == ebook.uri }
       replaced = earlier.filter { it.matches(key) }
-      // a book downloaded again keeps the title, author, cover and series the listener gave it
-      val added =
-        ebook.copy(
-          customName = earlier.firstNotNullOfOrNull { it.customName },
-          customAuthor = earlier.firstNotNullOfOrNull { it.customAuthor },
-          customCover = earlier.firstNotNullOfOrNull { it.customCover },
-          customSeries = earlier.firstNotNullOfOrNull { it.customSeries },
-          customPart = earlier.firstNotNullOfOrNull { it.customPart },
-        )
+      val added = ebook.keepingWhatTheListenerDid(earlier)
       ebooks.filterNot { it.matches(key) || it.uri == ebook.uri } + added
     }
     // a download from before the download folder was in the app's own files, where nothing else
@@ -272,6 +264,34 @@ internal constructor(
       null
     }
   }
+}
+
+/** A book downloaded again keeps its place, its marks and the details the listener gave it. */
+internal fun Ebook.keepingWhatTheListenerDid(earlier: List<Ebook>): Ebook {
+  val named =
+    copy(
+      customName = earlier.firstNotNullOfOrNull { it.customName },
+      customAuthor = earlier.firstNotNullOfOrNull { it.customAuthor },
+      customCover = earlier.firstNotNullOfOrNull { it.customCover },
+      customSeries = earlier.firstNotNullOfOrNull { it.customSeries },
+      customPart = earlier.firstNotNullOfOrNull { it.customPart },
+    )
+  val read = earlier.maxByOrNull { it.lastOpened } ?: return named
+  return named.copy(
+    position = read.position,
+    progress = read.progress,
+    positionModified = read.positionModified,
+    lastOpened = read.lastOpened,
+    bookmarks = read.bookmarks,
+    highlights = read.highlights,
+    readiumLocator = read.readiumLocator,
+    readiumBookmarks = read.readiumBookmarks,
+    readiumHighlights = read.readiumHighlights,
+    pdfPassword = read.pdfPassword,
+    pairedAudiobook = read.pairedAudiobook,
+    unpaired = read.unpaired,
+    opdsSource = opdsSource?.copy(syncedPosition = read.opdsSource?.syncedPosition ?: 0),
+  )
 }
 
 private fun Ebook.matches(key: OpdsEntryKey): Boolean {

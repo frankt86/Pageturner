@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.File
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -80,6 +81,52 @@ class CoverSaverTest {
 
     assertFalse(saved)
     assertNull(contents.getValue(content.id).metadata.cover)
+  }
+
+  @Test
+  fun `large picked covers of ebooks and shelves shrink in place, small ones stay`() = runTest {
+    val folders = listOf("customEbookCovers", "readLogCovers").map { File(context.filesDir, it) }
+    val photos = folders.map { folder ->
+      folder.mkdirs()
+      folder.resolve("photo.jpg").also { noise(width = 3000, height = 2000, file = it) }
+    }
+    val small = folders.first().resolve("small").apply { writeText("small") }
+    val before = photos.map { it.length() }
+
+    coverSaver.shrinkPickedCovers()
+
+    photos.zip(before).forEach { (photo, size) ->
+      assertTrue(photo.length() < size)
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(photo.path, bounds)
+      assertEquals(expected = 1200 to 800, actual = bounds.outWidth to bounds.outHeight)
+    }
+    assertEquals(expected = "small", actual = small.readText())
+    folders.forEach { it.deleteRecursively() }
+  }
+
+  @Test
+  fun `a large picked file that is no image stays as it is`() = runTest {
+    val folder = File(context.filesDir, "readLogCovers").apply { mkdirs() }
+    val file = folder.resolve("broken").apply { writeBytes(ByteArray(400_000)) }
+
+    coverSaver.shrinkPickedCovers()
+
+    assertEquals(expected = 400_000, actual = file.length())
+    folder.deleteRecursively()
+  }
+
+  private fun noise(
+    width: Int,
+    height: Int,
+    file: File,
+  ) {
+    val random = Random(0)
+    val pixels = IntArray(width * height) { random.nextInt() or (0xFF shl 24) }
+    file.outputStream().use {
+      Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        .compress(Bitmap.CompressFormat.JPEG, 90, it)
+    }
   }
 
   private fun jpeg(
