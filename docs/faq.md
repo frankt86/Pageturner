@@ -99,7 +99,7 @@ If the Google backup of your phone is on, it keeps your places, bookmarks, highl
 you picked. It leaves out files that can be large, as Android skips the backup of an app over 25 MB:
 
 - Your audiobooks and ebooks. After a restore, add your folders again. Free ebooks download again on their own.
-- The natural voice. Download it again when you read aloud.
+- Books converted from Kindle, and covers read from your books. Pageturner makes them again.
 - Fonts you added. Add them again.
 
 A move from phone to phone with a cable or Wi-Fi takes these files along on Android 12 or newer.

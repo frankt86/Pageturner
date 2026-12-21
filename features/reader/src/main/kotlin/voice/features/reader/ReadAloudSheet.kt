@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,7 +17,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
@@ -28,14 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
-import java.util.Locale
 import kotlin.math.roundToInt
 import voice.core.strings.R as StringsR
 
@@ -44,8 +39,8 @@ internal fun ReadAloudSheet(
   // the size of the reader's controls
   scale: Float,
   voice: VoiceState,
-  onVoiceSelect: (natural: Boolean) -> Unit,
-  onSpeakerSelect: (NaturalSpeaker) -> Unit,
+  onVoiceSelect: (NaturalVoice) -> Unit,
+  onVoiceDownloadClick: () -> Unit,
   onSpeechRateChange: (Float) -> Unit,
   onSleepTimerSelect: (ReadAloudTimer?) -> Unit,
   onStartClick: () -> Unit,
@@ -58,39 +53,12 @@ internal fun ReadAloudSheet(
           text = stringResource(StringsR.string.reader_read_aloud),
           style = MaterialTheme.typography.titleLarge,
         )
-        Column(
-          Modifier.padding(vertical = 8.dp).selectableGroup(),
-        ) {
-          VoiceOption(
-            title = stringResource(StringsR.string.reader_voice_natural),
-            summary =
-              when {
-                voice.downloadProgress != null ->
-                  stringResource(
-                    StringsR.string.reader_voice_natural_downloading,
-                    (voice.downloadProgress * 100).toInt(),
-                  )
-                voice.downloadFailed -> stringResource(StringsR.string.reader_voice_natural_failed)
-                voice.naturalReady -> null
-                else -> stringResource(StringsR.string.reader_voice_natural_summary)
-              },
-            selected = voice.natural,
-            progress = voice.downloadProgress,
-            onClick = { onVoiceSelect(true) },
-          )
-          if (voice.natural && voice.naturalReady && voice.speakers.isNotEmpty()) {
-            SpeakerPicker(
-              speakers = voice.speakers,
-              selected = voice.speaker,
-              onSelect = onSpeakerSelect,
-            )
-          }
-          VoiceOption(
-            title = stringResource(StringsR.string.reader_voice_phone),
-            summary = stringResource(StringsR.string.reader_voice_phone_summary),
-            selected = !voice.natural,
-            progress = null,
-            onClick = { onVoiceSelect(false) },
+        VoiceStatusInfo(voice.choice.status)
+        if (voice.choice.voices.size > 1) {
+          VoicePicker(
+            voices = voice.choice.voices,
+            selected = voice.choice.selected,
+            onSelect = onVoiceSelect,
           )
         }
         val speedTitle = stringResource(StringsR.string.reader_voice_speed)
@@ -124,13 +92,33 @@ internal fun ReadAloudSheet(
             },
         )
         SleepTimerPicker(selected = voice.sleepTimer, onSelect = onSleepTimerSelect)
+        val downloads =
+          when (voice.choice.status) {
+            VoiceStatus.NotDownloaded,
+            VoiceStatus.DownloadFailed,
+            VoiceStatus.Unavailable -> true
+            VoiceStatus.Checking,
+            VoiceStatus.Ready,
+            is VoiceStatus.Downloading -> false
+          }
         Button(
-          onClick = onStartClick,
-          enabled = !voice.natural || voice.naturalReady,
+          onClick = if (downloads) onVoiceDownloadClick else onStartClick,
+          enabled = downloads || voice.choice.status == VoiceStatus.Ready,
           shapes = ButtonDefaults.shapes(),
           modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
         ) {
-          Text(stringResource(StringsR.string.reader_voice_start))
+          Text(
+            stringResource(
+              when (voice.choice.status) {
+                VoiceStatus.NotDownloaded -> StringsR.string.book_download_action
+                VoiceStatus.DownloadFailed,
+                VoiceStatus.Unavailable -> StringsR.string.common_action_try_again
+                VoiceStatus.Checking,
+                VoiceStatus.Ready,
+                is VoiceStatus.Downloading -> StringsR.string.reader_voice_start
+              },
+            ),
+          )
         }
       }
     }
@@ -180,17 +168,23 @@ private fun SleepTimerPicker(
 private val SLEEP_MINUTES = listOf(15, 30, 45, 60)
 
 @Composable
-private fun SpeakerPicker(
-  speakers: List<NaturalSpeaker>,
-  selected: NaturalSpeaker?,
-  onSelect: (NaturalSpeaker) -> Unit,
+private fun VoicePicker(
+  voices: List<NaturalVoice>,
+  selected: NaturalVoice?,
+  onSelect: (NaturalVoice) -> Unit,
 ) {
-  val accents = speakers.groupBy { it.language }
-  Column(Modifier.padding(start = 40.dp, bottom = 8.dp)) {
-    accents.forEach { (language, accentSpeakers) ->
-      if (accents.size > 1) {
+  val genders = voices.withIndex().groupBy { (_, voice) -> voice.gender }.toSortedMap()
+  Column(Modifier.padding(bottom = 8.dp)) {
+    genders.forEach { (gender, voicesOfGender) ->
+      val title =
+        when (gender) {
+          NaturalVoice.Gender.Female -> StringsR.string.reader_voice_female
+          NaturalVoice.Gender.Male -> StringsR.string.reader_voice_male
+          NaturalVoice.Gender.Unknown -> null
+        }
+      if (title != null) {
         Text(
-          text = Locale.forLanguageTag(language).displayCountry,
+          text = stringResource(title),
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.padding(top = 4.dp),
@@ -200,11 +194,12 @@ private fun SpeakerPicker(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        accentSpeakers.forEach { speaker ->
+        voicesOfGender.forEach { (index, voice) ->
           FilterChip(
-            selected = speaker == selected,
-            onClick = { onSelect(speaker) },
-            label = { Text(speaker.name) },
+            selected = voice == selected,
+            onClick = { onSelect(voice) },
+            // ux: Google only names its voices "star02" and the like
+            label = { Text(stringResource(StringsR.string.reader_voice_number, index + 1)) },
           )
         }
       }
@@ -213,36 +208,45 @@ private fun SpeakerPicker(
 }
 
 @Composable
-private fun VoiceOption(
-  title: String,
-  summary: String?,
-  selected: Boolean,
-  progress: Float?,
-  onClick: () -> Unit,
-) {
-  Row(
-    modifier =
-      Modifier.fillMaxWidth()
-        .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-        .padding(vertical = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    RadioButton(selected = selected, onClick = null)
-    Column(
-      Modifier.padding(start = 16.dp).weight(1F),
-    ) {
-      Text(text = title, style = MaterialTheme.typography.titleMedium)
-      if (summary != null) {
-        Text(
-          text = summary,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun VoiceStatusInfo(status: VoiceStatus) {
+  Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Text(
+      text = stringResource(StringsR.string.reader_voice_natural),
+      style = MaterialTheme.typography.titleMedium,
+    )
+    val progress = (status as? VoiceStatus.Downloading)?.progress
+    val info =
+      when (status) {
+        VoiceStatus.Checking,
+        VoiceStatus.Ready -> null
+        VoiceStatus.Unavailable -> stringResource(StringsR.string.reader_read_aloud_unavailable)
+        VoiceStatus.NotDownloaded -> stringResource(StringsR.string.reader_voice_natural_summary)
+        VoiceStatus.DownloadFailed -> stringResource(StringsR.string.reader_voice_natural_failed)
+        is VoiceStatus.Downloading ->
+          if (progress == null) {
+            stringResource(StringsR.string.download_notification_title)
+          } else {
+            stringResource(
+              StringsR.string.reader_voice_natural_downloading,
+              (progress * 100).toInt(),
+            )
+          }
       }
-      if (progress != null) {
+    if (info != null) {
+      Text(
+        text = info,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    if (status is VoiceStatus.Downloading) {
+      val modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+      if (progress == null) {
+        LinearProgressIndicator(modifier = modifier, gapSize = 0.dp)
+      } else {
         LinearProgressIndicator(
           progress = { progress },
-          modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+          modifier = modifier,
           gapSize = 0.dp,
           drawStopIndicator = {},
         )

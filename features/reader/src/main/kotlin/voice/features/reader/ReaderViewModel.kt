@@ -7,13 +7,11 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -111,15 +109,8 @@ internal sealed interface ReaderState {
 }
 
 internal data class VoiceState(
-  val natural: Boolean,
-  val naturalReady: Boolean,
-  /** 0 to 1 while the natural voice downloads. */
-  val downloadProgress: Float?,
-  val downloadFailed: Boolean,
+  val choice: VoiceChoice,
   val speechRate: Float,
-  /** The voices of the natural voice for the phone's language, empty if it doesn't speak it. */
-  val speakers: List<NaturalSpeaker>,
-  val speaker: NaturalSpeaker?,
   val sleepTimer: ReadAloudTimer? = null,
 )
 
@@ -132,7 +123,6 @@ internal sealed interface ReadAloudTimer {
 internal enum class ReaderMessage {
   ReadAloudUnavailable,
   NothingToReadAloud,
-  NaturalVoiceUnavailable,
   MovedToRemotePlace,
   MovedToSyncedPlace,
 }
@@ -141,8 +131,6 @@ internal enum class ReaderMessage {
 class ReaderViewModel(
   private val store: EbooksStore,
   private val settingsStore: ReaderSettingsStore,
-  private val naturalVoiceStore: ReaderNaturalVoiceStore,
-  private val naturalSpeakerStore: ReaderNaturalSpeakerStore,
   private val speechRateStore: ReaderSpeechRateStore,
   private val paceStore: ReadingPaceStore,
   private val application: Application,
@@ -186,16 +174,8 @@ class ReaderViewModel(
   private var fontImportFailed by mutableStateOf(false)
   private var themesFileFailed by mutableStateOf(false)
   private var audiobook by mutableStateOf<BookId?>(null)
-  private var naturalVoice by mutableStateOf(true)
-  private var naturalReady by mutableStateOf(false)
-  private var downloadProgress by mutableStateOf<Float?>(null)
-  private var downloadFailed by mutableStateOf(false)
+  private var voiceChoice by mutableStateOf(VoiceChoice())
   private var speechRate by mutableFloatStateOf(1F)
-  private val speakers = naturalSpeakers(Locale.getDefault())
-  private var speakerId by mutableIntStateOf(-1)
-  private val selectedSpeaker: NaturalSpeaker?
-    get() = speakers.firstOrNull { it.id == speakerId } ?: speakers.firstOrNull()
-
   private var bookmarks by mutableStateOf(emptyList<EbookPosition>())
   private var searchMatchJob: Job? = null
   private var readium by mutableStateOf<ReadiumBook?>(null)
@@ -228,6 +208,7 @@ class ReaderViewModel(
     }
     launch { readAloud.passage.collect { passage -> show(passage?.takeIf { it.book == uri }) } }
     launch { readAloud.sleepTimer.collect { sleepTimer = it } }
+    launch { readAloudVoice.choice.collect { voiceChoice = it } }
     launch { readAloud.messages.collect { messageChannel.trySend(it) } }
   }
 
@@ -244,14 +225,7 @@ class ReaderViewModel(
     scope.launch {
       paceStore.data.collect { pace = it }
     }
-    scope.launch {
-      naturalSpeakerStore.data.collect { speakerId = it }
-    }
-    scope.launch {
-      naturalReady = withContext(dispatcherProvider.io) { readAloudVoice.natural.isDownloaded }
-      naturalVoice = naturalVoiceStore.data.first()
-      if (naturalReady && naturalVoice) readAloudVoice.natural.prepare()
-    }
+    scope.launch { readAloudVoice.refresh() }
     scope.launch {
       val stored = store.data.first().firstOrNull { it.uri == uri }
       if (stored == null) {
@@ -561,13 +535,8 @@ class ReaderViewModel(
           settings = settings,
           voice =
             VoiceState(
-              natural = naturalVoice,
-              naturalReady = naturalReady,
-              downloadProgress = downloadProgress,
-              downloadFailed = downloadFailed,
+              choice = voiceChoice,
               speechRate = speechRate,
-              speakers = speakers,
-              speaker = selectedSpeaker,
               sleepTimer = sleepTimer,
             ),
           bookmarks = bookmarks,
@@ -844,19 +813,16 @@ class ReaderViewModel(
     navigator.goBack()
   }
 
-  internal fun onVoiceSelect(natural: Boolean) {
-    naturalVoice = natural
-    scope.launch { naturalVoiceStore.updateData { natural } }
-    if (natural && naturalReady) readAloudVoice.natural.prepare()
-    if (natural && !naturalReady && downloadProgress == null) {
-      downloadFailed = false
-      downloadProgress = 0F
-      scope.launch {
-        val ready = readAloudVoice.natural.download { progress -> downloadProgress = progress }
-        downloadProgress = null
-        naturalReady = ready
-        downloadFailed = !ready
-        if (ready && naturalVoice) readAloudVoice.natural.prepare()
+  internal fun onVoiceSelect(voice: NaturalVoice) {
+    scope.launch { readAloudVoice.select(voice) }
+  }
+
+  internal fun onVoiceDownloadClick() {
+    scope.launch {
+      if (voiceChoice.status == VoiceStatus.Unavailable) {
+        readAloudVoice.refresh()
+      } else {
+        val _ = readAloudVoice.download()
       }
     }
   }
@@ -864,11 +830,6 @@ class ReaderViewModel(
   internal fun onSpeechRateChange(rate: Float) {
     speechRate = rate
     scope.launch { speechRateStore.updateData { rate } }
-  }
-
-  internal fun onSpeakerSelect(speaker: NaturalSpeaker) {
-    speakerId = speaker.id
-    scope.launch { naturalSpeakerStore.updateData { speaker.id } }
   }
 
   internal fun onSleepTimerSelect(timer: ReadAloudTimer?) {

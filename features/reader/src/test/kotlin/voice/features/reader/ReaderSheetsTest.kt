@@ -1,7 +1,6 @@
 package voice.features.reader
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,18 +28,11 @@ class ReaderSheetsTest {
 
   @get:Rule val compose = createComposeRule()
 
-  private val heart = NaturalSpeaker(3, "Heart", "en-us")
-  private val bella = NaturalSpeaker(2, "Bella", "en-us")
-  private val voice =
-    VoiceState(
-      natural = true,
-      naturalReady = true,
-      downloadProgress = null,
-      downloadFailed = false,
-      speechRate = 1.2F,
-      speakers = listOf(heart, bella),
-      speaker = heart,
-    )
+  private val first = NaturalVoice("star02", NaturalVoice.Gender.Female)
+  private val second = NaturalVoice("star04", NaturalVoice.Gender.Male)
+  private val choice =
+    VoiceChoice(voices = listOf(first, second), selected = first, status = VoiceStatus.Ready)
+  private val voice = VoiceState(choice = choice, speechRate = 1.2F)
 
   private fun setContent(content: @Composable () -> Unit) {
     compose.setContent { VoiceTheme { content() } }
@@ -48,61 +40,77 @@ class ReaderSheetsTest {
 
   private fun setReadAloudSheet(
     voice: VoiceState,
-    onSpeakerSelect: (NaturalSpeaker) -> Unit = {},
+    onVoiceSelect: (NaturalVoice) -> Unit = {},
+    onVoiceDownloadClick: () -> Unit = {},
     onSleepTimerSelect: (ReadAloudTimer?) -> Unit = {},
-    onVoiceSelect: (Boolean) -> Unit = {},
+    onStartClick: () -> Unit = {},
   ) = setContent {
     ReadAloudSheet(
       scale = 1F,
       voice = voice,
       onVoiceSelect = onVoiceSelect,
-      onSpeakerSelect = onSpeakerSelect,
+      onVoiceDownloadClick = onVoiceDownloadClick,
       onSpeechRateChange = {},
       onSleepTimerSelect = onSleepTimerSelect,
-      onStartClick = {},
+      onStartClick = onStartClick,
       onDismiss = {},
     )
   }
 
   @Test
-  fun `the natural voice is ready, pick a speaker and a sleep timer`() {
-    val speakers = mutableListOf<NaturalSpeaker>()
+  fun `the voice is ready, pick another one and a sleep timer, and start`() {
+    val voices = mutableListOf<NaturalVoice>()
     val timers = mutableListOf<ReadAloudTimer?>()
+    var starts = 0
     setReadAloudSheet(
       voice.copy(sleepTimer = ReadAloudTimer.Minutes(15)),
-      onSpeakerSelect = { speakers += it },
+      onVoiceSelect = { voices += it },
       onSleepTimerSelect = { timers += it },
+      onStartClick = { starts++ },
     )
 
-    compose.onNodeWithText("Heart").assertIsSelected()
-    compose.onNodeWithText("Bella").performClick()
+    compose.onNodeWithText("Female").assertExists()
+    compose.onNodeWithText("Male").assertExists()
+    compose.onNodeWithText("Voice 1").assertIsSelected()
+    compose.onNodeWithText("Voice 2").performClick()
     compose.onNodeWithText("End of Chapter").performScrollTo().performClick()
     compose.onNodeWithText("15 minutes").performScrollTo().assertIsSelected().performClick()
     compose.onNodeWithText("1.2×").assertExists()
-    compose.onNodeWithText("Start reading").assertIsEnabled()
+    compose.onNodeWithText("Start reading").performScrollTo().performClick()
 
-    assertEquals(expected = listOf(bella), actual = speakers)
+    assertEquals(expected = listOf(second), actual = voices)
     assertEquals(expected = listOf(ReadAloudTimer.EndOfChapter, null), actual = timers)
+    assertEquals(expected = 1, actual = starts)
   }
 
   @Test
-  fun `the natural voice downloads, the sheet shows how far and can't start yet`() {
-    setReadAloudSheet(voice.copy(naturalReady = false, downloadProgress = 0.42F))
+  fun `the voice downloads, the sheet shows how far and can't start yet`() {
+    val status = VoiceStatus.Downloading(0.42F)
+    setReadAloudSheet(voice.copy(choice = choice.copy(status = status)))
 
     compose.onNodeWithText("Downloading the voice… 42%").assertExists()
-    compose.onNodeWithText("Heart").assertDoesNotExist()
     compose.onNodeWithText("Start reading").assertIsNotEnabled()
   }
 
   @Test
-  fun `the natural voice didn't download, tap to try again`() {
+  fun `the voice downloads and its size isn't known yet`() {
+    val status = VoiceStatus.Downloading(progress = null)
+    setReadAloudSheet(voice.copy(choice = choice.copy(status = status)))
+
+    compose.onNodeWithText("Downloading…").assertExists()
+    compose.onNodeWithText("Start reading").assertIsNotEnabled()
+  }
+
+  @Test
+  fun `the voice didn't download, try again`() {
     var tries = 0
     setReadAloudSheet(
-      voice.copy(naturalReady = false, downloadFailed = true),
-      onVoiceSelect = { if (it) tries++ },
+      voice.copy(choice = choice.copy(status = VoiceStatus.DownloadFailed)),
+      onVoiceDownloadClick = { tries++ },
     )
 
-    compose.onNodeWithText("The voice couldn't be downloaded. Tap to try again.").performClick()
+    compose.onNodeWithText("The voice couldn't be downloaded. Tap to try again.").assertExists()
+    compose.onNodeWithText("Try again").performScrollTo().performClick()
 
     assertEquals(expected = 1, actual = tries)
   }

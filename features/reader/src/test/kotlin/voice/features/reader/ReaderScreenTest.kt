@@ -15,9 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.coEvery
 import io.mockk.every
-import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -25,7 +23,6 @@ import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -61,8 +58,10 @@ class ReaderScreenTest {
   private fun setContent(
     uri: Uri,
     vararg ebooks: Ebook,
+    voices: List<NaturalVoice>? = null,
   ): ReaderEnvironment {
     val environment = ReaderEnvironment(ebooks.toList(), DispatcherProvider())
+    if (voices != null) environment.voiceCatalog.voices = voices
     rootGraph =
       object : ReaderGraph {
         override val readerViewModelFactory =
@@ -93,10 +92,10 @@ class ReaderScreenTest {
     }
   }
 
-  private fun showPdf(): ReaderEnvironment {
+  private fun showPdf(voices: List<NaturalVoice>? = null): ReaderEnvironment {
     mockkStatic("voice.core.ebook.PdfPagesKt")
     every { openPdf(any(), any(), any()) } returns pdfPages()
-    return setContent(pdf.uri, pdf).also { waitForDescription("Display") }
+    return setContent(pdf.uri, pdf, voices = voices).also { waitForDescription("Display") }
   }
 
   @Test
@@ -154,23 +153,33 @@ class ReaderScreenTest {
   }
 
   @Test
-  fun `read aloud asks for the voice first, and the natural one has to be downloaded`() {
-    val _ = showPdf()
+  fun `download the voice first, then start reading aloud`() {
+    val environment = showPdf()
+
+    compose.onNodeWithContentDescription("Read aloud").performClick()
+    compose.onNodeWithText("Sounds like a person reading. Downloads once.").assertExists()
+    compose.onNodeWithText("Start reading").assertDoesNotExist()
+    compose.onNodeWithText("Download").performScrollTo().performClick()
+
+    waitForText("Start reading")
+    compose.onNodeWithText("Start reading").performScrollTo().performClick()
+    waitForDescription("Pause")
+    compose.waitUntil(10_000) { environment.speechPlayer.played.isNotEmpty() }
+  }
+
+  @Test
+  fun `a phone without a natural voice says so`() {
+    val environment = showPdf(voices = emptyList())
 
     compose.onNodeWithContentDescription("Read aloud").performClick()
 
-    compose.onNodeWithText("Start reading").performScrollTo().assertIsNotEnabled()
-    compose.onNodeWithText("Phone voice").performScrollTo().performClick()
-    compose.onNodeWithText("Start reading").performScrollTo().assertIsEnabled()
+    compose.onNodeWithText("Reading aloud isn't available on this device").assertExists()
+    compose.onNodeWithText("Start reading").assertDoesNotExist()
+    assertEquals(expected = emptyList(), actual = environment.speechPlayer.played)
   }
 
   @Test
   fun `the controls of a book read aloud pause it, play it and close it`() {
-    mockkConstructor(ReadAloud::class)
-    coEvery { anyConstructed<ReadAloud>().speak(any(), any(), any()) } coAnswers
-      {
-        awaitCancellation()
-      }
     val environment = showPdf()
     compose.onNodeWithContentDescription("Stop reading aloud").assertDoesNotExist()
 

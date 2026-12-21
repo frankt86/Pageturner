@@ -13,8 +13,10 @@ Pageturner goes online only for these features:
   and from the providers of the audio series. The ebook list and search come from Project Gutenberg. When you open a
   title, play a sample, stream, add or download it, its provider receives the request. Pageturner checks for new
   episodes when you open an audio series in your library. Podcast providers can put ads in the audio.
-- **Natural voice:** when you pick the natural read-aloud voice, Pageturner downloads it once from GitHub. Reading aloud
-  then runs on your phone, and the text of your books stays on it.
+- **Natural voice:** the read-aloud voice comes from Google's speech service on your phone, which downloads it once from
+  Google. Pageturner gives the text it reads aloud to that service, and the voice is made on your phone. Pageturner finds
+  the voice with Google's ML Kit, which sends Google technical data about its use, like the app, the phone model and
+  errors.
 
 Pageturner sends your username and password only to the catalog or server you entered them for.
 

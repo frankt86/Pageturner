@@ -25,6 +25,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Changed
 
+- Reading aloud has one voice: Google's natural voice, which runs on your phone. It needs a recent phone, like a Pixel 8 or newer. The Kokoro voice and the **Phone voice** are gone, and the files of the Kokoro voice are deleted from your phone.
 - The reader has one book engine. Every EPUB and Kindle book shows with its pictures, headings, links and footnotes. The plain text engine and the **New book engine (beta)** switch are gone. Your place, bookmarks and highlights from the plain text engine move over the first time you open a book.
 - Centered text, **Ligatures** and scrolling **By screen** work in every EPUB and Kindle book.
 - The chapter and page show at the bottom of the page, unless **Show progress** is **Never**.

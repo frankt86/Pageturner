@@ -8,30 +8,19 @@ import kotlinx.serialization.builtins.serializer
 import voice.core.data.ReadingPace
 import voice.core.datastore.VoiceDataStoreFactory
 
-/**
- * Whether reading aloud uses the downloaded natural voice instead of the phone's text-to-speech
- * voice.
- */
+/** The name of the voice that reads aloud, empty for the first one of the phone's language. */
 @SingleIn(AppScope::class)
-class ReaderNaturalVoiceStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {
+class ReaderVoiceNameStore(store: DataStore<String>) : DataStore<String> by store {
 
   @Inject
   constructor(
     factory: VoiceDataStoreFactory,
   ) : this(
-    factory.boolean("readerNaturalVoice", defaultValue = true),
-  )
-}
-
-/** Which voice of the natural voice reads aloud, -1 for the default one of the phone's language. */
-@SingleIn(AppScope::class)
-class ReaderNaturalSpeakerStore(store: DataStore<Int>) : DataStore<Int> by store {
-
-  @Inject
-  constructor(
-    factory: VoiceDataStoreFactory,
-  ) : this(
-    factory.int("readerNaturalSpeaker", defaultValue = -1),
+    factory.create(
+      serializer = String.serializer(),
+      defaultValue = "",
+      fileName = "readerVoiceName",
+    ),
   )
 }
 
