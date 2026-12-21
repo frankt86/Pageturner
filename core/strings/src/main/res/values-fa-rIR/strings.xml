@@ -653,6 +653,7 @@
     <string name="reader.move_down">انتقال به پایین</string>
     <string name="reader.move_up">انتقال به بالا</string>
     <string name="reader.moved_to_remote_place">به جایتان در Komga رفت</string>
+    <string name="reader.moved_to_synced_place">به جایتان در دستگاهی دیگر رفت</string>
     <string name="reader.nothing">هیچ</string>
     <string name="reader.nothing_to_read_aloud">اینجا متنی برای خواندن با صدای بلند نیست</string>
     <string name="reader.one_handed">دکمه‌ها در پایین</string>

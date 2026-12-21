@@ -28,6 +28,7 @@ import voice.core.data.Ebook
 import voice.core.data.EditionPlace
 import voice.core.data.HighlightColor
 import voice.core.data.ReadingPace
+import voice.core.data.ReadiumHighlight
 import voice.core.data.chapterIn
 import voice.core.logging.api.Logger
 
@@ -320,13 +321,28 @@ internal suspend fun readiumBook(
     publication = publication,
     positions = positions,
     locator = locator,
-    bookmarks = ebook.readiumBookmarks.mapNotNull { it.toLocator() },
-    highlights =
-      ebook.readiumHighlights.mapNotNull { highlight ->
-        highlight.locator.toLocator()?.let { LocatedHighlight(it, highlight.color, highlight.note) }
-      },
+    bookmarks = ebook.locatedBookmarks(),
+    highlights = ebook.locatedHighlights(),
   )
 }
+
+internal fun Ebook.locatedBookmarks(): List<Locator> =
+  readiumBookmarks.mapNotNull { it.toLocator() }.sortedBy { it.locations.totalProgression ?: 0.0 }
+
+internal fun Ebook.locatedHighlights(): List<LocatedHighlight> =
+  readiumHighlights
+    .mapNotNull { it.located() }
+    .sortedBy { it.locator.locations.totalProgression ?: 0.0 }
+
+internal fun ReadiumHighlight.located(): LocatedHighlight? =
+  locator.toLocator()?.let { LocatedHighlight(it, color, note) }
+
+internal fun LocatedHighlight.stored(): ReadiumHighlight =
+  ReadiumHighlight(locator.toJsonString(), color, note)
+
+// guard: the navigator's locator can differ from the same one read from the store, and then a mark
+// just made wouldn't be found again
+internal fun Locator.asStored(): Locator = toJsonString().toLocator() ?: this
 
 internal fun String.toLocator(): Locator? {
   return try {

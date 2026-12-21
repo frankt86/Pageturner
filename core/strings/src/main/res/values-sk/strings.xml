@@ -725,6 +725,7 @@
     <string name="reader.move_down">Posunúť nadol</string>
     <string name="reader.move_up">Posunúť nahor</string>
     <string name="reader.moved_to_remote_place">Presunuté na vaše miesto z Komga</string>
+    <string name="reader.moved_to_synced_place">Presunuté na vaše miesto z iného zariadenia</string>
     <string name="reader.nothing">Nič</string>
     <string name="reader.nothing_to_read_aloud">Nie je tu žiadny text na predčítanie</string>
     <string name="reader.one_handed">Tlačidlá dole</string>

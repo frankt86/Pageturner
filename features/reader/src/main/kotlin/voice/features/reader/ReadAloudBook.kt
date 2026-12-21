@@ -8,6 +8,7 @@ import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.services.content.Content
 import org.readium.r2.shared.publication.services.content.content
+import org.readium.r2.shared.publication.services.locateProgression
 import voice.core.common.DispatcherProvider
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
@@ -193,7 +194,10 @@ internal class ReadiumReadAloudBook(
     from: Locator?,
   ): EbookPosition {
     val locator =
-      from ?: ebook.readiumLocator?.toLocator() ?: book.locator ?: return EbookPosition()
+      from
+        ?: ebook.readiumLocator?.takeUnless { ebook.hasOldPlace }?.toLocator()
+        ?: ebook.progress.takeIf { it > 0F }?.let { publication.locateProgression(it.toDouble()) }
+        ?: return EbookPosition()
     val index = files.indexOf(locator.href.removeFragment())
     if (index == -1) return EbookPosition()
     val (section, paragraphs) = read(index)

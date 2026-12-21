@@ -653,6 +653,7 @@
     <string name="reader.move_down">Flyt ned</string>
     <string name="reader.move_up">Flyt op</string>
     <string name="reader.moved_to_remote_place">Flyttet til dit sted fra Komga</string>
+    <string name="reader.moved_to_synced_place">Flyttet til dit sted fra en anden enhed</string>
     <string name="reader.nothing">Intet</string>
     <string name="reader.nothing_to_read_aloud">Der er ingen tekst at læse højt her</string>
     <string name="reader.one_handed">Knapper nederst</string>

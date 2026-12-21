@@ -135,6 +135,11 @@ class ReadAloudPlayback(
     }
   }
 
+  // order: known before the place is stored, so the reader doesn't take it for a synced one
+  private var lastSaved: Pair<Uri, Long>? = null
+
+  internal fun savedAt(book: Uri): Long = lastSaved?.takeIf { it.first == book }?.second ?: 0
+
   internal fun setSleepTimer(timer: ReadAloudTimer?) {
     sleepTimer.value = timer
   }
@@ -332,7 +337,10 @@ class ReadAloudPlayback(
     loaded: Loaded,
     range: IntRange,
   ) {
-    val now = clock.now().toEpochMilliseconds()
+    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri }
+    // guard: a place synced from a device with a clock ahead would win over each new one
+    val now = maxOf(clock.now().toEpochMilliseconds(), (ebook?.positionModified ?: 0) + 1)
+    lastSaved = loaded.ebook.uri to now
     val moved = loaded.book.save(loaded.ebook, loaded.section, range).copy(positionModified = now)
     loaded.ebook = moved
     if (shown == null || shown == moved.uri) {

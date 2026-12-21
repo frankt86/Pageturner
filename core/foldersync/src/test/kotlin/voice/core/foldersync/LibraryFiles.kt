@@ -12,6 +12,9 @@ import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
+import voice.core.data.syncKey
 
 private const val AUTHORITY = "com.android.externalstorage.documents"
 
@@ -124,3 +127,23 @@ internal fun Bookmark.synced(
     addedAt = addedAt.toEpochMilliseconds(),
     changedAt = changedAt,
   )
+
+fun ebook(
+  tree: String = "primary:Audiobooks",
+  path: String = "Orbit.epub",
+  name: String = "Orbit",
+  fileSize: Long = 10,
+  progress: Float = 0F,
+  movedAt: Long = 0,
+): Ebook =
+  Ebook(
+    uri = DocumentsContract.buildDocumentUriUsingTree(folder(tree), "$tree/$path"),
+    name = name,
+    format = EbookFormat.Epub,
+    fileSize = fileSize,
+    progress = progress,
+    lastOpened = movedAt,
+    positionModified = movedAt,
+  )
+
+fun Ebook.key(): String = syncKey()!!
