@@ -514,14 +514,23 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `an ebook without text doesn't replace what plays`() = scope.runTest {
+  fun `an ebook without text doesn't replace what plays`() {
     val item = ebookItem()
     coEvery { mediaItemProvider.item(item.mediaId) } returns item
     coEvery { players.load(any()) } returns false
 
-    val result = setFromCar(MediaItem.Builder().setMediaId(item.mediaId).build())
+    val result =
+      callback(serviceLikeScope())
+        .onSetMediaItems(
+          session,
+          controller(ANDROID_AUTO_PACKAGE, OTHER_UID),
+          mutableListOf(MediaItem.Builder().setMediaId(item.mediaId).build()),
+          0,
+          0,
+        )
 
-    assertTrue(runCatching { result.get() }.isFailure)
+    val exception = assertFailsWith<ExecutionException> { result.get() }
+    assertIs<UnsupportedOperationException>(exception.cause)
   }
 
   @Test
