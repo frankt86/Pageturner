@@ -1,7 +1,6 @@
 package voice.features.bookOverview.overview
 
 import android.net.Uri
-import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.Lifecycle
 import app.cash.turbine.test
@@ -1343,7 +1342,7 @@ class BookOverviewViewModelTest {
   fun `an ebook is read aloud, continue reading pauses and goes on with it`() = runTest {
     val ebook =
       Ebook(
-        uri = "content://books/emma.epub".toUri(),
+        uri = mockk<Uri>(),
         name = "Emma",
         format = EbookFormat.Epub,
         lastOpened = 1_000,

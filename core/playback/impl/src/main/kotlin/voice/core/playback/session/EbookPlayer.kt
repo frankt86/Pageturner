@@ -77,6 +77,7 @@ class EbookPlayer(
       Player.COMMAND_SEEK_TO_NEXT,
       Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> skip { it }
       Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM -> ebookPlayback.seekTo(positionMs.milliseconds)
+      else -> Unit
     }
     return Futures.immediateVoidFuture()
   }
