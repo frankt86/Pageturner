@@ -60,7 +60,7 @@ class ReaderActionsTest {
   private val scope = TestScope()
   private val dispatcher = StandardTestDispatcher(scope.testScheduler)
   private val dispatchers = DispatcherProvider(dispatcher, dispatcher, dispatcher, dispatcher)
-  private val epub by lazy { ebook(folder.newFile("book.epub").also(::writeEpub)) }
+  private val epub by lazy { ebook(folder.newFile("book.epub").also(::writeChaptersEpub)) }
   private val pdf by lazy { ebook(folder.newFile("book.pdf"), EbookFormat.Pdf) }
   private val spoken = mutableListOf<String>()
 
@@ -227,13 +227,13 @@ class ReaderActionsTest {
     val later = viewModel.onReadiumHighlightAdd(second, HighlightColor.Blue)!!
     val _ = viewModel.onReadiumHighlightAdd(first, HighlightColor.Yellow)
     assertEquals(
-      expected = listOf(first, second),
+      expected = listOf(first.asStored(), second.asStored()),
       actual = viewModel.book.highlights.map { it.locator },
     )
 
     viewModel.onReadiumHighlightChange(later, HighlightColor.Pink, "Remember")
     scope.runCurrent()
-    val changed = environment.stored(epub.uri).readiumHighlights.last()
+    val changed = environment.stored(epub.uri).readiumHighlights.first()
     assertEquals(expected = HighlightColor.Pink, actual = changed.color)
     assertEquals(expected = "Remember", actual = changed.note)
 

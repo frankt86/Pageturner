@@ -183,7 +183,7 @@ internal fun audiobook(vararg chapterNames: String): Book {
 }
 
 /** A book with the chapters Launch and Return. Each is long enough for several of its pages. */
-internal fun writeEpub(file: File) {
+internal fun writeChaptersEpub(file: File) {
   // random letters, as text that packs well would make a chapter one page
   val random = Random(1)
   fun filler() =
