@@ -1338,13 +1338,13 @@ class BookOverviewViewModelTest {
   fun `book 2 plays its last seconds, continue listening shows up next once it stops`() = runTest {
     val second = book(series = "Saga", part = "2", time = 17_000)
     val third = book(series = "Saga", part = "3", time = 0)
-    val playStateManager =
-      PlayStateManager().apply { playState = PlayStateManager.PlayState.Playing(second.id) }
+    val playState =
+      MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(second.id))
     val viewModel =
       viewModel(
         books = listOf(second, third),
         currentBookId = second.id,
-        playStateManager = playStateManager,
+        playStateManager = PlayStateManager(playState),
       )
 
     backgroundScope
@@ -1357,7 +1357,7 @@ class BookOverviewViewModelTest {
         assertEquals(expected = second.id, actual = playing.hero?.value?.id)
         assertEquals(expected = false, actual = playing.upNext)
 
-        playStateManager.playState = PlayStateManager.PlayState.Paused
+        playState.value = PlayStateManager.PlayState.Paused
 
         val stopped = awaitItem()
         assertEquals(expected = third.id, actual = stopped.hero?.value?.id)

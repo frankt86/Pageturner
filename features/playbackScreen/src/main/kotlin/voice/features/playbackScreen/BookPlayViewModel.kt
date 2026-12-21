@@ -146,13 +146,13 @@ class BookPlayViewModel(
       .collectAsState()
 
     val book = livePlaybackState?.let(persistedBook::overlay) ?: persistedBook
-    val isPlaying =
-      livePlaybackState?.isPlaying
+    val showsPauseButton =
+      livePlaybackState?.showsPauseButton
         ?: (managerPlayState == PlayStateManager.PlayState.Playing(bookId))
 
     val currentMark = book.currentChapter.markForPosition(book.content.positionInChapter)
     val positionInCurrentMark =
-      if (isPlaying && currentMark.durationMs > 0) {
+      if (showsPauseButton && currentMark.durationMs > 0) {
         val relativePosition = book.content.positionInChapter - currentMark.startMs
         relativePosition.coerceIn(0L, currentMark.durationMs)
       } else {
@@ -171,7 +171,7 @@ class BookPlayViewModel(
     val lastJump = remember { historyRecorder.lastJump }.collectAsState().value
     // a book counts as completed in its last seconds, and a pause there would rewind it
     val upNext =
-      if (book.category == BookCategory.FINISHED && !isPlaying) {
+      if (book.category == BookCategory.FINISHED && !showsPauseButton) {
         remember {
             combine(bookRepository.flow(), ebooksStore.data) { books, ebooks ->
                 books.find { it.id == bookId }?.let { nextInSeries(it, books, ebooks) }
@@ -189,7 +189,7 @@ class BookPlayViewModel(
       remember(ebooks, book.name, book.author, book.series, book.part) { ebooks.ebookOf(book) }
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
-      playing = isPlaying,
+      playing = showsPauseButton,
       playbackFailure = livePlaybackState?.failure,
       title = book.name,
       author = book.author,

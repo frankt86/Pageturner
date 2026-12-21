@@ -8,6 +8,7 @@ import voice.core.data.BookId
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.overview.BookOverviewItemViewState
+import voice.features.bookOverview.overview.BookTime
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.features.bookOverview.overview.BookOverviewViewState
 import voice.features.bookOverview.overview.LibraryItem
@@ -62,7 +63,7 @@ private fun screenshotState(): BookOverviewViewState {
       cover = null,
       progress = progress,
       id = BookId(name),
-      remainingTime = remaining,
+      time = if (ebook) BookTime.Ebook(remaining) else BookTime.Remaining(remaining),
       isEbook = ebook,
     )
   val echoes = KioskModeDemoData.echoesOfTomorrow

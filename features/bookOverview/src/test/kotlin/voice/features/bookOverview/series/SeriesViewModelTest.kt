@@ -59,7 +59,8 @@ class SeriesViewModelTest {
   private val playerController = mockk<PlayerController>(relaxed = true)
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val books = MutableStateFlow<List<Book>>(emptyList())
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val ebooks = MemoryDataStore<List<Ebook>>(emptyList())
 
   @Test
@@ -151,7 +152,7 @@ class SeriesViewModelTest {
     val second = book(series = "Saga", part = "2", time = 0)
     books.value = listOf(first, second)
     currentBookStore.updateData { second.id }
-    playStateManager.playState = PlayStateManager.PlayState.Playing(second.id)
+    playState.value = PlayStateManager.PlayState.Playing(second.id)
 
     testState {
       val state = awaitItem()!!
@@ -165,7 +166,7 @@ class SeriesViewModelTest {
         actual = state.books.map { it.current to it.playing },
       )
 
-      playStateManager.playState = PlayStateManager.PlayState.Paused
+      playState.value = PlayStateManager.PlayState.Paused
       val paused = awaitItem()!!
       assertEquals(
         expected =
@@ -339,7 +340,7 @@ class SeriesViewModelTest {
       navigator = navigator,
       playerController = playerController,
       currentBookStore = CurrentBookStore(currentBookStore),
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       dispatcherProvider = dispatcherProvider,
       name = "Saga",
     )
