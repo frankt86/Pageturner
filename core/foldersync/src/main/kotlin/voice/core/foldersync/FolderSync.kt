@@ -39,6 +39,7 @@ public class FolderSync
 internal constructor(
   private val context: Context,
   private val syncFiles: SyncFiles,
+  private val ebookSync: EbookSync,
   private val audiobookFolders: AudiobookFolders,
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
@@ -73,9 +74,10 @@ internal constructor(
         audiobookFolders.all(),
         bookRepository.flow(),
         bookmarkRepo.flow(),
+        ebookSync.changes,
         // guard: so a book becomes the current one once the scan is done
         mediaScanTrigger.scannerActive,
-      ) { _, _, _, _ ->
+      ) { _, _, _, _, _ ->
       }
       .debounce(3.seconds)
       .collect { sync() }
@@ -106,7 +108,8 @@ internal constructor(
     // deletions made here
     if (!syncFiles.canWrite(folder)) return
     val books = bookRepository.all().keyedIn(folder)
-    if (books.isEmpty()) return
+    val ebooks = ebookSync.ebooksIn(folder)
+    if (books.isEmpty() && ebooks.isEmpty()) return
     val bookmarks = bookmarkRepo.flow().first().groupBy { it.chapterId }
     // guard: writing without its own file would lose the times in it, so the folder waits for the
     // next sync
@@ -142,10 +145,14 @@ internal constructor(
       synced[key] = synced.getValue(key).copy(place = saved)
     }
     // guard: books that are missing for now, like on an SD card that's out, keep their entry
-    val file = SyncFile((own + synced).filterValues { it != SyncedBook() })
-    // product: a folder without a book that was played, edited, hidden or bookmarked gets no .voice
-    // folder
-    if (file != (ownFile ?: SyncFile(emptyMap()))) {
+    val file =
+      SyncFile(
+        books = (own + synced).filterValues { it != SyncedBook() },
+        ebooks = ebookSync.sync(ebooks, ownFile, others, now),
+      )
+    // product: a folder without a book that was played, read, edited, hidden or bookmarked gets no
+    // .voice folder
+    if (file != (ownFile ?: SyncFile())) {
       syncFiles.write(folder, ownFileName, file)
     }
   }

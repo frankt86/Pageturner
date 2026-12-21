@@ -1,6 +1,7 @@
 package voice.core.data
 
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,6 +76,22 @@ class FileFingerprintTest {
     assertNotEquals(illegal = phone.syncKey(), actual = phone.reversed().syncKey())
     assertNotEquals(illegal = phone.syncKey(), actual = listOf(phone.first()).syncKey())
     assertNull(emptyList<Chapter>().syncKey())
+  }
+
+  @Test
+  fun `an ebook has the same key on every device`() {
+    fun ebook(
+      uri: String,
+      size: Long = 10,
+    ) = Ebook(uri = uri.toUri(), name = "Orbit", format = EbookFormat.Epub, fileSize = size)
+
+    val phone =
+      ebook("content://com.android.externalstorage.documents/document/primary%3ABooks%2FOrbit.epub")
+    val tablet = ebook("file:///storage/emulated/0/Other/Orbit.epub")
+
+    assertEquals(expected = phone.syncKey(), actual = tablet.syncKey())
+    assertNotEquals(illegal = phone.syncKey(), actual = phone.copy(fileSize = 20).syncKey())
+    assertNull(phone.copy(fileSize = 0).syncKey())
   }
 
   private fun chapter(

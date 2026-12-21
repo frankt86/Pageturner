@@ -653,6 +653,7 @@
     <string name="reader.move_down">Mozgatás le</string>
     <string name="reader.move_up">Mozgatás fel</string>
     <string name="reader.moved_to_remote_place">Ugrás a Komgában mentett helyére</string>
+    <string name="reader.moved_to_synced_place">Ugrás a másik eszközön mentett helyére</string>
     <string name="reader.nothing">Semmi</string>
     <string name="reader.nothing_to_read_aloud">Itt nincs felolvasható szöveg</string>
     <string name="reader.one_handed">Gombok alul</string>

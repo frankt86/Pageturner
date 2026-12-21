@@ -1,5 +1,6 @@
 package voice.core.data
 
+import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import java.security.MessageDigest
@@ -13,32 +14,42 @@ public fun List<Chapter>.fingerprints(): List<FileFingerprint>? = map {
   it.fingerprint() ?: return null
 }
 
-public fun List<Chapter>.syncKey(): String? {
-  val fingerprints = fingerprints()?.takeIf { it.isNotEmpty() } ?: return null
+public fun List<Chapter>.syncKey(): String? =
+  fingerprints()?.takeIf { it.isNotEmpty() }?.syncKeyOfFiles()
+
+public fun Ebook.syncKey(): String? =
+  fingerprint(uri, fileSize)?.let { listOf(it) }?.syncKeyOfFiles()
+
+private fun List<FileFingerprint>.syncKeyOfFiles(): String {
   // guard: a file name can't contain a slash
-  val text = fingerprints.joinToString(separator = "") { "${it.name}/${it.size}\n" }
-  return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString(
-    separator = "",
-  ) {
-    "%02x".format(it)
-  }
+  val text = joinToString(separator = "") { "${it.name}/${it.size}\n" }
+  return text.sha256()
 }
 
-private fun Chapter.fingerprint(): FileFingerprint? {
+public fun String.sha256(): String =
+  MessageDigest.getInstance("SHA-256").digest(toByteArray()).joinToString(separator = "") {
+    "%02x".format(it)
+  }
+
+private fun Chapter.fingerprint(): FileFingerprint? = fingerprint(id.value.toUri(), fileSize)
+
+private fun fingerprint(
+  uri: Uri,
+  size: Long,
+): FileFingerprint? {
   // platform: some providers don't report sizes, and a name like 01.mp3 alone says nothing
-  if (fileSize <= 0) return null
-  return id.fileName()?.let { FileFingerprint(name = it, size = fileSize) }
+  if (size <= 0) return null
+  return uri.fileName()?.let { FileFingerprint(name = it, size = size) }
 }
 
 // platform: other providers have ids without the path, which usually stay the same when a file
 // moves
-private fun ChapterId.fileName(): String? {
-  val uri = value.toUri()
+private fun Uri.fileName(): String? {
   return when {
-    uri.scheme == "file" -> uri.lastPathSegment
-    uri.authority == "com.android.externalstorage.documents" ->
+    scheme == "file" -> lastPathSegment
+    authority == "com.android.externalstorage.documents" ->
       try {
-        DocumentsContract.getDocumentId(uri).substringAfter(':').substringAfterLast('/')
+        DocumentsContract.getDocumentId(this).substringAfter(':').substringAfterLast('/')
       } catch (_: IllegalArgumentException) {
         null
       }

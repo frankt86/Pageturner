@@ -653,6 +653,7 @@
     <string name="reader.move_down">Liiguta alla</string>
     <string name="reader.move_up">Liiguta üles</string>
     <string name="reader.moved_to_remote_place">Viidi sinu kohale Komgast</string>
+    <string name="reader.moved_to_synced_place">Viidi sinu kohale teisest seadmest</string>
     <string name="reader.nothing">Mitte midagi</string>
     <string name="reader.nothing_to_read_aloud">Siin pole teksti, mida ette lugeda</string>
     <string name="reader.one_handed">Nupud all</string>

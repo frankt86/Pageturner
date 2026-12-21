@@ -299,8 +299,6 @@ timer again. Shake it in the 30 seconds after it stopped to read on.
 
 Pageturner can't do these things:
 
-- Your own title, author, series and part for an ebook syncing to your other devices through the library folder, like
-  they do for audiobooks. They stay on this phone.
 - Changing which key does what. Keys and shortcuts are fixed.
 - Removing a font you added.
 - Changing only some of the book's styling, like the body text while keeping its headings. **Book's own style** keeps all of

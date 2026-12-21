@@ -10,7 +10,12 @@ import voice.core.data.Bookmark
  * folder. Books are known by their [voice.core.data.syncKey], because their ids differ on every
  * device.
  */
-@Serializable internal data class SyncFile(val books: Map<String, SyncedBook>)
+@Serializable
+internal data class SyncFile(
+  val books: Map<String, SyncedBook> = emptyMap(),
+  // compat: null in a file from before ebooks synced, so the ebooks here count as not synced yet
+  val ebooks: Map<String, SyncedEbook>? = null,
+)
 
 /**
  * compat: Every field has its own time, so an app that doesn't know a field yet never overwrites

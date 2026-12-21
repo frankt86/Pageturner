@@ -1157,6 +1157,8 @@
     <string name="reader.move_up">Move up</string>
     <!-- Snackbar in the ebook reader when the book was opened at the place here, and a newer place from the Komga server came in a moment later, so the reader jumps there. Komga is a product name. -->
     <string name="reader.moved_to_remote_place">Moved to your place from Komga</string>
+    <!-- Snackbar in the ebook reader when another device of the reader, which shares the library folder, was further in the open book, so the reader jumps to the place from there. -->
+    <string name="reader.moved_to_synced_place">Moved to your place from another device</string>
     <!-- Choice in the ebook reader settings for a tap, double tap, page header or page footer that does or shows nothing. -->
     <string name="reader.nothing">Nothing</string>
     <!-- Snackbar in the ebook reader when there is no text to read aloud, e.g. a scanned PDF. -->

@@ -23,6 +23,7 @@ import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.OpdsSource
 import voice.core.data.store.EbooksStore
+import voice.core.documentfile.FileBasedDocumentFile
 
 @RunWith(AndroidJUnit4::class)
 class EbookScannerTest {
@@ -73,6 +74,22 @@ class EbookScannerTest {
     val saved = store.data.first().single()
     assertTrue(saved.metadataRead)
     assertContentEquals(expected = coverBytes, actual = File(saved.cover!!).readBytes())
+  }
+
+  @Test
+  fun `the size of a known book is filled in and follows the file`() = runTest {
+    val file = FileBasedDocumentFile(epubFile)
+    assertEquals(expected = 0, actual = store.data.first().single().fileSize)
+    store.updateData { ebooks -> ebooks.map { it.copy(opdsSource = null, progress = 0.5F) } }
+
+    scanner.scan(listOf(file))
+    val scanned = store.data.first().single()
+    assertEquals(expected = epubFile.length(), actual = scanned.fileSize)
+    assertEquals(expected = 0.5F, actual = scanned.progress)
+
+    epubFile.appendBytes(byteArrayOf(0))
+    scanner.scan(listOf(FileBasedDocumentFile(epubFile)))
+    assertEquals(expected = epubFile.length(), actual = store.data.first().single().fileSize)
   }
 
   @Test

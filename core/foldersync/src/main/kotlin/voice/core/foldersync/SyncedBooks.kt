@@ -47,7 +47,7 @@ internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
 }
 
 // guard: a null value goes back to the files, which still has to reach the other devices
-private fun SyncedText.isFrom(files: String?): Boolean = value != null && value == files
+internal fun SyncedText.isFrom(files: String?): Boolean = value != null && value == files
 
 private fun List<Book>.played(): Book = maxBy { it.content.lastPlayedAt }
 
@@ -61,7 +61,7 @@ internal fun BookContent.place(): SyncedPlace? {
   )
 }
 
-private fun syncedText(
+internal fun syncedText(
   custom: String?,
   files: String?,
   own: SyncedText?,
@@ -77,7 +77,7 @@ private fun syncedText(
     else -> SyncedText(custom, changedAt = if (ownFileExists) now else 0)
   }
 
-private fun syncedHidden(
+internal fun syncedHidden(
   hidden: Boolean,
   own: SyncedFlag?,
   ownFileExists: Boolean,
@@ -135,7 +135,7 @@ private fun SyncedBook.bookmarkChangedAt(id: Uuid): Long {
   return bookmarks[id]?.changedAt ?: deletedBookmarks[id] ?: Long.MIN_VALUE
 }
 
-private inline fun <T : Any> newer(
+internal inline fun <T : Any> newer(
   mine: T?,
   other: T?,
   time: (T) -> Long,

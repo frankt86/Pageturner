@@ -149,6 +149,7 @@ internal fun ReaderScreen(
   val naturalVoiceUnavailableMessage =
     stringResource(StringsR.string.reader_voice_natural_unavailable)
   val movedToRemotePlaceMessage = stringResource(StringsR.string.reader_moved_to_remote_place)
+  val movedToSyncedPlaceMessage = stringResource(StringsR.string.reader_moved_to_synced_place)
   LaunchedEffect(viewModel) {
     viewModel.messages.collect { message ->
       snackbarHostState.showSnackbar(
@@ -157,6 +158,7 @@ internal fun ReaderScreen(
           ReaderMessage.NothingToReadAloud -> nothingToReadMessage
           ReaderMessage.NaturalVoiceUnavailable -> naturalVoiceUnavailableMessage
           ReaderMessage.MovedToRemotePlace -> movedToRemotePlaceMessage
+          ReaderMessage.MovedToSyncedPlace -> movedToSyncedPlaceMessage
         },
       )
     }

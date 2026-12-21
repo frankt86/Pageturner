@@ -26,12 +26,12 @@ internal fun Ebook.withCategory(
 ): Ebook =
   when (category) {
     BookCategory.NOT_STARTED -> fromStart(now).copy(lastOpened = 0)
-    // a finished book starts over
     BookCategory.CURRENT ->
-      if (this.category == BookCategory.FINISHED) {
-        fromStart(now).copy(lastOpened = now)
-      } else {
-        copy(lastOpened = now)
+      when (this.category) {
+        // a finished book starts over
+        BookCategory.FINISHED -> fromStart(now).copy(lastOpened = now)
+        BookCategory.NOT_STARTED -> copy(lastOpened = now, positionModified = now)
+        BookCategory.CURRENT -> copy(lastOpened = now)
       }
     BookCategory.FINISHED -> copy(progress = 1F, lastOpened = now, positionModified = now)
   }

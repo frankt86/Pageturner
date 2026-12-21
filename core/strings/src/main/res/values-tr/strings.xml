@@ -653,6 +653,7 @@
     <string name="reader.move_down">Aşağı taşı</string>
     <string name="reader.move_up">Yukarı taşı</string>
     <string name="reader.moved_to_remote_place">Komga\'daki yerinize gidildi</string>
+    <string name="reader.moved_to_synced_place">Başka bir cihazdaki yerinize gidildi</string>
     <string name="reader.nothing">Hiçbiri</string>
     <string name="reader.nothing_to_read_aloud">Burada sesli okunacak metin yok</string>
     <string name="reader.one_handed">Düğmeler altta</string>
