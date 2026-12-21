@@ -116,7 +116,7 @@ class MediaItemProviderTest {
 
   @Test
   fun `an ebook can be played and shows how much is read`() = runTest {
-    val stored = ebook("Emma").copy(author = "Jane Austen", progress = 0.25F)
+    val stored = ebook("Emma").copy(author = "Jane Austen", progress = 0.25F, lastOpened = 1)
     ebooks.updateData { listOf(stored) }
 
     val item = provider.item(MediaId.Ebook(stored.uri).encode())!!
