@@ -74,7 +74,7 @@ internal fun Ebook.toItemViewState() =
     progress = progress,
     time =
       BookTime.Ebook(
-        "${format.name.uppercase()} · ${NumberFormat.getPercentInstance().format(progress)}"
+        "${format.name.uppercase()} · ${NumberFormat.getPercentInstance().format(progress)}",
       ),
     series = seriesLine,
     hidden = hidden,

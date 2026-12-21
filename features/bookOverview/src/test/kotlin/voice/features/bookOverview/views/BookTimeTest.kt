@@ -51,8 +51,7 @@ class BookTimeTest {
 
   @Test
   fun `an ebook at the start shows its format and progress, not a duration`() {
-    val book =
-      ebook(progress = 0F).copy(uri = Uri.parse("file:///books/a.epub")).toItemViewState()
+    val book = ebook(progress = 0F).copy(uri = Uri.parse("file:///books/a.epub")).toItemViewState()
     compose.setContent { VoiceTheme { ListBookRow(book, {}, {}) } }
 
     compose.onNodeWithText("EPUB · 0%").assertExists()
