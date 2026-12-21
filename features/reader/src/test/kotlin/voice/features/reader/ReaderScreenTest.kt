@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
@@ -126,7 +127,7 @@ class ReaderScreenTest {
     compose.onNodeWithText("Password").performTextInput("wrong")
     compose.onNodeWithText("Open").assertIsEnabled().performClick()
     waitForText("That password isn't right")
-    compose.onNodeWithText("Password").performTextInput("orbit")
+    compose.onNodeWithText("Password").performTextReplacement("orbit")
     compose.onNodeWithText("Open").performClick()
 
     waitForDescription("Display")
