@@ -1,6 +1,7 @@
 package voice.features.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,6 +34,18 @@ class ReaderSheetsTest {
   private val choice =
     VoiceChoice(voices = listOf(first, second), selected = first, status = VoiceStatus.Ready)
   private val voice = VoiceState(choice = choice, speechRate = 1.2F)
+
+  private val highlight =
+    LocatedHighlight(
+      locator =
+        Locator(
+          href = Url("two.xhtml")!!,
+          mediaType = MediaType.XHTML,
+          text = Locator.Text(highlight = "The harbor"),
+        ),
+      color = HighlightColor.Yellow,
+      note = null,
+    )
 
   private fun setContent(content: @Composable () -> Unit) {
     compose.setContent { VoiceTheme { content() } }
@@ -147,17 +160,6 @@ class ReaderSheetsTest {
   @Test
   fun `change the color of a highlight and add a note, done keeps both`() {
     val done = mutableListOf<Pair<HighlightColor, String?>>()
-    val highlight =
-      LocatedHighlight(
-        locator =
-          Locator(
-            href = Url("two.xhtml")!!,
-            mediaType = MediaType.XHTML,
-            text = Locator.Text(highlight = "The harbor"),
-          ),
-        color = HighlightColor.Yellow,
-        note = null,
-      )
     setContent {
       HighlightSheet(
         scale = 1F,
@@ -199,5 +201,36 @@ class ReaderSheetsTest {
       expected = listOf(ReaderSettings(volumeKeysTurnPages = false)),
       actual = changes,
     )
+  }
+
+  @Test
+  @Config(qualifiers = "w800dp-h360dp-land")
+  fun `a phone on its side, scroll to start reading aloud`() {
+    var starts = 0
+    setReadAloudSheet(voice, onStartClick = { starts++ })
+
+    compose.onNodeWithText("Start reading").performScrollTo().assertIsDisplayed().performClick()
+
+    assertEquals(expected = 1, actual = starts)
+  }
+
+  @Test
+  @Config(qualifiers = "w800dp-h360dp-land")
+  fun `a phone on its side, scroll to delete the highlight`() {
+    var deletions = 0
+    setContent {
+      HighlightSheet(
+        scale = 1F,
+        highlight = highlight,
+        highlightNames = emptyMap(),
+        highlightOpacity = 0.4F,
+        onDone = { _, _ -> },
+        onDelete = { deletions++ },
+      )
+    }
+
+    compose.onNodeWithText("Delete highlight").performScrollTo().assertIsDisplayed().performClick()
+
+    assertEquals(expected = 1, actual = deletions)
   }
 }
