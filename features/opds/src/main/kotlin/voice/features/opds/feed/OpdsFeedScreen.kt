@@ -124,6 +124,11 @@ private fun OpdsFeedScreen(destination: Destination.OpdsFeed) {
     retain(destination) {
       rootGraphAs<OpdsFeedGraph>().opdsFeedViewModelFactory.create(destination)
     }
+  OpdsFeedScreen(viewModel)
+}
+
+@Composable
+internal fun OpdsFeedScreen(viewModel: OpdsFeedViewModel) {
   OpdsFeedScreen(
     viewState = viewModel.viewState(),
     listener = viewModel,

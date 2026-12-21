@@ -87,6 +87,11 @@ object OpdsCatalogsProvider {
 @Composable
 private fun OpdsCatalogsScreen() {
   val viewModel = retain { rootGraphAs<OpdsCatalogsGraph>().opdsCatalogsViewModel }
+  OpdsCatalogsScreen(viewModel)
+}
+
+@Composable
+internal fun OpdsCatalogsScreen(viewModel: OpdsCatalogsViewModel) {
   OpdsCatalogsScreen(
     catalogs = viewModel.catalogs(),
     onBack = viewModel::onBack,
