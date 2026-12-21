@@ -12,18 +12,21 @@ import java.io.IOException
 import voice.core.logging.api.Logger
 
 // raise it when the text taken from a book changes, so the books are read anew
-private const val BOOK_TEXT_VERSION = 1
+private const val BOOK_TEXT_VERSION = 2
 
 // a novel's text is about a megabyte
 private const val CACHED_BOOKS = 20
 
 /**
- * The old engine's text of an EPUB, taken from the file once and kept for the next time it opens.
+ * The text of an EPUB, taken from the file once and kept for the next time it opens. Its length
+ * tells the reading time that's left.
  */
 internal class BookText(
   val title: String?,
   val chapters: List<String>,
   val chapterTitles: List<String?>,
+  /** The files of the chapters in the EPUB. */
+  val paths: List<String>,
 )
 
 /** Changes when the file changes, or null when the file can't tell its size and when it changed. */
@@ -50,6 +53,7 @@ internal fun writeBookText(
     text.chapters.forEachIndexed { index, chapter ->
       out.writeNullableString(text.chapterTitles.getOrNull(index))
       out.writeString(chapter)
+      out.writeString(text.paths[index])
     }
   }
   if (!temporary.renameTo(file)) temporary.delete()
@@ -68,11 +72,13 @@ internal fun readBookText(
         val count = input.readInt()
         val titles = ArrayList<String?>(count)
         val chapters = ArrayList<String>(count)
+        val paths = ArrayList<String>(count)
         repeat(count) {
           titles += input.readNullableString()
           chapters += input.readString()
+          paths += input.readString()
         }
-        BookText(title, chapters, titles)
+        BookText(title, chapters, titles, paths)
       }
     } catch (_: IOException) {
       null

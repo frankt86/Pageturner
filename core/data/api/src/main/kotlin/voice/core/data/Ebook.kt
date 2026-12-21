@@ -27,9 +27,9 @@ public data class Ebook(
   val hidden: Boolean = false,
   val bookmarks: List<EbookPosition> = emptyList(),
   val highlights: List<Highlight> = emptyList(),
-  /** Where the new book engine is in the book, a Readium Locator as JSON. */
+  /** The place in an EPUB or Kindle book, a Readium Locator as JSON. */
   val readiumLocator: String? = null,
-  /** The bookmarks of the new book engine, Readium Locators as JSON. */
+  /** The bookmarks in an EPUB or Kindle book, Readium Locators as JSON. */
   val readiumBookmarks: List<String> = emptyList(),
   val readiumHighlights: List<ReadiumHighlight> = emptyList(),
   /**
@@ -96,9 +96,9 @@ public data class OpdsSource(
 )
 
 /**
- * In an EPUB, the chapter and the character in it. In a PDF, the page and the character in its
- * text. Pages are laid out anew for every screen size and font size, so the place is kept in the
- * text.
+ * The page of a PDF and the character in its text. EPUBs last opened while the reader showed them
+ * as plain text still have places like this, with the chapter as the [section]. The reader turns
+ * them into Readium Locators.
  */
 @Serializable
 public data class EbookPosition(
@@ -116,7 +116,7 @@ public data class Highlight(
   val note: String? = null,
 )
 
-/** A highlight of the new book engine, where [locator] is a Readium Locator as JSON. */
+/** A highlight in an EPUB or Kindle book, where [locator] is a Readium Locator as JSON. */
 @Serializable
 public data class ReadiumHighlight(
   val locator: String,

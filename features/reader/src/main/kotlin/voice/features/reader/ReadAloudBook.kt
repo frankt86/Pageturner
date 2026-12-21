@@ -49,6 +49,7 @@ internal class ReadAloudSection(
 @Inject
 class ReadAloudBooks(
   private val application: Application,
+  private val readiumBooks: ReadiumBooks,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -58,11 +59,7 @@ class ReadAloudBooks(
         if (ebook.format == EbookFormat.Pdf) {
           PdfReadAloudBook(PdfFile(openPdf(application, ebook.uri, ebook.pdfPassword)))
         } else {
-          val epub =
-            if (ebook.format.isKindle) kindleEpubUri(application, ebook.uri) else ebook.uri
-          openReadiumBook(application, epub, ebook)?.let {
-            ReadiumReadAloudBook(it, dispatcherProvider)
-          }
+          ReadiumReadAloudBook(readiumBooks.open(ebook).book, dispatcherProvider)
         }
       }
     } catch (e: CancellationException) {

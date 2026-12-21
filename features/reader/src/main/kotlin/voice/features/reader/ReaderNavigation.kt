@@ -38,67 +38,59 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import voice.core.data.EbookPosition
 import voice.core.data.ProgressBarStyle
 import voice.core.data.ProgressVisibility
 import voice.core.data.ReaderSettings
 import voice.core.strings.R as StringsR
 import voice.core.ui.bookText
 
-/** How much of the book is read once the spread holding [index] is. */
-internal fun List<Page>.progressAt(
-  index: Int,
-  pagesPerSpread: Int,
-): Float {
-  val pagesSeen = ((index / pagesPerSpread + 1) * pagesPerSpread).coerceAtMost(size)
-  return pagesSeen.toFloat() / size
-}
-
-/** The pages of the chapter that come after the spread holding [index]. */
-internal fun List<Page>.pagesLeftInChapter(
-  index: Int,
-  pagesPerSpread: Int,
-): Int {
-  val lastShown = ((index / pagesPerSpread + 1) * pagesPerSpread - 1).coerceAtMost(lastIndex)
-  val section = this[lastShown].section
-  return subList(lastShown + 1, size).takeWhile { it.section == section }.size
-}
-
-/** The bar to go anywhere in the book, shown while [barsVisible]. */
+/** The bar to go anywhere in a PDF, shown while [barsVisible]. */
 @Composable
 internal fun BoxScope.ReaderControls(
   state: ReaderState.Loaded,
-  pages: List<Page>,
+  pageCount: Int,
   pagesPerSpread: Int,
   barsVisible: Boolean,
   readAloudControls: @Composable () -> Unit,
-  onJump: (Page, Float) -> Unit,
+  onJump: (page: Int, progress: Float) -> Unit,
 ) {
-  if (pages.isEmpty()) return
-  val index = pages.indexOfPosition(state.position)
-  val chapters = remember(pages) { pages.chapterStarts().map { fractionOf(it, pages.size) } }
-  if (state.settings.progressVisibility == ProgressVisibility.Always) {
+  if (pageCount == 0) return
+  val index = state.position.section.coerceIn(0, pageCount - 1)
+  val settings = state.settings
+  if (settings.progressVisibility == ProgressVisibility.Always) {
     ProgressLine(
-      fraction = pages.progressAt(index, pagesPerSpread),
-      style = state.settings.progressBar,
-      chapters = chapters,
-      color = state.settings.pageColors()?.ink ?: MaterialTheme.colorScheme.onSurface,
+      fraction = pdfProgress(index, pageCount, pagesPerSpread).bookFraction,
+      style = settings.progressBar,
+      chapters = emptyList(),
+      color = settings.pageColors()?.ink ?: MaterialTheme.colorScheme.onSurface,
       modifier =
         Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 4.dp),
     )
   }
   BottomBar(
     visible = barsVisible,
-    settings = state.settings,
+    settings = settings,
     readAloudControls = readAloudControls,
   ) {
-    ReaderNavigationBar(
-      state = state,
-      pages = pages,
+    PageBar(
+      pageCount = pageCount,
       currentIndex = index,
-      pagesPerSpread = pagesPerSpread,
-      chapters = chapters,
-      onJump = { target -> onJump(pages[target], pages.progressAt(target, pagesPerSpread)) },
+      chapterTitle = { "" },
+      progress = { shown ->
+        pdfProgress(shown, pageCount, if (shown == index) pagesPerSpread else 1)
+      },
+      style = settings.progressBar,
+      chapters = emptyList(),
+      marks =
+        if (settings.progressMarks) {
+          BarMarks(bookmarks = state.bookmarks.map { fractionOf(it.section, pageCount) })
+        } else {
+          null
+        },
+      confirmJumpPages = settings.confirmJumpPages,
+      onJump = { target ->
+        onJump(target, pdfProgress(target, pageCount, pagesPerSpread).bookFraction)
+      },
     )
   }
 }
@@ -136,53 +128,6 @@ internal fun BoxScope.BottomBar(
       }
     }
   }
-}
-
-@Composable
-private fun ReaderNavigationBar(
-  state: ReaderState.Loaded,
-  pages: List<Page>,
-  currentIndex: Int,
-  pagesPerSpread: Int,
-  chapters: List<Float>,
-  onJump: (Int) -> Unit,
-) {
-  val content = state.content
-  val marks =
-    if (state.settings.progressMarks) {
-      remember(pages, chapters, state.bookmarks, state.highlights) {
-        BarMarks(
-          chapters = if (content is ReaderContent.Epub) chapters else emptyList(),
-          bookmarks = state.bookmarks.map { fractionOf(pages.indexOfPosition(it), pages.size) },
-          highlights =
-            state.highlights.map {
-              fractionOf(pages.indexOfPosition(EbookPosition(it.section, it.start)), pages.size)
-            },
-        )
-      }
-    } else {
-      null
-    }
-  PageBar(
-    pageCount = pages.size,
-    currentIndex = currentIndex,
-    chapterTitle = { index ->
-      (content as? ReaderContent.Epub)?.chapterTitle(pages[index].section).orEmpty()
-    },
-    progress = { index ->
-      content.readingProgress(
-        pages,
-        index,
-        if (index == currentIndex) pagesPerSpread else 1,
-        state.pace,
-      )
-    },
-    style = state.settings.progressBar,
-    chapters = if (content is ReaderContent.Epub) chapters else emptyList(),
-    marks = marks,
-    confirmJumpPages = state.settings.confirmJumpPages,
-    onJump = onJump,
-  )
 }
 
 /**

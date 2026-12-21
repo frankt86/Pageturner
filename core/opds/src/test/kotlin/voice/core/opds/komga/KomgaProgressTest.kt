@@ -108,7 +108,7 @@ class KomgaProgressTest {
   }
 
   @Test
-  fun epubTakesTheFileOfTheNewBookEngine() {
+  fun epubTakesTheFileOfThePlace() {
     val locator =
       """
       {"href":"OEBPS/Text/Chapter%201.xhtml","type":"application/xhtml+xml","locations":{"progression":0.5,"totalProgression":0.25}}
@@ -125,7 +125,7 @@ class KomgaProgressTest {
   }
 
   @Test
-  fun epubSkipsTheFileWhenTheOldBookEngineMovedOn() {
+  fun epubSkipsTheFileWhenTheProgressMovedOn() {
     val locator =
       """{"href":"OEBPS/ch1.xhtml","type":"application/xhtml+xml","locations":{"progression":0.5,"totalProgression":0.25}}"""
     assertEquals(

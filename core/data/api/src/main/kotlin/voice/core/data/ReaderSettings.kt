@@ -1,14 +1,19 @@
 package voice.core.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 /** How the ebook reader lays out and shows the pages. */
+// compat: settings saved while there were two book engines still hold the switch between them
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 @Serializable
 public data class ReaderSettings(
   /** In sp. */
   val textSize: Float = 18F,
-  val font: ReaderFont = ReaderFont.Serif,
+  val font: ReaderFont = ReaderFont.Literata,
   /**
    * The file name of a font the reader added, in the app's fonts folder. It's used instead of
    * [font].
@@ -22,8 +27,6 @@ public data class ReaderSettings(
   /** The screen brightness while reading, from 0 to 1, or null to leave it to the phone. */
   val brightness: Float? = null,
   val volumeKeysTurnPages: Boolean = true,
-  /** Shows EPUBs with Readium, which keeps the book's own layout, instead of as plain text. */
-  val newBookEngine: Boolean = false,
   val pageTransition: PageTransition = PageTransition.Curl,
   val pages: ReaderPages = ReaderPages.Auto,
   /** The space between two pages side by side, in dp, or null for the reader's own. */
@@ -46,28 +49,19 @@ public data class ReaderSettings(
   val progressBodyOnly: Boolean = false,
   /** What the line at the bottom of the page shows next to the chapter. */
   val footer: ReaderFooter = ReaderFooter.Page,
-  /**
-   * Keeps the book's own fonts and formatting in the new book engine, only the text size and colors
-   * change.
-   */
+  /** Keeps the book's own fonts and formatting, only the text size and colors change. */
   val publisherStyles: Boolean = false,
   /** From 100 to 900, or null for the font's regular weight. */
   val fontWeight: Int? = null,
   /** In em, or null to leave it to the font and the book. */
   val letterSpacing: Float? = null,
-  /** In em, or null to leave it to the book. Only the new book engine has it. */
+  /** In em, or null to leave it to the book. */
   val wordSpacing: Float? = null,
-  /**
-   * As a multiple of the line height, or null for one blank line in the old engine and the book's
-   * own in the new one.
-   */
+  /** As a multiple of the line height, or null for the book's own. */
   val paragraphSpacing: Float? = null,
-  /**
-   * The indent of a paragraph's first line in em, or null for none in the old engine and the book's
-   * own in the new one.
-   */
+  /** The indent of a paragraph's first line in em, or null for the book's own. */
   val paragraphIndent: Float? = null,
-  /** Null for the book's own, which is the start of the line in the old engine. */
+  /** Null for the book's own. */
   val textAlign: ReaderTextAlign? = null,
   val hyphens: Boolean = false,
   val ligatures: Boolean = true,

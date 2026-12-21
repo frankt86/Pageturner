@@ -18,14 +18,21 @@ internal fun Ebook.withCategory(
   now: Long,
 ): Ebook =
   when (category) {
-    BookCategory.NOT_STARTED ->
-      copy(position = EbookPosition(), progress = 0F, lastOpened = 0, positionModified = now)
+    BookCategory.NOT_STARTED -> fromStart(now).copy(lastOpened = 0)
     // a finished book starts over
     BookCategory.CURRENT ->
       if (this.category == BookCategory.FINISHED) {
-        copy(position = EbookPosition(), progress = 0F, lastOpened = now, positionModified = now)
+        fromStart(now).copy(lastOpened = now)
       } else {
         copy(lastOpened = now)
       }
     BookCategory.FINISHED -> copy(progress = 1F, lastOpened = now, positionModified = now)
   }
+
+private fun Ebook.fromStart(now: Long): Ebook =
+  copy(
+    position = EbookPosition(),
+    readiumLocator = null,
+    progress = 0F,
+    positionModified = now,
+  )

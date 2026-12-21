@@ -52,7 +52,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -63,16 +62,15 @@ import voice.core.ui.bookText
 internal fun HighlightSheet(
   // the size of the reader's controls
   scale: Float,
-  highlight: Highlight,
-  text: String,
+  highlight: LocatedHighlight,
   highlightNames: Map<HighlightColor, String>,
   highlightOpacity: Float,
-  onDone: (Highlight) -> Unit,
+  onDone: (HighlightColor, note: String?) -> Unit,
   onDelete: () -> Unit,
 ) {
-  var color by rememberSaveable(highlight) { mutableStateOf(highlight.color) }
-  var note by rememberSaveable(highlight) { mutableStateOf(highlight.note.orEmpty()) }
-  val done = { onDone(highlight.copy(color = color, note = note.trim().ifEmpty { null })) }
+  var color by rememberSaveable(highlight.id) { mutableStateOf(highlight.color) }
+  var note by rememberSaveable(highlight.id) { mutableStateOf(highlight.note.orEmpty()) }
+  val done = { onDone(color, note.trim().ifEmpty { null }) }
   ModalBottomSheet(
     onDismissRequest = done,
     sheetState =
@@ -90,7 +88,9 @@ internal fun HighlightSheet(
         Text(
           text =
             buildAnnotatedString {
-              withStyle(SpanStyle(background = color.background(highlightOpacity))) { append(text) }
+              withStyle(SpanStyle(background = color.background(highlightOpacity))) {
+                append(highlight.locator.text.highlight.orEmpty())
+              }
             },
           style = MaterialTheme.typography.bodyLarge.bookText(),
           maxLines = 6,

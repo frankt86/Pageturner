@@ -86,7 +86,7 @@ private fun Size.foldFor(
   return Fold(middle - along, middle + along)
 }
 
-/** A drag that started outside of [CurlPages], e.g. on the new book engine's web view. */
+/** A drag that started outside of [CurlPages], e.g. on an EPUB's web view. */
 internal sealed interface CurlDrag {
   /** [forward] lifts the right page, otherwise the previous page comes back. */
   data class Start(

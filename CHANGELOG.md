@@ -19,6 +19,13 @@ All notable changes to Pageturner are in this file. The format follows
 - Reading aloud goes on in the background. The notification, the lock screen and headphone buttons pause and continue it.
 - A sleep timer for reading aloud: 15 to 60 minutes, or the end of the chapter.
 
+### Changed
+
+- The reader has one book engine. Every EPUB and Kindle book shows with its pictures, headings, links and footnotes. The plain text engine and the **New book engine (beta)** switch are gone. Your place, bookmarks and highlights from the plain text engine move over the first time you open a book.
+- Centered text, **Ligatures** and scrolling **By screen** work in every EPUB and Kindle book.
+- The chapter and page show at the bottom of the page, unless **Show progress** is **Never**.
+- An EPUB too damaged to show as it was made opens as plain text.
+
 ## [26.11.1] - 2026-11-15
 
 The first stable release of Pageturner. Pageturner is a fork of

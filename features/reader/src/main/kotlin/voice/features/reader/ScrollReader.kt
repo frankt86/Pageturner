@@ -8,26 +8,20 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -42,49 +36,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import voice.core.data.EbookPosition
-import voice.core.data.Highlight
-import voice.core.data.ProgressVisibility
 import voice.core.data.ScrollBehavior
 import voice.core.strings.R as StringsR
-
-/** The paragraphs of the chapters, each one a [Page], for the scrolled book. */
-internal fun paragraphs(chapters: List<String>): List<Page> =
-  chapters.flatMapIndexed { section, text ->
-    buildList {
-      var start = 0
-      while (true) {
-        while (start < text.length && text[start] == '\n') start++
-        if (start >= text.length) break
-        val end = text.indexOf('\n', start).takeIf { it != -1 } ?: text.length
-        if ((start until end).any { !text[it].isWhitespace() }) add(Page(section, start, end))
-        start = end
-      }
-    }
-  }
 
 /**
  * How much further a swipe that already moved the text by [dragged] goes, so it ends on a whole
@@ -107,86 +76,56 @@ internal fun snapDistance(
   return target * step - dragged
 }
 
-/** One screen of the list less a line, so the last line stays in sight. */
+/** One screen of the list less a bit, so what was at its end stays in sight. */
 private fun screenStep(
   info: LazyListLayoutInfo,
-  line: Float,
+  overlap: Float,
 ): Float {
   val height = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding
-  return (height - line).coerceAtLeast(line)
+  return (height - overlap).coerceAtLeast(overlap)
 }
 
-/**
- * The book as one long column, read from top to bottom: the paragraphs of an EPUB or the pages of a
- * PDF. The place is the first line on screen, or for a PDF the page in the middle of the screen.
- */
+/** A PDF as one long column of its pages. The place is the page in the middle of the screen. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ScrollBook(
+internal fun ScrolledPdf(
+  pdf: PdfFile,
   state: ReaderState.Loaded,
-  pages: List<Page>,
-  textStyle: TextStyle,
-  margins: PageMargins,
-  selection: PageSelection,
   turnRequests: Flow<Int>,
   // in dp per second while it scrolls by itself, else null
   autoScrollSpeed: Int?,
-  onScroll: (EbookPosition) -> Unit,
-  // the finger moves the text
+  onScroll: (page: Int) -> Unit,
+  // the finger moves the pages
   onUserScroll: () -> Unit,
-  onHighlightClick: (Highlight) -> Unit,
-  onVisiblePagesChange: (List<Page>) -> Unit,
+  onVisiblePagesChange: (List<Int>) -> Unit,
   // with where the tap was across the screen, from 0 to 1
   onTap: (Float) -> Unit,
   onAutoScrollEnd: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val content = state.content
-  val items =
-    when (content) {
-      is ReaderContent.Epub -> remember(content) { paragraphs(content.chapters) }
-      is ReaderContent.Pdf -> pages
-    }
+  val page = state.position.section.coerceIn(0, pdf.pageCount - 1)
   // the page that shows first tells the shape of the others until they're opened
-  val firstAspectRatio =
-    (content as? ReaderContent.Pdf)?.let { pdf ->
-      produceState<Float?>(null, pdf) {
-          val pageCount = pdf.pdf.pageCount
-          if (pageCount > 0)
-            value = pdf.pdf.aspectRatio(state.position.section.coerceIn(0, pageCount - 1))
-        }
-        .value
-    }
-  if (items.isEmpty()) return
-  if (content is ReaderContent.Pdf && firstAspectRatio == null) {
+  val firstAspectRatio by produceState<Float?>(null, pdf) { value = pdf.aspectRatio(page) }
+  if (firstAspectRatio == null) {
     Box(modifier, contentAlignment = Alignment.Center) {
       LoadingIndicator(Modifier.size(64.dp))
     }
     return
   }
   val density = LocalDensity.current
-  val haptics = LocalHapticFeedback.current
   val scope = rememberCoroutineScope()
   val latestState by rememberUpdatedState(state)
   val latestOnScroll by rememberUpdatedState(onScroll)
   val latestOnVisiblePagesChange by rememberUpdatedState(onVisiblePagesChange)
-  val latestOnHighlightClick by rememberUpdatedState(onHighlightClick)
   val latestOnTap by rememberUpdatedState(onTap)
   val latestOnAutoScrollEnd by rememberUpdatedState(onAutoScrollEnd)
   val latestOnUserScroll by rememberUpdatedState(onUserScroll)
   val latestBehavior by rememberUpdatedState(state.settings.scrollBehavior)
-  val listState =
-    rememberLazyListState(initialFirstVisibleItemIndex = items.indexOfPosition(state.position))
-  // the lines of each paragraph, to tell the first line on screen
-  val layouts = remember(items) { mutableMapOf<Int, TextLayoutResult>() }
-  val line =
-    with(density) {
-      if (content is ReaderContent.Epub) textStyle.lineHeight.toPx() else 48.dp.toPx()
-    }
-  val latestLine by rememberUpdatedState(line)
+  val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
+  val overlap = with(density) { 48.dp.toPx() }
   val step: (Int) -> Unit = { direction ->
     scope.launch {
-      val distance = direction * screenStep(listState.layoutInfo, latestLine)
+      val distance = direction * screenStep(listState.layoutInfo, overlap)
       if (latestBehavior == ScrollBehavior.Stepped) {
         val _ = listState.scrollBy(distance)
       } else {
@@ -198,45 +137,29 @@ internal fun ScrollBook(
     turnRequests.collect { step(it) }
   }
 
-  var lastReported by remember { mutableStateOf<EbookPosition?>(null) }
-  LaunchedEffect(listState, items) {
-    snapshotFlow { shownPosition(listState, items, layouts, pdf = content is ReaderContent.Pdf) }
+  var lastReported by remember { mutableStateOf<Int?>(null) }
+  LaunchedEffect(listState, pdf) {
+    snapshotFlow { listState.middlePage() }
       .distinctUntilChanged()
-      .collectLatest { position ->
-        // a scroll changes the place many times a second, it's kept once it stops
+      .collectLatest { shown ->
+        // a scroll passes many pages, the place is kept once it stops
         delay(300)
-        latestOnVisiblePagesChange(shownPages(listState, items, position, content))
-        if (position != latestState.position) {
-          lastReported = position
-          latestOnScroll(position)
+        latestOnVisiblePagesChange(listOf(shown))
+        if (shown != latestState.position.section) {
+          lastReported = shown
+          latestOnScroll(shown)
         }
       }
   }
-  // jumps from the contents, a bookmark, a search result or the page bar, and the text read aloud
-  LaunchedEffect(state.position, items) {
-    val target = state.position
-    if (target == lastReported) return@LaunchedEffect
-    val index = items.indexOfPosition(target)
-    if (latestState.readingAloud && listState.isFullyVisible(index)) return@LaunchedEffect
-    listState.scrollToItem(index)
-    val item = items[index]
-    if (content !is ReaderContent.Epub || target.offset <= item.start) return@LaunchedEffect
-    val layout =
-      layouts[index]
-        ?: run {
-          withFrameNanos {}
-          layouts[index]
-        }
-        ?: return@LaunchedEffect
-    val lineIndex =
-      layout.getLineForOffset(
-        (target.offset - item.start).coerceAtMost(layout.layoutInput.text.length),
-      )
-    listState.scrollToItem(index, layout.getLineTop(lineIndex).roundToInt())
+  // jumps from a bookmark, a search result or the page bar, and the page read aloud
+  LaunchedEffect(page, pdf) {
+    if (page == lastReported) return@LaunchedEffect
+    if (latestState.readingAloud && listState.isFullyVisible(page)) return@LaunchedEffect
+    listState.scrollToItem(page)
   }
 
   var fingerDown by remember { mutableStateOf(false) }
-  val speed = autoScrollSpeed?.takeIf { !fingerDown && selection.range == null }
+  val speed = autoScrollSpeed?.takeIf { !fingerDown }
   LaunchedEffect(speed) {
     if (speed == null) return@LaunchedEffect
     val pixelsPerSecond = with(density) { speed.dp.toPx() }
@@ -266,172 +189,59 @@ internal fun ScrollBook(
   val drag = remember { DragDistance() }
   val minVelocity = with(density) { 400.dp.toPx() }
   val snapFling =
-    remember(listState, drag, minVelocity) {
-      SnapFling(drag, minVelocity) { screenStep(listState.layoutInfo, latestLine) }
+    remember(listState, drag, minVelocity, overlap) {
+      SnapFling(drag, minVelocity) { screenStep(listState.layoutInfo, overlap) }
     }
-  Column(modifier) {
-    if (content is ReaderContent.Epub) {
-      pageHeader(state, state.position.section)?.let {
-        PageHeader(it, Modifier.padding(horizontal = margins.side))
-      }
-    }
-    Box(
-      Modifier.weight(1F).fillMaxWidth(),
-    ) {
-      if (content is ReaderContent.Epub) {
-        PaperTexture(
-          intensity = state.settings.paperTexture,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.matchParentSize(),
-        )
-      }
-      LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(top = margins.top, bottom = margins.bottom),
-        flingBehavior =
-          if (state.settings.scrollBehavior == ScrollBehavior.Snap) snapFling
-          else ScrollableDefaults.flingBehavior(),
-        modifier =
-          Modifier.fillMaxSize()
-            .ignoreEdgeTouches(state.settings.edgeMargin.dp)
-            .nestedScroll(drag)
-            .pointerInput(Unit) {
-              awaitPointerEventScope {
-                var down: Offset? = null
-                var moved = false
-                while (true) {
-                  val finger =
-                    awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
-                  fingerDown = finger != null
-                  if (finger == null) {
-                    down = null
-                    continue
+  LazyColumn(
+    state = listState,
+    contentPadding =
+      PaddingValues(
+        top = state.settings.topMargin?.dp ?: PageVerticalPadding,
+        bottom = state.settings.bottomMargin?.dp ?: PageVerticalPadding,
+      ),
+    flingBehavior =
+      if (state.settings.scrollBehavior == ScrollBehavior.Snap) snapFling
+      else ScrollableDefaults.flingBehavior(),
+    modifier =
+      modifier
+        .ignoreEdgeTouches(state.settings.edgeMargin.dp)
+        .nestedScroll(drag)
+        .pointerInput(Unit) {
+          awaitPointerEventScope {
+            var down: Offset? = null
+            var moved = false
+            while (true) {
+              val finger =
+                awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
+              fingerDown = finger != null
+              if (finger == null) {
+                down = null
+                continue
+              }
+              val start =
+                down
+                  ?: finger.position.also {
+                    down = it
+                    moved = false
                   }
-                  val start =
-                    down
-                      ?: finger.position.also {
-                        down = it
-                        moved = false
-                      }
-                  if (
-                    !moved && (finger.position - start).getDistance() > viewConfiguration.touchSlop
-                  ) {
-                    moved = true
-                    latestOnUserScroll()
-                  }
-                }
+              if (!moved && (finger.position - start).getDistance() > viewConfiguration.touchSlop) {
+                moved = true
+                latestOnUserScroll()
               }
             }
-            .selectableText(
-              selection = selection,
-              shownPages = {
-                val visible = listState.layoutInfo.visibleItemsInfo
-                if (visible.isEmpty()) IntRange.EMPTY
-                else visible.first().index..visible.last().index
-              },
-              state = { latestState },
-              onHighlightClick = { latestOnHighlightClick(it) },
-              onSelect = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-              onOtherTap = { offset, size ->
-                latestOnTap(offset.x / size.width)
-                true
-              },
-            ),
-      ) {
-        when (content) {
-          is ReaderContent.Epub ->
-            itemsIndexed(items) { index, item ->
-              ParagraphText(
-                content = content,
-                item = item,
-                index = index,
-                state = state,
-                textStyle = textStyle,
-                gap =
-                  with(density) {
-                    (textStyle.lineHeight * (state.settings.paragraphSpacing ?: 1F)).toDp()
-                  },
-                side = margins.side,
-                selection = selection,
-                onLayout = { layouts[index] = it },
-              )
-            }
-          is ReaderContent.Pdf ->
-            itemsIndexed(items) { index, item ->
-              ScrolledPdfPage(
-                pdf = content.pdf,
-                index = item.section,
-                colorFilter =
-                  state.settings.imageFilter.colorFilter(paper = MaterialTheme.colorScheme.surface),
-                pageCount = items.size,
-              )
-            }
+          }
         }
-      }
-    }
-    if (
-      content is ReaderContent.Epub &&
-        state.settings.progressVisibility != ProgressVisibility.Hidden &&
-        pages.isNotEmpty()
-    ) {
-      val index = pages.indexOfPosition(state.position)
-      PageFooter(
-        chapter = content.chapterTitle(state.position.section),
-        footer =
-          footerText(
-            state.settings.footer,
-            content.readingProgress(pages, index, pagesPerSpread = 1, pace = state.pace),
-          ),
-        settings = state.settings,
-        modifier = Modifier.height(PageNumberHeight).padding(horizontal = margins.side),
+        .pageTaps { latestOnTap(it) },
+  ) {
+    items(pdf.pageCount) { index ->
+      ScrolledPdfPage(
+        pdf = pdf,
+        index = index,
+        colorFilter =
+          state.settings.imageFilter.colorFilter(paper = MaterialTheme.colorScheme.surface),
       )
     }
   }
-}
-
-@Composable
-private fun ParagraphText(
-  content: ReaderContent.Epub,
-  item: Page,
-  index: Int,
-  state: ReaderState.Loaded,
-  textStyle: TextStyle,
-  gap: Dp,
-  side: Dp,
-  selection: PageSelection,
-  onLayout: (TextLayoutResult) -> Unit,
-) {
-  val marks =
-    pageMarks(
-      section = item.section,
-      readingRange = state.readingRange.takeIf { item.section == state.position.section },
-      highlights = state.highlights,
-      highlightOpacity = state.settings.highlightOpacity,
-      searchMatch = state.searchMatch,
-      selection = selection.range,
-    )
-  val text =
-    remember(content, item, marks) {
-      markedText(content.chapters[item.section].substring(item.start, item.end), item.start, marks)
-    }
-  val pageText = remember { PageText() }
-  SideEffect {
-    pageText.section = item.section
-    pageText.offset = item.start
-    selection.register(index, pageText)
-  }
-  Text(
-    text = text,
-    style = textStyle,
-    onTextLayout = {
-      pageText.layout = it
-      onLayout(it)
-    },
-    modifier =
-      Modifier.fillMaxWidth().padding(start = side, end = side, bottom = gap).onGloballyPositioned {
-        pageText.coordinates = it
-      },
-  )
 }
 
 @Composable
@@ -439,14 +249,13 @@ private fun ScrolledPdfPage(
   pdf: PdfFile,
   index: Int,
   colorFilter: ColorFilter?,
-  pageCount: Int,
 ) {
   val aspectRatio by
     produceState(pdf.knownAspectRatio(index), pdf, index) { value = pdf.aspectRatio(index) }
   ZoomablePdfPage(
     pdf = pdf,
     index = index,
-    contentDescription = stringResource(StringsR.string.reader_page, index + 1, pageCount),
+    contentDescription = stringResource(StringsR.string.reader_page, index + 1, pdf.pageCount),
     colorFilter = colorFilter,
     modifier =
       Modifier.fillMaxWidth()
@@ -457,44 +266,10 @@ private fun ScrolledPdfPage(
   )
 }
 
-private fun shownPosition(
-  listState: LazyListState,
-  items: List<Page>,
-  layouts: Map<Int, TextLayoutResult>,
-  pdf: Boolean,
-): EbookPosition {
-  if (pdf) {
-    val info = listState.layoutInfo
-    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
-    val index =
-      info.visibleItemsInfo.lastOrNull { it.offset <= middle }?.index
-        ?: listState.firstVisibleItemIndex
-    return EbookPosition(items[index.coerceIn(items.indices)].section, 0)
-  }
-  val index = listState.firstVisibleItemIndex.coerceIn(items.indices)
-  val item = items[index]
-  val offset =
-    layouts[index]?.let { layout ->
-      layout.getLineStart(
-        layout.getLineForVerticalPosition(listState.firstVisibleItemScrollOffset.toFloat()),
-      )
-    } ?: 0
-  return EbookPosition(item.section, item.start + offset)
-}
-
-/** What's on screen from [position] on, as one page of its chapter, for the bookmark button. */
-private fun shownPages(
-  listState: LazyListState,
-  items: List<Page>,
-  position: EbookPosition,
-  content: ReaderContent,
-): List<Page> {
-  if (content !is ReaderContent.Epub) return listOf(Page(position.section))
-  val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.let { items.getOrNull(it.index) }
-  val end =
-    if (last != null && last.section == position.section) last.end
-    else content.chapters[position.section].length
-  return listOf(Page(position.section, position.offset, end.coerceAtLeast(position.offset + 1)))
+private fun LazyListState.middlePage(): Int {
+  val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+  return layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= middle }?.index
+    ?: firstVisibleItemIndex
 }
 
 private fun LazyListState.isFullyVisible(index: Int): Boolean {

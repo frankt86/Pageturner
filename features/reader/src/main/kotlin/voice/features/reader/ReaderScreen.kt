@@ -3,7 +3,6 @@
 package voice.features.reader
 
 import android.net.Uri
-import android.os.SystemClock
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -45,14 +44,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,33 +57,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.NavEntry
 import dev.zacsweers.metro.AppScope
@@ -97,17 +78,13 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.rootGraphAs
 import voice.core.data.DoubleTapAction
-import voice.core.data.EbookPosition
 import voice.core.data.EditionPlace
-import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.data.MouseWheel
 import voice.core.data.ProgressVisibility
@@ -118,7 +95,6 @@ import voice.core.data.ReaderSettings
 import voice.core.data.ReadingMode
 import voice.core.data.ScreenAwake
 import voice.core.data.TapAction
-import voice.core.logging.api.Logger
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.bookText
@@ -189,9 +165,7 @@ internal fun ReaderScreen(
   var sheet by rememberSaveable { mutableStateOf<ReaderSheet?>(null) }
   // the bars show when the book opens and get out of the way once reading starts
   var barsVisible by rememberSaveable { mutableStateOf(true) }
-  val selection = remember { PageSelection() }
-  var visiblePages by remember { mutableStateOf(emptyList<Page>()) }
-  var editedHighlight by remember { mutableStateOf<Highlight?>(null) }
+  var visiblePages by remember { mutableStateOf(emptyList<Int>()) }
   val readiumJumps = remember { MutableSharedFlow<Locator>(extraBufferCapacity = 1) }
   val readiumJump = { locator: Locator ->
     viewModel.onReadiumJump()
@@ -200,7 +174,7 @@ internal fun ReaderScreen(
   LaunchedEffect(viewModel) {
     viewModel.readiumJumps.collect { readiumJump(it) }
   }
-  var editedReadiumHighlight by remember { mutableStateOf<LocatedHighlight?>(null) }
+  var editedHighlight by remember { mutableStateOf<LocatedHighlight?>(null) }
   // each request turns a page or scrolls a screen, forward for a positive step
   val turnRequests = remember { MutableSharedFlow<Int>(extraBufferCapacity = 1) }
   val turn =
@@ -214,12 +188,7 @@ internal fun ReaderScreen(
   var autoRunning by rememberSaveable { mutableStateOf(false) }
   val scrollMode = settings.readingMode == ReadingMode.Scroll
   val autoPaused =
-    barsVisible ||
-      sheet != null ||
-      editedHighlight != null ||
-      editedReadiumHighlight != null ||
-      selection.range != null ||
-      loaded?.readingAloud == true
+    barsVisible || sheet != null || editedHighlight != null || loaded?.readingAloud == true
   val autoScrollSpeed =
     loaded?.settings?.autoScrollSpeed?.takeIf { autoRunning && scrollMode && !autoPaused }
   val autoTurnSeconds =
@@ -258,7 +227,7 @@ internal fun ReaderScreen(
       )
     }
   }
-  val turnPage = { page: Page, progress: Float ->
+  val turnPage = { page: Int, progress: Float ->
     barsVisible = false
     viewModel.onPageTurned(page, progress)
   }
@@ -362,7 +331,7 @@ internal fun ReaderScreen(
                 bottom = state.settings.bottomMargin?.dp ?: 0.dp,
               ),
           ) {
-            val characters = (state.content as? ReaderContent.Epub)?.totalLength ?: 0
+            val characters = (state.content as? ReaderContent.Epub)?.characters ?: 0
             Column(Modifier.fillMaxSize()) {
               val header =
                 when (state.settings.header) {
@@ -400,14 +369,13 @@ internal fun ReaderScreen(
                   val _ = viewModel.onReadiumHighlightAdd(locator, color)
                 },
                 onNoteAdd = { locator ->
-                  editedReadiumHighlight =
-                    viewModel.onReadiumHighlightAdd(locator, HighlightColor.Yellow)
+                  editedHighlight = viewModel.onReadiumHighlightAdd(locator, HighlightColor.Yellow)
                 },
-                onHighlightClick = { editedReadiumHighlight = it },
+                onHighlightClick = { editedHighlight = it },
                 modifier = Modifier.fillMaxWidth().weight(1F),
               )
               if (
-                state.settings.progressVisibility == ProgressVisibility.Always ||
+                state.settings.progressVisibility != ProgressVisibility.Hidden ||
                   state.settings.clock ||
                   state.settings.battery
               ) {
@@ -430,15 +398,13 @@ internal fun ReaderScreen(
               onJump = readiumJump,
             )
           }
-        } else {
-          Book(
+        } else if (state.content is ReaderContent.Pdf) {
+          PdfBook(
+            pdf = state.content.pdf,
             state = state,
             onPageTurn = turnPage,
-            selection = selection,
-            onHighlightClick = { editedHighlight = it },
             onVisiblePagesChange = { visiblePages = it },
             turnRequests = turnRequests,
-            onTurnRequest = turn,
             onTap = onTap,
             autoScrollSpeed = autoScrollSpeed,
             onScroll = viewModel::onScrolled,
@@ -454,10 +420,10 @@ internal fun ReaderScreen(
                   WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout),
                 )
                 .wheelTurns(enabled = state.settings.mouseWheel == MouseWheel.Turn, onTurn = turn),
-            overlay = { pages, pagesPerSpread, _ ->
+            overlay = { pagesPerSpread ->
               ReaderControls(
                 state = state,
-                pages = pages,
+                pageCount = state.content.pdf.pageCount,
                 pagesPerSpread = pagesPerSpread,
                 barsVisible = barsVisible,
                 readAloudControls = readAloudControls,
@@ -466,26 +432,6 @@ internal fun ReaderScreen(
             },
           )
         }
-    }
-    val selected = selection.range
-    val epub = loaded?.content as? ReaderContent.Epub
-    if (selected != null && epub != null) {
-      ScaledControls(settings.interfaceScale) {
-        SelectionToolbar(
-          selectedText = epub.text(selected),
-          highlightNames = loaded.settings.highlightNames,
-          onHighlightClick = { color ->
-            val _ = viewModel.onHighlightAdd(selected, color)
-            selection.clear()
-          },
-          onNoteClick = {
-            editedHighlight = viewModel.onHighlightAdd(selected, HighlightColor.Yellow)
-            selection.clear()
-          },
-          onLookUp = selection::clear,
-          modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp),
-        )
-      }
     }
     val actions: @Composable RowScope.() -> Unit = {
       ReaderActionButtons(
@@ -498,7 +444,7 @@ internal fun ReaderScreen(
           if (readium != null) {
             readium.bookmarks.any { readium.isOnPage(it, readium.locator) }
           } else {
-            loaded?.bookmarks?.any { bookmark -> visiblePages.any { it.contains(bookmark) } }
+            loaded?.bookmarks?.any { it.section in visiblePages }
           },
         showSearch = loaded?.content?.searchable == true,
         auto =
@@ -555,14 +501,12 @@ internal fun ReaderScreen(
       modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
     )
   }
-  val content = loaded?.content as? ReaderContent.Epub
   val scale = settings.interfaceScale
   if (loaded != null && sheet == ReaderSheet.Display) {
     DisplaySheet(
       scale = scale,
       settings = loaded.settings,
-      showTextOptions = content != null,
-      newEngine = loaded.readium != null,
+      showTextOptions = readium != null,
       fonts = loaded.fonts,
       fontImportFailed = loaded.fontImportFailed,
       onFontImport = viewModel::onFontImport,
@@ -576,12 +520,7 @@ internal fun ReaderScreen(
     ColorsSheet(
       scale = scale,
       settings = loaded.settings,
-      content =
-        when {
-          loaded.readium != null -> ColorsContent.NewEngine
-          content != null -> ColorsContent.OldEngine
-          else -> ColorsContent.Pdf
-        },
+      showTextOptions = readium != null,
       themesFileFailed = loaded.themesFileFailed,
       onThemesExport = viewModel::onThemesExport,
       onThemesImport = viewModel::onThemesImport,
@@ -638,74 +577,50 @@ internal fun ReaderScreen(
       },
       onDismiss = { sheet = null },
     )
-  } else if (loaded != null) {
-    when (sheet) {
-      ReaderSheet.Contents ->
-        ContentsSheet(
-          scale = scale,
-          state = loaded,
-          onChapterClick = { section ->
-            sheet = null
-            viewModel.onChapterClick(section)
-          },
-          onMarkClick = { position ->
-            sheet = null
-            viewModel.onMarkClick(position)
-          },
-          onBookmarkDelete = viewModel::onBookmarkDelete,
-          onHighlightDelete = viewModel::onHighlightDelete,
-          onDismiss = { sheet = null },
-        )
-      ReaderSheet.Search ->
-        SearchSheet(
-          scale = scale,
-          content = loaded.content,
-          search = viewModel::search,
-          onResultClick = { result ->
-            sheet = null
-            viewModel.onSearchResultClick(result)
-          },
-          onDismiss = { sheet = null },
-        )
-      ReaderSheet.Display,
-      ReaderSheet.Colors,
-      ReaderSheet.Controls,
-      ReaderSheet.ReadAloud,
-      null -> Unit
-    }
-  }
-  val readiumHighlight = editedReadiumHighlight
-  if (readiumHighlight != null) {
-    ReadiumHighlightSheet(
-      highlight = readiumHighlight,
-      settings = settings,
-      onDone = { color, note ->
-        editedReadiumHighlight = null
-        if (color != readiumHighlight.color || note != readiumHighlight.note) {
-          viewModel.onReadiumHighlightChange(readiumHighlight, color, note)
-        }
+  } else if (loaded?.content is ReaderContent.Pdf && sheet == ReaderSheet.Contents) {
+    PdfBookmarksSheet(
+      scale = scale,
+      pageCount = loaded.content.pdf.pageCount,
+      bookmarks = loaded.bookmarks,
+      onBookmarkClick = { position ->
+        sheet = null
+        viewModel.onBookmarkOpen(position)
       },
-      onDelete = {
-        editedReadiumHighlight = null
-        viewModel.onReadiumHighlightDelete(readiumHighlight)
+      onBookmarkDelete = viewModel::onBookmarkDelete,
+      onDismiss = { sheet = null },
+    )
+  } else if (loaded?.content is ReaderContent.Pdf && sheet == ReaderSheet.Search) {
+    val pageCount = loaded.content.pdf.pageCount
+    SearchSheet(
+      scale = scale,
+      search = viewModel::search,
+      resultTitle = { result ->
+        stringResource(StringsR.string.reader_page, result.page + 1, pageCount)
       },
+      resultSnippet = { it.snippet },
+      onResultClick = { result ->
+        sheet = null
+        viewModel.onSearchResultClick(result)
+      },
+      onDismiss = { sheet = null },
     )
   }
   val highlight = editedHighlight
-  if (highlight != null && content != null) {
+  if (highlight != null) {
     HighlightSheet(
       scale = scale,
       highlight = highlight,
-      text = content.text(BookRange(highlight.section, highlight.start, highlight.end)),
-      highlightNames = loaded.settings.highlightNames,
-      highlightOpacity = loaded.settings.highlightOpacity,
-      onDone = { changed ->
+      highlightNames = settings.highlightNames,
+      highlightOpacity = settings.highlightOpacity,
+      onDone = { color, note ->
         editedHighlight = null
-        if (changed != highlight) viewModel.onHighlightChange(highlight, changed)
+        if (color != highlight.color || note != highlight.note) {
+          viewModel.onReadiumHighlightChange(highlight, color, note)
+        }
       },
       onDelete = {
         editedHighlight = null
-        viewModel.onHighlightDelete(highlight)
+        viewModel.onReadiumHighlightDelete(highlight)
       },
     )
   }
@@ -763,29 +678,6 @@ private enum class ReaderSheet {
   Controls,
   ReadAloud,
   Search,
-}
-
-@Composable
-private fun ReadiumHighlightSheet(
-  highlight: LocatedHighlight,
-  settings: ReaderSettings,
-  onDone: (HighlightColor, String?) -> Unit,
-  onDelete: () -> Unit,
-) {
-  // the sheet edits only the color and the note, the place in the text isn't used
-  val editable =
-    remember(highlight) {
-      Highlight(section = 0, start = 0, end = 0, color = highlight.color, note = highlight.note)
-    }
-  HighlightSheet(
-    scale = settings.interfaceScale,
-    highlight = editable,
-    text = highlight.locator.text.highlight.orEmpty(),
-    highlightNames = settings.highlightNames,
-    highlightOpacity = settings.highlightOpacity,
-    onDone = { changed -> onDone(changed.color, changed.note) },
-    onDelete = onDelete,
-  )
 }
 
 @Composable
@@ -967,330 +859,109 @@ internal enum class AutoMode {
   Turn,
 }
 
-private val PageVerticalPadding = 8.dp
-
-/** The space around the text of a page. */
-@Immutable
-internal data class PageMargins(
-  val side: Dp,
-  val top: Dp,
-  val bottom: Dp,
-)
-
-@Composable
-private fun ReaderSettings.pageMargins(pageWidth: Dp): PageMargins {
-  val sideMargin = margin.dp
-  // about 65 characters per line
-  val maxTextWidth = with(LocalDensity.current) { (textSize * 32).sp.toDp() }
-  return PageMargins(
-    side = if (shortLines) max(sideMargin, (pageWidth - maxTextWidth) / 2) else sideMargin,
-    top = topMargin?.dp ?: PageVerticalPadding,
-    bottom = bottomMargin?.dp ?: PageVerticalPadding,
-  )
-}
-
-internal val PageNumberHeight = 32.dp
+internal val PageVerticalPadding = 8.dp
 private val SpineWidth = 24.dp
 
+/** The pages of a PDF, one or two at a time or as one long column. */
 @Composable
-internal fun Book(
+internal fun PdfBook(
+  pdf: PdfFile,
   state: ReaderState.Loaded,
-  onPageTurn: (Page, Float) -> Unit,
-  selection: PageSelection,
-  onHighlightClick: (Highlight) -> Unit,
-  onVisiblePagesChange: (List<Page>) -> Unit,
+  onPageTurn: (page: Int, progress: Float) -> Unit,
+  onVisiblePagesChange: (List<Int>) -> Unit,
   turnRequests: Flow<Int>,
-  onTurnRequest: (step: Int) -> Unit,
-  modifier: Modifier = Modifier,
   // with where the tap was across the book, from 0 to 1
-  onTap: (Float) -> Unit = {},
+  onTap: (Float) -> Unit,
   // in dp per second while the scrolled book moves by itself
-  autoScrollSpeed: Int? = null,
-  onScroll: (EbookPosition) -> Unit = {},
-  onUserScroll: () -> Unit = {},
-  onAutoScrollEnd: () -> Unit = {},
-  // previews can't wait for the pages laid out in the background
-  paginateNow: Boolean = false,
-  // previews can't swipe, this shows the first page turned this far
-  previewTurn: Float? = null,
-  // turn is called with 1 for the next page and -1 for the previous one
-  overlay:
-    @Composable
-    BoxScope.(pages: List<Page>, pagesPerSpread: Int, turn: (Int) -> Unit) -> Unit =
-    { _, _, _ ->
-    },
+  autoScrollSpeed: Int?,
+  onScroll: (page: Int) -> Unit,
+  onUserScroll: () -> Unit,
+  onAutoScrollEnd: () -> Unit,
+  modifier: Modifier = Modifier,
+  overlay: @Composable BoxScope.(pagesPerSpread: Int) -> Unit,
 ) {
+  if (pdf.pageCount == 0) return
   BoxWithConstraints(modifier) {
-    val scroll = state.settings.readingMode == ReadingMode.Scroll
-    val twoPages = state.settings.showsTwoPages(maxWidth, maxHeight)
-    val spineWidth = state.settings.pageGap?.dp ?: SpineWidth
-    val pageWidth = if (twoPages) (maxWidth - spineWidth) / 2 else maxWidth
-    val textStyle = state.settings.pageTextStyle()
-    val paragraphGap = state.settings.paragraphGap()
-    val margins = state.settings.pageMargins(pageWidth)
-    val headerHeight = if (state.settings.header == ReaderHeader.Nothing) 0.dp else PageNumberHeight
-    val pages =
-      pages(
-        content = state.content,
-        textStyle = textStyle,
-        paragraphGap = paragraphGap,
-        textWidth = pageWidth - margins.side * 2,
-        textHeight = maxHeight - margins.top - margins.bottom - PageNumberHeight - headerHeight,
-        section = state.position.section,
-        paginateNow = paginateNow,
-      )
-    if (pages == null) {
-      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(Modifier.size(64.dp))
-      }
-      return@BoxWithConstraints
-    }
-    val pagesPerSpread = if (twoPages) 2 else 1
+    val pagesPerSpread = if (state.settings.showsTwoPages(maxWidth, maxHeight)) 2 else 1
     ReaderPageTheme(state.settings.pageColors()) {
-      if (scroll) {
-        ScrollBook(
+      if (state.settings.readingMode == ReadingMode.Scroll) {
+        ScrolledPdf(
+          pdf = pdf,
           state = state,
-          pages = pages,
-          textStyle = textStyle,
-          margins = margins,
-          selection = selection,
           turnRequests = turnRequests,
           autoScrollSpeed = autoScrollSpeed,
           onScroll = onScroll,
           onUserScroll = onUserScroll,
-          onHighlightClick = onHighlightClick,
           onVisiblePagesChange = onVisiblePagesChange,
           onTap = onTap,
           onAutoScrollEnd = onAutoScrollEnd,
           modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
         )
       } else {
-        key(pages, pagesPerSpread) {
-          Spreads(
+        key(pagesPerSpread) {
+          PdfSpreads(
+            pdf = pdf,
             state = state,
-            pages = pages,
             pagesPerSpread = pagesPerSpread,
-            textStyle = textStyle,
-            paragraphGap = paragraphGap,
-            margins = margins,
-            spineWidth = spineWidth,
             onPageTurn = onPageTurn,
-            selection = selection,
-            onHighlightClick = onHighlightClick,
             onVisiblePagesChange = onVisiblePagesChange,
             onTap = onTap,
             turnRequests = turnRequests,
-            previewTurn = previewTurn,
           )
         }
       }
     }
-    overlay(pages, pagesPerSpread, onTurnRequest)
+    overlay(pagesPerSpread)
   }
 }
 
 @Composable
-private fun pages(
-  content: ReaderContent,
-  textStyle: TextStyle,
-  paragraphGap: TextUnit,
-  textWidth: Dp,
-  textHeight: Dp,
-  section: Int,
-  paginateNow: Boolean,
-): List<Page>? {
-  return when (content) {
-    is ReaderContent.Pdf -> remember(content) { List(content.sectionCount) { Page(section = it) } }
-    is ReaderContent.Epub -> {
-      val textMeasurer = rememberTextMeasurer(cacheSize = 0)
-      val density = LocalDensity.current
-      val width = with(density) { textWidth.roundToPx() }
-      val height = with(density) { textHeight.roundToPx() }
-      if (paginateNow) {
-        remember(content, textStyle, paragraphGap, width, height) {
-          paginate(content.chapters, textMeasurer, textStyle, paragraphGap, width, height)
-        }
-      } else {
-        val latestSection by rememberUpdatedState(section)
-        produceState<List<Page>?>(
-            null,
-            content,
-            textStyle,
-            paragraphGap,
-            width,
-            height,
-            textMeasurer,
-          ) {
-            val started = SystemClock.elapsedRealtime()
-            // the chapter on screen first, so the book shows while the others are measured
-            val first = latestSection.coerceIn(0, (content.chapters.size - 1).coerceAtLeast(0))
-            if (content.chapters.size > 1) {
-              val measured =
-                withContext(Dispatchers.Default) {
-                  paginateChapter(
-                    first,
-                    content.chapters[first],
-                    textMeasurer,
-                    textStyle,
-                    paragraphGap,
-                    width,
-                    height,
-                  )
-                }
-              value = estimatedPages(content.chapters, first, measured)
-              Logger.d(
-                "Measured the first chapter in ${SystemClock.elapsedRealtime() - started} ms",
-              )
-            }
-            value =
-              withContext(Dispatchers.Default) {
-                paginate(content.chapters, textMeasurer, textStyle, paragraphGap, width, height)
-              }
-            Logger.d(
-              "Measured ${content.chapters.size} chapters in ${SystemClock.elapsedRealtime() - started} ms",
-            )
-          }
-          .value
-      }
-    }
-  }
-}
-
-@Composable
-private fun Spreads(
+private fun PdfSpreads(
+  pdf: PdfFile,
   state: ReaderState.Loaded,
-  pages: List<Page>,
   pagesPerSpread: Int,
-  textStyle: TextStyle,
-  paragraphGap: TextUnit,
-  margins: PageMargins,
-  spineWidth: Dp,
-  onPageTurn: (Page, Float) -> Unit,
-  selection: PageSelection,
-  onHighlightClick: (Highlight) -> Unit,
-  onVisiblePagesChange: (List<Page>) -> Unit,
+  onPageTurn: (page: Int, progress: Float) -> Unit,
+  onVisiblePagesChange: (List<Int>) -> Unit,
   onTap: (Float) -> Unit,
   turnRequests: Flow<Int>,
-  previewTurn: Float?,
 ) {
-  if (pages.isEmpty()) return
-  val latestState by rememberUpdatedState(state)
+  val pageCount = pdf.pageCount
+  val settings = state.settings
+  val spineWidth = settings.pageGap?.dp ?: SpineWidth
   val latestOnTap by rememberUpdatedState(onTap)
-  val latestOnHighlightClick by rememberUpdatedState(onHighlightClick)
   val latestOnVisiblePagesChange by rememberUpdatedState(onVisiblePagesChange)
-  val haptics = LocalHapticFeedback.current
-  fun Modifier.pageGestures(
-    shownPages: () -> IntRange,
-    onOtherTap: (Offset, IntSize) -> Boolean,
-  ) =
-    selectableText(
-      selection = selection,
-      shownPages = shownPages,
-      state = { latestState },
-      onHighlightClick = { latestOnHighlightClick(it) },
-      onSelect = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-      onOtherTap = onOtherTap,
-    )
-
-  val current = pages.indexOfPosition(state.position) / pagesPerSpread * pagesPerSpread
-  val latestCurrent by rememberUpdatedState(current)
+  val current = state.position.section.coerceIn(0, pageCount - 1) / pagesPerSpread * pagesPerSpread
   LaunchedEffect(current) {
-    selection.clear()
     latestOnVisiblePagesChange(
-      pages.subList(current, (current + pagesPerSpread).coerceAtMost(pages.size)),
+      (current until (current + pagesPerSpread).coerceAtMost(pageCount)).toList(),
     )
   }
   CurlPages(
-    count = pages.size,
+    count = pageCount,
     current = current,
     pagesPerSpread = pagesPerSpread,
-    onTurn = { first -> onPageTurn(pages[first], pages.progressAt(first, pagesPerSpread)) },
+    onTurn = { first ->
+      onPageTurn(first, pdfProgress(first, pageCount, pagesPerSpread).bookFraction)
+    },
     backColor = MaterialTheme.colorScheme.surface,
-    transition = state.settings.pageTransition,
+    transition = settings.pageTransition,
     modifier =
-      Modifier.fillMaxSize()
-        .ignoreEdgeTouches(state.settings.edgeMargin.dp)
-        .pageGestures(
-          shownPages = {
-            latestCurrent until (latestCurrent + pagesPerSpread).coerceAtMost(pages.size)
-          },
-          onOtherTap = { offset, size ->
-            latestOnTap(offset.x / size.width)
-            true
-          },
-        ),
+      Modifier.fillMaxSize().ignoreEdgeTouches(settings.edgeMargin.dp).pageTaps { latestOnTap(it) },
     turnRequests = turnRequests,
-    previewTurn = previewTurn,
     spineWidth = spineWidth,
-    minSwipe = state.settings.minSwipe.dp,
+    minSwipe = settings.minSwipe.dp,
     spine = { Spine(spineWidth) },
   ) { index ->
-    PageSlot(
-      state,
-      pages,
-      index,
-      textStyle,
-      paragraphGap,
-      margins,
-      selection,
-      Modifier.fillMaxSize(),
-    )
-  }
-}
-
-@Composable
-private fun PageSlot(
-  state: ReaderState.Loaded,
-  pages: List<Page>,
-  index: Int,
-  textStyle: TextStyle,
-  paragraphGap: TextUnit,
-  margins: PageMargins,
-  selection: PageSelection,
-  modifier: Modifier = Modifier,
-) {
-  Box(modifier.background(MaterialTheme.colorScheme.surface)) {
-    if (state.content is ReaderContent.Epub) {
-      PaperTexture(
-        intensity = state.settings.paperTexture,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.matchParentSize(),
-      )
-    }
-    if (index < pages.size) {
-      val footer =
-        if (state.settings.progressVisibility == ProgressVisibility.Hidden) {
-          null
-        } else {
-          footerText(
-            state.settings.footer,
-            state.content.readingProgress(
-              pages = pages,
-              index = index,
-              pagesPerSpread = 1,
-              pace = state.pace,
-            ),
-          )
-        }
-      BookPage(
-        content = state.content,
-        page = pages[index],
-        pageNumber = index + 1,
-        pageCount = pages.size,
-        header = pageHeader(state, pages[index].section),
-        footer = footer,
-        settings = state.settings,
-        textStyle = textStyle,
-        paragraphGap = paragraphGap,
-        margins = margins,
-        readingRange = state.readingRange.takeIf { pages[index].section == state.position.section },
-        highlights = state.highlights,
-        highlightOpacity = state.settings.highlightOpacity,
-        searchMatch = state.searchMatch,
-        selection = selection,
-        imageFilter =
-          state.settings.imageFilter.colorFilter(paper = MaterialTheme.colorScheme.surface),
-      )
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+      if (index < pageCount) {
+        ZoomablePdfPage(
+          pdf = pdf,
+          index = index,
+          contentDescription = stringResource(StringsR.string.reader_page, index + 1, pageCount),
+          colorFilter = settings.imageFilter.colorFilter(MaterialTheme.colorScheme.surface),
+          modifier = Modifier.fillMaxSize().padding(8.dp),
+        )
+      }
     }
   }
 }
@@ -1303,118 +974,4 @@ private fun Spine(width: Dp) {
       .fillMaxHeight()
       .background(Brush.horizontalGradient(listOf(Color.Transparent, shade, Color.Transparent))),
   )
-}
-
-@Composable
-private fun BookPage(
-  content: ReaderContent,
-  page: Page,
-  pageNumber: Int,
-  pageCount: Int,
-  header: String?,
-  footer: String?,
-  settings: ReaderSettings,
-  textStyle: TextStyle,
-  paragraphGap: TextUnit,
-  margins: PageMargins,
-  readingRange: IntRange?,
-  highlights: List<Highlight>,
-  highlightOpacity: Float,
-  searchMatch: BookRange?,
-  selection: PageSelection,
-  imageFilter: ColorFilter?,
-) {
-  val pageLabel = stringResource(StringsR.string.reader_page, pageNumber, pageCount)
-  when (content) {
-    is ReaderContent.Epub ->
-      Column(
-        Modifier.fillMaxSize()
-          .padding(
-            start = margins.side,
-            end = margins.side,
-            top = margins.top,
-            bottom = margins.bottom,
-          ),
-      ) {
-        if (header != null) PageHeader(header)
-        val marks =
-          pageMarks(
-            page.section,
-            readingRange,
-            highlights,
-            highlightOpacity,
-            searchMatch,
-            selection.range,
-          )
-        val textStart =
-          remember(content, page) {
-            val chapter = content.chapters[page.section]
-            var start = page.start
-            while (start < page.end && chapter[start] == '\n') start++
-            start
-          }
-        val text =
-          remember(content, page, textStart, marks, paragraphGap) {
-            val chapter = content.chapters[page.section]
-            val shown = chapter.substring(textStart, page.end)
-            val tail = pageTail(chapter, page.end)
-            val continued = textStart > 0 && chapter[textStart - 1] != '\n'
-            buildAnnotatedString {
-              append(markedText(shown, textStart, marks))
-              withStyle(SpanStyle(color = Color.Transparent)) { append(tail) }
-              paragraphStyles(shown + tail, paragraphGap, continued).forEach {
-                addStyle(it.item, it.start, it.end)
-              }
-            }
-          }
-        val pageText = remember { PageText() }
-        SideEffect {
-          pageText.section = page.section
-          pageText.offset = textStart
-          selection.register(pageNumber - 1, pageText)
-        }
-        Text(
-          text = text,
-          style = textStyle,
-          overflow = TextOverflow.Clip,
-          onTextLayout = { pageText.layout = it },
-          modifier =
-            Modifier.weight(1F).fillMaxWidth().onGloballyPositioned { pageText.coordinates = it },
-        )
-        PageFooter(
-          chapter = content.chapterTitle(page.section),
-          footer = footer,
-          settings = settings,
-          modifier = Modifier.height(PageNumberHeight),
-        )
-      }
-    is ReaderContent.Pdf ->
-      ZoomablePdfPage(
-        pdf = content.pdf,
-        index = page.section,
-        contentDescription = pageLabel,
-        colorFilter = imageFilter,
-        modifier = Modifier.fillMaxSize().padding(8.dp),
-      )
-  }
-}
-
-@Composable
-internal fun ReaderContent.Epub.chapterTitle(section: Int): String {
-  return chapterTitles.getOrNull(section)
-    ?: stringResource(StringsR.string.reader_chapter, section + 1)
-}
-
-/** What [ReaderSettings.header] puts above the text of [section], or null for nothing. */
-@Composable
-internal fun pageHeader(
-  state: ReaderState.Loaded,
-  section: Int,
-): String? {
-  val content = state.content as? ReaderContent.Epub ?: return null
-  return when (state.settings.header) {
-    ReaderHeader.Nothing -> null
-    ReaderHeader.Title -> content.title
-    ReaderHeader.Chapter -> content.chapterTitle(section)
-  }
 }

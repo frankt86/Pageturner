@@ -13,8 +13,8 @@ private const val FOLDER = "converted"
 private val lock = Any()
 
 /**
- * The Kindle book at [uri] as an EPUB, which both book engines open. It's converted once and kept
- * in the app's files, named after the uri and the size and date of the file, so a changed file is
+ * The Kindle book at [uri] as an EPUB, which the reader opens. It's converted once and kept in the
+ * app's files, named after the uri and the size and date of the file, so a changed file is
  * converted again.
  */
 fun kindleEpub(

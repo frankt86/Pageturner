@@ -88,7 +88,7 @@ flowchart LR
 * **Room**: Persistent storage
 * **Kotlin Serialization**: JSON parsing and object serialization
 * **Coil**: Efficient image loading
-* **Readium**: The Readium engine for EPUB books in the reader (the **New book engine (beta)** switch)
+* **Readium**: Shows EPUB books in the reader, and Kindle books converted to EPUB
 * **Sherpa-ONNX with Kokoro**: The offline natural voice for reading aloud
 * **PDFium**: Opens the PDFs that the PDF reader of Android refuses
 

@@ -130,7 +130,7 @@ internal fun ReadiumPages(
   modifier: Modifier = Modifier,
 ) {
   // Readium's own choice of two pages needs a screen at least 960 wide, more than an unfolded
-  // foldable has, so it shows what the old engine would in the same space
+  // foldable has
   BoxWithConstraints(modifier) {
     ReadiumSpreadPages(
       book = book,
@@ -194,7 +194,6 @@ private fun ReadiumSpreadPages(
   val latestOnAutoScrollEnd by rememberUpdatedState(onAutoScrollEnd)
   val scroll = settings.readingMode == ReadingMode.Scroll
   val latestScroll by rememberUpdatedState(scroll)
-  // Readium can't snap the scrolled text to screens, a snap scrolls smoothly
   val latestSmooth by rememberUpdatedState(settings.scrollBehavior != ScrollBehavior.Stepped)
   val selectionLabels by
     rememberUpdatedState(
@@ -232,6 +231,16 @@ private fun ReadiumSpreadPages(
     container.minSwipe = with(density) { settings.minSwipe.dp.toPx() }
     container.edgeMargin = with(density) { settings.edgeMargin.dp.toPx() }
     container.onFingerMove = { if (latestScroll) latestOnPageTurn() }
+    // guard: the text already moves by itself while it scrolls automatically
+    container.onSnap =
+      if (scroll && settings.scrollBehavior == ScrollBehavior.Snap && autoScrollSpeed == null) {
+        { velocity: Float? ->
+          val current = navigator
+          if (current != null) scope.launch { snapToScreen(current, velocity) }
+        }
+      } else {
+        null
+      }
   }
   Box(modifier) {
     AndroidView(factory = { container }, modifier = Modifier.fillMaxSize())
@@ -270,10 +279,19 @@ private fun ReadiumSpreadPages(
       // its column width of 45 em would leave one column on narrower screens
       overrides = if (twoPages) mapOf("--RS__colWidth" to "auto") else emptyMap(),
     )
-  // Readium draws highlights at 0.3 where the old engine draws them at 0.45
+  // compat: Readium's own opacity is 0.3, which is what the default setting of 0.45 stands for
   val highlightAlpha = settled(settings.highlightOpacity) * 0.3 / 0.45
   val customFont = settings.customFont
-  DisposableEffect(book, activity, container, cssProperties, customFont, highlightAlpha) {
+  val extraStyles = settings.extraStyles()
+  DisposableEffect(
+    book,
+    activity,
+    container,
+    cssProperties,
+    customFont,
+    highlightAlpha,
+    extraStyles,
+  ) {
     val fragmentManager = activity.supportFragmentManager
     fragmentManager.findFragmentByTag(NAVIGATOR_TAG)?.let { stale ->
       fragmentManager.commitNow(allowStateLoss = true) { remove(stale) }
@@ -338,8 +356,7 @@ private fun ReadiumSpreadPages(
           configuration =
             EpubNavigatorFragment.Configuration(
                 readiumCssRsProperties = cssProperties,
-                decorationTemplates =
-                  HtmlDecorationTemplates.defaultTemplates(alpha = highlightAlpha),
+                decorationTemplates = decorationTemplates(highlightAlpha, extraStyles),
                 selectionActionModeCallback = selectionCallback,
                 shouldApplyInsetsPadding = false,
               )
@@ -510,6 +527,45 @@ private suspend fun scrollStep(
 }
 
 /**
+ * Without a [velocity] a touch starts and the web view remembers where. With one, in dp a second
+ * and positive down the book, the touch ended and the text scrolls on so it moved whole screens.
+ */
+private suspend fun snapToScreen(
+  navigator: EpubNavigatorFragment,
+  velocity: Float?,
+) {
+  val script =
+    if (velocity == null) {
+      "window.pageturnerTouchTop = document.scrollingElement.scrollTop;"
+    } else {
+      snapScript(velocity)
+    }
+  val _ = navigator.evaluateJavascript(script)
+}
+
+/** Mirrors [snapDistance], which does the same for a PDF. */
+private fun snapScript(velocity: Float): String {
+  val round =
+    when {
+      velocity > MIN_SNAP_VELOCITY -> "ceil"
+      velocity < -MIN_SNAP_VELOCITY -> "floor"
+      else -> "round"
+    }
+  return """
+    (function() {
+      var s = document.scrollingElement;
+      var start = window.pageturnerTouchTop;
+      if (start === undefined) return;
+      var line = parseFloat(getComputedStyle(document.body).lineHeight) || 24;
+      var screen = Math.max(s.clientHeight - line, line);
+      var screens = Math.$round((s.scrollTop - start) / screen);
+      s.scrollTo({ top: start + screens * screen, behavior: 'smooth' });
+    })();
+  """
+    .trimIndent()
+}
+
+/**
  * Scrolls the text [speed] CSS pixels, which are dp, a second in the web view, and says whether
  * it's at the end of the chapter. It stops when it isn't called again within a second, so a chapter
  * that's no longer shown stops too.
@@ -548,9 +604,42 @@ private fun autoScrollScript(speed: Int): String =
 """
     .trimIndent()
 
+private const val MIN_SNAP_VELOCITY = 400F
 private const val HIGHLIGHTS = "highlights"
 private const val SEARCH = "search"
 private const val READ_ALOUD = "read_aloud"
+
+/**
+ * What Readium has no setting for, as CSS. Like its own settings, it gives way to the publisher.
+ */
+internal fun ReaderSettings.extraStyles(): String {
+  if (publisherStyles) return ""
+  return buildString {
+    if (textAlign == ReaderTextAlign.Center) {
+      appendLine("body, body p, body li { text-align: center !important; }")
+    }
+    if (!ligatures) {
+      appendLine("body, body * { font-variant-ligatures: none !important; }")
+    }
+  }
+}
+
+/**
+ * Readium adds the style sheets of its decorations to every page, which is the one way to add CSS
+ * to the book without changing its files.
+ */
+private fun decorationTemplates(
+  highlightAlpha: Double,
+  extraStyles: String,
+): HtmlDecorationTemplates {
+  val templates = HtmlDecorationTemplates.defaultTemplates(alpha = highlightAlpha)
+  val highlight = templates[Decoration.Style.Highlight::class]
+  if (highlight != null && extraStyles.isNotEmpty()) {
+    templates[Decoration.Style.Highlight::class] =
+      highlight.copy(stylesheet = highlight.stylesheet.orEmpty() + "\n" + extraStyles)
+  }
+  return templates
+}
 
 @Composable
 private fun <T> settled(value: T): T {
@@ -603,11 +692,11 @@ private fun ReaderSettings.epubPreferences(
         ReaderTextAlign.Left -> ReadiumTextAlign.LEFT
         ReaderTextAlign.Right -> ReadiumTextAlign.RIGHT
         ReaderTextAlign.Justify -> ReadiumTextAlign.JUSTIFY
-        // Readium can't center the text
+        // see extraStyles
         ReaderTextAlign.Center,
         null -> null
       },
-    // at their defaults, these leave it to the book as before
+    // at their defaults, these leave it to the book
     hyphens = hyphens.takeIf { it },
     ligatures = ligatures.takeUnless { it },
     // Readium's margins are 20 px at 1
@@ -633,7 +722,7 @@ private fun openInBrowser(
   }
 }
 
-/** The page bar of the new book engine, with Readium's positions as the pages. */
+/** The page bar of an EPUB, with Readium's positions as the pages. */
 @Composable
 internal fun BoxScope.ReadiumPageBar(
   book: ReadiumBook,

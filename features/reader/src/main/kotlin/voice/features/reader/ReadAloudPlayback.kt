@@ -31,7 +31,6 @@ import voice.core.common.MainScope
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
-import voice.core.data.EbookPosition
 import voice.core.data.store.EbooksStore
 import voice.core.opds.komga.KomgaSync
 import voice.core.playback.EbookPlayback
@@ -168,13 +167,15 @@ class ReadAloudPlayback(
     from: Locator?,
   ): Boolean =
     loading.withLock {
-      val ebook = store.data.first().firstOrNull { it.uri == uri } ?: return false
+      val stored = store.data.first().firstOrNull { it.uri == uri } ?: return false
       val current = loaded
       if (current != null && current.ebook.uri == uri) {
-        if (!playing) followReader(current, ebook, from)
+        if (!playing) followReader(current, stored, from)
         return true
       }
-      val book = books.open(ebook) ?: return false
+      val book = books.open(stored) ?: return false
+      // order: opening a book for the first time can convert its place
+      val ebook = store.data.first().firstOrNull { it.uri == uri } ?: stored
       val place = book.place(ebook, from)
       // ux: a finished book starts over, but the last page of a PDF counts as finished too
       val startsOver =

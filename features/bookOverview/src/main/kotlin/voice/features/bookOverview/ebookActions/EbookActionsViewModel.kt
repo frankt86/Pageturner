@@ -31,6 +31,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.isFreeEbook
 import voice.core.logging.api.Logger
+import voice.core.scanner.customEbookCoversFolder
 import voice.core.strings.R as StringsR
 import voice.features.bookOverview.bottomSheet.BookSource
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -186,7 +187,7 @@ class EbookActionsViewModel(
 
   internal fun onCoverPicked(image: Uri) {
     scope.launch {
-      val coversDir = File(application.filesDir, "ebookCovers")
+      val coversDir = customEbookCoversFolder(application)
       val cover =
         withContext(dispatcherProvider.io) {
           try {

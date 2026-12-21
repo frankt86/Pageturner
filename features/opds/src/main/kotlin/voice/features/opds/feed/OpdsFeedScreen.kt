@@ -167,7 +167,7 @@ interface FeedListener {
 }
 
 @Composable
-private fun OpdsFeedScreen(
+internal fun OpdsFeedScreen(
   viewState: OpdsFeedViewState,
   listener: FeedListener,
 ) {

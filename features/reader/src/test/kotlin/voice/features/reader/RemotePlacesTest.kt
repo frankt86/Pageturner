@@ -7,54 +7,24 @@ import voice.core.opds.komga.RemotePlace
 
 class RemotePlacesTest {
 
-  private val chapters = listOf(3000, 0, 2000)
-
   @Test
-  fun `the place from the server lands in the chapter at that share of the text`() {
-    assertEquals(EbookPosition(0, 0), ebookPositionAt(chapters, 0.0))
-    assertEquals(EbookPosition(0, 1500), ebookPositionAt(chapters, 0.3))
-    assertEquals(EbookPosition(2, 500), ebookPositionAt(chapters, 0.7))
+  fun `the place in a PDF is the page the server names, else its share of the pages`() {
+    assertEquals(EbookPosition(4), place(0.1, page = 4).pdfPosition(pageCount = 11))
+    assertEquals(EbookPosition(10), place(0.1, page = 40).pdfPosition(pageCount = 11))
+    assertEquals(EbookPosition(5), place(0.5).pdfPosition(pageCount = 11))
+    assertEquals(EbookPosition(), place(0.5).pdfPosition(pageCount = 0))
   }
 
-  @Test
-  fun `the end of the book is the last character`() {
-    assertEquals(EbookPosition(2, 1999), ebookPositionAt(chapters, 1.0))
-    assertEquals(EbookPosition(2, 1999), ebookPositionAt(chapters, 1.5))
-  }
-
-  @Test
-  fun `a book without text starts at the beginning`() {
-    assertEquals(EbookPosition(), ebookPositionAt(emptyList(), 0.5))
-    assertEquals(EbookPosition(), ebookPositionAt(listOf(0, 0), 0.5))
-  }
-
-  @Test
-  fun `the place goes to the old book engine and back`() {
-    val content =
-      ReaderContent.Epub(
-        title = "Book",
-        chapters = listOf("a".repeat(3000), "b".repeat(2000)),
-        chapterTitles = listOf(null, null),
-      )
-    val place =
-      RemotePlace(
-        modified = 1,
-        totalProgression = 0.8,
-        href = null,
-        progression = null,
-        page = null,
-        completed = false,
-      )
-    assertEquals(EbookPosition(1, 1000), place.position(content))
-  }
-
-  private fun place(totalProgression: Double) =
+  private fun place(
+    totalProgression: Double,
+    page: Int? = null,
+  ) =
     RemotePlace(
       modified = 1,
       totalProgression = totalProgression,
       href = null,
       progression = null,
-      page = null,
+      page = page,
       completed = false,
     )
 
