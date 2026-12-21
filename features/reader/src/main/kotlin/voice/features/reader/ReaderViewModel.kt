@@ -477,6 +477,7 @@ class ReaderViewModel(
       }
       RemotePlaceAction.Jump -> {
         val ebook = takePlace(stored, place)
+        readProgress = ebook.progress
         if (content is ReaderContent.Pdf) position = ebook.position
         readium?.let { book ->
           val locator =
