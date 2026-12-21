@@ -13,8 +13,11 @@ import voice.core.data.ReadiumHighlight
  */
 internal val Ebook.hasOldPlaces: Boolean
   get() =
-    format != EbookFormat.Pdf &&
-      (position != EbookPosition() || bookmarks.isNotEmpty() || highlights.isNotEmpty())
+    format != EbookFormat.Pdf && (hasOldPlace || bookmarks.isNotEmpty() || highlights.isNotEmpty())
+
+/** Whether the place itself is one of the old ones. */
+internal val Ebook.hasOldPlace: Boolean
+  get() = format != EbookFormat.Pdf && position != EbookPosition()
 
 /**
  * Turns the old places into Readium Locators, which find their spot by the text there. A mark whose

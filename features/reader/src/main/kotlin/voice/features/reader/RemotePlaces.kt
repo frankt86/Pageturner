@@ -26,6 +26,25 @@ internal fun Publication.locatorAt(place: RemotePlace): Locator? {
     )
 }
 
+internal fun Locator.isSamePlaceAs(other: Locator): Boolean =
+  href.removeFragment() == other.href.removeFragment() &&
+    locations.progression == other.locations.progression
+
+/**
+ * Whether [shown] is only the start of the page that [target] is on. Pages start elsewhere on every
+ * screen, so a place from another device is mostly in the middle of a page here.
+ */
+internal fun isPageOf(
+  target: Locator?,
+  shown: Locator,
+): Boolean {
+  target ?: return true
+  return target.href.removeFragment() == shown.href.removeFragment() &&
+    (shown.locations.progression ?: 0.0) <= (target.locations.progression ?: 0.0) + ROUNDING
+}
+
+private const val ROUNDING = 0.0001
+
 /** What to do with a newer place from the server, which comes in after the book shows. */
 internal enum class RemotePlaceAction {
   /** The reader moved on here, which is newer now. */

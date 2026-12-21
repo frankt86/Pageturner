@@ -689,6 +689,7 @@
     <string name="reader.move_down">Sposta giù</string>
     <string name="reader.move_up">Sposta su</string>
     <string name="reader.moved_to_remote_place">Spostato alla tua posizione da Komga</string>
+    <string name="reader.moved_to_synced_place">Spostato alla tua posizione da un altro dispositivo</string>
     <string name="reader.nothing">Niente</string>
     <string name="reader.nothing_to_read_aloud">Qui non c\'è testo da leggere ad alta voce</string>
     <string name="reader.one_handed">Pulsanti in basso</string>

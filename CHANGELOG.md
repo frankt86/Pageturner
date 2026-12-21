@@ -7,6 +7,7 @@ All notable changes to Pageturner are in this file. The format follows
 
 ### Added
 
+- Ebooks sync between your devices through the library folder, like audiobooks: your place, bookmarks, highlights, notes, the names you gave them, hidden books and the audiobook you paired. An open book moves to the place from the other device.
 - An ebook and its audiobook of the same title pair even when their authors differ, like an audiobook that names its narrator as author. A title inside a longer name, like "Jane Doe - Protocols", pairs too.
 - Switching between an ebook and its audiobook goes to the chapter of the same title, and as far into it.
 - Pair an ebook and its audiobook by hand from the library, for books whose names differ.

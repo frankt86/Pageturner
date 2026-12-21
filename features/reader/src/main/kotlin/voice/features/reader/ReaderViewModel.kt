@@ -30,8 +30,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
@@ -53,9 +56,7 @@ import voice.core.data.EbookPosition
 import voice.core.data.EditionPlace
 import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
-import voice.core.data.ReadingMode
 import voice.core.data.ReadingPace
-import voice.core.data.ReadiumHighlight
 import voice.core.data.audiobookOf
 import voice.core.data.positionAt
 import voice.core.data.repo.BookRepository
@@ -145,6 +146,7 @@ internal enum class ReaderMessage {
   NothingToReadAloud,
   NaturalVoiceUnavailable,
   MovedToRemotePlace,
+  MovedToSyncedPlace,
 }
 
 @AssistedInject
@@ -222,6 +224,13 @@ class ReaderViewModel(
    * doesn't take them away.
    */
   private var turnedPage = false
+
+  /** When the place shown was reached, here or on another device. A later one comes from a sync. */
+  private var placeModified = 0L
+
+  /** The pages for a new place aren't shown yet. */
+  private var settling = true
+  private val syncJobs = mutableListOf<Job>()
 
   private val messageChannel = Channel<ReaderMessage>(Channel.CONFLATED)
   internal val messages: Flow<ReaderMessage> = messageChannel.receiveAsFlow()
@@ -324,6 +333,7 @@ class ReaderViewModel(
       return
     }
     opened = stored
+    placeModified = stored.positionModified
     if (book == null) {
       position = stored.position
       bookmarks = stored.bookmarks
@@ -332,6 +342,7 @@ class ReaderViewModel(
     if (resumed) readingTime.opened(bookId, stored.progress)
     readium = book
     content = loaded
+    if (start != null) book?.locator?.let { saveLocator(it, nextMoveTime()) }
     if (start != null && loaded is ReaderContent.Pdf) moveTo(positionAt(loaded, start.fraction))
     Logger.d("Showing the ${stored.format} after ${SystemClock.elapsedRealtime() - started} ms")
     scope.launch {
@@ -356,6 +367,7 @@ class ReaderViewModel(
         }
       if (place != null) takeRemotePlace(stored, place)
     }
+    followSync()
     if (book != null) {
       scope.launch {
         book.printPages = withContext(dispatcherProvider.io) { book.publication.printPages() }
@@ -472,11 +484,72 @@ class ReaderViewModel(
               ?: book.publication.locateProgression(place.totalProgression)
               ?: return@let
           // the pages that aren't made yet start there, the ones on screen go there
-          book.locator = locator
-          readiumJumpChannel.trySend(locator)
+          jumpTo(book, locator)
         }
         messageChannel.trySend(ReaderMessage.MovedToRemotePlace)
       }
+    }
+  }
+
+  private fun jumpTo(
+    book: ReadiumBook,
+    locator: Locator,
+  ) {
+    settling = true
+    book.locator = locator
+    readiumJumpChannel.trySend(locator)
+  }
+
+  private fun followSync() {
+    val ebook = store.data.mapNotNull { ebooks -> ebooks.firstOrNull { it.uri == uri } }
+    syncJobs += scope.launch {
+      ebook
+        .distinctUntilChanged { old, new ->
+          old.bookmarks == new.bookmarks &&
+            old.readiumBookmarks == new.readiumBookmarks &&
+            old.readiumHighlights == new.readiumHighlights
+        }
+        .collect {
+          if (readium == null) bookmarks = it.bookmarks
+          readium?.bookmarks = it.locatedBookmarks()
+          readium?.highlights = it.locatedHighlights()
+        }
+    }
+    syncJobs += scope.launch {
+      ebook
+        .distinctUntilChangedBy { it.positionModified }
+        .collect { if (it.positionModified > placeModified) takeSyncedPlace(it) }
+    }
+  }
+
+  private suspend fun takeSyncedPlace(ebook: Ebook) {
+    placeModified = ebook.positionModified
+    // product: like an audiobook that plays, a book read aloud stays where it is
+    if (readAloudJob != null) return
+    val book = readium
+    if (book != null) {
+      val locator =
+        ebook.readiumLocator
+          // compat: a device that didn't convert the place yet sends it with a locator left behind
+          ?.takeUnless { ebook.hasOldPlace }
+          ?.toLocator() ?: book.publication.locateProgression(ebook.progress.toDouble()) ?: return
+      if (book.locator?.isSamePlaceAs(locator) == true) return
+      jumpTo(book, locator)
+    } else {
+      if (position == ebook.position) return
+      position = ebook.position
+    }
+    readProgress = ebook.progress
+    messageChannel.trySend(ReaderMessage.MovedToSyncedPlace)
+  }
+
+  // guard: a device with a clock ahead would otherwise pull the reader back after every page
+  private fun nextMoveTime(): Long =
+    maxOf(System.currentTimeMillis(), placeModified + 1).also { placeModified = it }
+
+  private fun updateEbook(transform: (Ebook) -> Ebook) {
+    scope.launch {
+      store.updateData { ebooks -> ebooks.map { if (it.uri == uri) transform(it) else it } }
     }
   }
 
@@ -516,6 +589,7 @@ class ReaderViewModel(
         positionModified = place.modified,
         opdsSource = opdsSource?.copy(syncedPosition = place.modified),
       )
+    placeModified = maxOf(placeModified, place.modified)
     store.updateData { ebooks -> ebooks.map { if (it.uri == uri) it.withPlace() else it } }
     return ebook.withPlace()
   }
@@ -597,13 +671,13 @@ class ReaderViewModel(
     val book = readium ?: return
     val page = book.locator ?: return
     val onPage = book.bookmarks.filter { book.isOnPage(it, page) }
-    book.bookmarks =
-      if (onPage.isEmpty()) {
-        (book.bookmarks + page).sortedBy { it.locations.totalProgression ?: 0.0 }
-      } else {
-        book.bookmarks - onPage.toSet()
-      }
-    saveReadiumBookmarks(book)
+    if (onPage.isEmpty()) {
+      val bookmark = page.asStored()
+      book.bookmarks = (book.bookmarks + bookmark).sortedBy { it.locations.totalProgression ?: 0.0 }
+      updateEbook { it.copy(readiumBookmarks = it.readiumBookmarks + bookmark.toJsonString()) }
+    } else {
+      deleteReadiumBookmarks(book, onPage)
+    }
   }
 
   internal fun onReadiumJump() {
@@ -621,10 +695,10 @@ class ReaderViewModel(
     color: HighlightColor,
   ): LocatedHighlight? {
     val book = readium ?: return null
-    val highlight = LocatedHighlight(locator, color, note = null)
+    val highlight = LocatedHighlight(locator.asStored(), color, note = null)
     book.highlights =
       (book.highlights + highlight).sortedBy { it.locator.locations.totalProgression ?: 0.0 }
-    saveReadiumHighlights(book)
+    updateEbook { it.copy(readiumHighlights = it.readiumHighlights + highlight.stored()) }
     return highlight
   }
 
@@ -635,23 +709,24 @@ class ReaderViewModel(
   ) {
     val book = readium ?: return
     book.highlights =
-      book.highlights.map { if (it == old) it.copy(color = color, note = note) else it }
-    saveReadiumHighlights(book)
+      book.highlights.map { if (it.id == old.id) it.copy(color = color, note = note) else it }
+    updateEbook { ebook ->
+      ebook.copy(
+        readiumHighlights =
+          ebook.readiumHighlights.map {
+            if (it.located()?.id == old.id) it.copy(color = color, note = note) else it
+          },
+      )
+    }
   }
 
   internal fun onReadiumHighlightDelete(highlight: LocatedHighlight) {
     val book = readium ?: return
-    book.highlights = book.highlights - highlight
-    saveReadiumHighlights(book)
-  }
-
-  private fun saveReadiumHighlights(book: ReadiumBook) {
-    val highlights =
-      book.highlights.map { ReadiumHighlight(it.locator.toJsonString(), it.color, it.note) }
-    scope.launch {
-      store.updateData { ebooks ->
-        ebooks.map { if (it.uri == uri) it.copy(readiumHighlights = highlights) else it }
-      }
+    book.highlights = book.highlights.filter { it.id != highlight.id }
+    updateEbook { ebook ->
+      ebook.copy(
+        readiumHighlights = ebook.readiumHighlights.filter { it.located()?.id != highlight.id },
+      )
     }
   }
 
@@ -686,48 +761,49 @@ class ReaderViewModel(
 
   internal fun onReadiumBookmarkDelete(bookmark: Locator) {
     val book = readium ?: return
-    book.bookmarks = book.bookmarks - bookmark
-    saveReadiumBookmarks(book)
+    deleteReadiumBookmarks(book, listOf(bookmark))
   }
 
-  private fun saveReadiumBookmarks(book: ReadiumBook) {
-    val bookmarks = book.bookmarks.map { it.toJsonString() }
-    scope.launch {
-      store.updateData { ebooks ->
-        ebooks.map { if (it.uri == uri) it.copy(readiumBookmarks = bookmarks) else it }
-      }
+  private fun deleteReadiumBookmarks(
+    book: ReadiumBook,
+    deleted: List<Locator>,
+  ) {
+    book.bookmarks = book.bookmarks - deleted.toSet()
+    updateEbook { ebook ->
+      ebook.copy(readiumBookmarks = ebook.readiumBookmarks.filter { it.toLocator() !in deleted })
     }
   }
 
   internal fun onLocatorChange(locator: Locator) {
     val book = readium ?: return
     if (book.locator == locator) return
-    // the place that shows when the pages are made isn't a move
-    val moved = book.locator?.locations?.totalProgression != locator.locations.totalProgression
+    val previous = book.locator
+    // guard: only opening the book must not win over the real place on another device
+    val moved =
+      previous?.isSamePlaceAs(locator) != true && !(settling && isPageOf(previous, locator))
+    if (previous?.isSamePlaceAs(locator) != true) settling = false
     book.locator = locator
+    val progress = locator.locations.totalProgression
+    progress?.let {
+      measurePace(it)
+      read(it.toFloat())
+    }
+    saveLocator(locator, reachedAt = if (moved) nextMoveTime() else placeModified)
+  }
+
+  private fun saveLocator(
+    locator: Locator,
+    reachedAt: Long,
+  ) {
     val json = locator.toJsonString()
-    val progress = locator.locations.totalProgression?.toFloat()
-    // scrolling moves a few lines at a time, the pace is measured over longer stretches
-    val measured =
-      settings.readingMode != ReadingMode.Scroll ||
-        SystemClock.elapsedRealtime() - lastProgressAt >= SCROLL_PACE_STEP.inWholeMilliseconds
-    if (measured) locator.locations.totalProgression?.let { measurePace(it) }
-    progress?.let { read(it) }
-    val now = System.currentTimeMillis()
-    scope.launch {
-      store.updateData { ebooks ->
-        ebooks.map { ebook ->
-          if (ebook.uri == uri) {
-            ebook.copy(
-              readiumLocator = json,
-              progress = progress ?: ebook.progress,
-              positionModified = if (moved) now else ebook.positionModified,
-            )
-          } else {
-            ebook
-          }
-        }
-      }
+    updateEbook { ebook ->
+      // guard: a place just synced isn't on screen yet, and must not be replaced by the old one
+      if (ebook.positionModified > reachedAt) return@updateEbook ebook
+      ebook.copy(
+        readiumLocator = json,
+        progress = locator.locations.totalProgression?.toFloat() ?: ebook.progress,
+        positionModified = reachedAt,
+      )
     }
   }
 
@@ -774,18 +850,17 @@ class ReaderViewModel(
   internal fun onBookmarkClick(visiblePages: List<Int>) {
     val page = visiblePages.firstOrNull() ?: return
     val onPage = bookmarks.filter { it.section in visiblePages }
-    bookmarks =
+    changeBookmarks { all ->
       if (onPage.isEmpty()) {
-        (bookmarks + EbookPosition(page)).sortedWith(positionOrder)
+        (all + EbookPosition(page)).sortedWith(positionOrder)
       } else {
-        bookmarks - onPage.toSet()
+        all - onPage.toSet()
       }
-    saveBookmarks()
+    }
   }
 
   internal fun onBookmarkDelete(bookmark: EbookPosition) {
-    bookmarks = bookmarks - bookmark
-    saveBookmarks()
+    changeBookmarks { it - bookmark }
   }
 
   internal fun onBookmarkOpen(position: EbookPosition) {
@@ -805,13 +880,10 @@ class ReaderViewModel(
     moveTo(EbookPosition(result.page, result.matchStart))
   }
 
-  private fun saveBookmarks() {
-    val bookmarks = bookmarks
-    scope.launch {
-      store.updateData { ebooks ->
-        ebooks.map { if (it.uri == uri) it.copy(bookmarks = bookmarks) else it }
-      }
-    }
+  // guard: only the change is written, or marks synced at the same time would be lost
+  private fun changeBookmarks(change: (List<EbookPosition>) -> List<EbookPosition>) {
+    bookmarks = change(bookmarks)
+    updateEbook { it.copy(bookmarks = change(it.bookmarks)) }
   }
 
   internal fun onSettingsChange(settings: ReaderSettings) {
@@ -1108,16 +1180,8 @@ class ReaderViewModel(
     if (newPosition == position) return
     position = newPosition
     read(progress)
-    val now = System.currentTimeMillis()
-    scope.launch {
-      store.updateData { ebooks ->
-        ebooks.map { ebook ->
-          if (ebook.uri == uri)
-            ebook.copy(position = newPosition, progress = progress, positionModified = now)
-          else ebook
-        }
-      }
-    }
+    val now = nextMoveTime()
+    updateEbook { it.copy(position = newPosition, progress = progress, positionModified = now) }
   }
 
   /** The progress at a place in a PDF. */
@@ -1145,6 +1209,7 @@ class ReaderViewModel(
    * Called when the reader leaves for good, not when the window changes size, e.g. when unfolding.
    */
   fun close() {
+    syncJobs.forEach { it.cancel() }
     readingTime.paused()
     shakeToResumeJob?.cancel()
     stopReadingAloud()

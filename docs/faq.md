@@ -74,18 +74,19 @@ you have two options:
 ### How do I continue a book on another device?
 
 Pageturner keeps your place, your playback speed, your bookmarks, the titles, authors, series and parts you gave your
-audiobooks, and the books you hid from your library in a hidden `.voice` folder. Each audiobook folder you added has
-one. Sync these folders between your devices with a tool of your own, like [Syncthing](https://syncthing.net). When you
+books, and the books you hid from your library in a hidden `.voice` folder. For ebooks it also keeps your highlights,
+your notes and the audiobook you paired with them. Each folder you added has one. Sync these folders between your devices with a tool of your own, like [Syncthing](https://syncthing.net). When you
 open Pageturner on the other device, it continues where you stopped.
 
 - Add the same folder on every device, in the same way. For example, add it as "Every folder is a book" on both. Where
   the folder is on each device is not important.
 - The folder must be on the device. Folders from cloud apps like Google Drive don't sync.
-- The audio files of a book must be the same on every device.
+- The files of a book must be the same on every device, with the same names.
 - Books you added as a single file don't sync. Add the folder they are in.
 - Your sync tool must copy hidden folders.
-- A book that plays stays where it is.
-- Ebooks don't sync this way. Books from Komga keep your place in sync with Komga, see
+- A book that plays, or that Pageturner reads aloud, stays where it is.
+- Covers you picked don't sync.
+- Books from Komga can also keep your place in sync with Komga, see
   [Ebook catalogs](opds.md#syncing-your-progress-with-komga).
 
 Do you share a folder with your family, and want to keep your places, names, hidden books and bookmarks apart? Then let
