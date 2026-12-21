@@ -155,8 +155,7 @@ class GoogleVoiceCatalog(
       synthesizer = client(locale)
       // platform: the list of voices is just empty when something is wrong, only the status of a
       // voice has a reason
-      val probe = VoiceInfo("probe", locale, VoiceInfo.Gender.FEMALE, "probe")
-      problem(synthesizer.checkStatus(probe).unavailableReason, locale)
+      problem(synthesizer.checkStatus(VoiceProbe.create(locale)).unavailableReason, locale)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
