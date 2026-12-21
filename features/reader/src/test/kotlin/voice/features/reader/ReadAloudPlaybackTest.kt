@@ -23,8 +23,10 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -67,8 +69,8 @@ class ReadAloudPlaybackTest {
   private var speaking = CompletableDeferred<Unit>()
   private val voice =
     mockk<ReadAloudVoice>(relaxed = true) {
-      every { usesNatural } returns true
-      coEvery { speak(any(), any(), any(), any(), any()) } coAnswers
+      coEvery { prepare() } returns true
+      coEvery { speak(any(), any(), any(), any()) } coAnswers
         {
           spoken += firstArg<String>()
           speaking = CompletableDeferred()
@@ -283,6 +285,35 @@ class ReadAloudPlaybackTest {
 
     assertEquals(expected = emma.uri, actual = playback.state.value?.book)
     assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `without a voice the reading pauses and tells why`() = scope.runTest {
+    coEvery { voice.prepare() } returns false
+    val messages = mutableListOf<ReaderMessage>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      playback.messages.collect { messages += it }
+    }
+
+    start()
+
+    assertEquals(expected = listOf(ReaderMessage.ReadAloudUnavailable), actual = messages)
+    assertEquals(expected = emptyList(), actual = spoken)
+    assertFalse(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `reading starts once the voice is ready`() = scope.runTest {
+    val downloaded = CompletableDeferred<Boolean>()
+    coEvery { voice.prepare() } coAnswers { downloaded.await() }
+    start()
+    assertEquals(expected = emptyList(), actual = spoken)
+    assertTrue(playback.state.value!!.playing)
+
+    val _ = downloaded.complete(true)
+    runCurrent()
+
+    assertEquals(expected = listOf(FIRST), actual = spoken)
   }
 
   @Test

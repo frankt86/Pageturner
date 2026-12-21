@@ -142,10 +142,8 @@ internal fun ReaderScreen(
     onPauseOrDispose { viewModel.onPause() }
   }
   val snackbarHostState = remember { SnackbarHostState() }
-  val unavailableMessage = stringResource(StringsR.string.reader_read_aloud_unavailable)
+  val unavailableMessage = stringResource(StringsR.string.reader_voice_natural_unavailable)
   val nothingToReadMessage = stringResource(StringsR.string.reader_nothing_to_read_aloud)
-  val naturalVoiceUnavailableMessage =
-    stringResource(StringsR.string.reader_voice_natural_unavailable)
   val movedToRemotePlaceMessage = stringResource(StringsR.string.reader_moved_to_remote_place)
   val movedToSyncedPlaceMessage = stringResource(StringsR.string.reader_moved_to_synced_place)
   LaunchedEffect(viewModel) {
@@ -154,7 +152,6 @@ internal fun ReaderScreen(
         when (message) {
           ReaderMessage.ReadAloudUnavailable -> unavailableMessage
           ReaderMessage.NothingToReadAloud -> nothingToReadMessage
-          ReaderMessage.NaturalVoiceUnavailable -> naturalVoiceUnavailableMessage
           ReaderMessage.MovedToRemotePlace -> movedToRemotePlaceMessage
           ReaderMessage.MovedToSyncedPlace -> movedToSyncedPlaceMessage
         },
@@ -543,7 +540,7 @@ internal fun ReaderScreen(
       scale = scale,
       voice = loaded.voice,
       onVoiceSelect = viewModel::onVoiceSelect,
-      onSpeakerSelect = viewModel::onSpeakerSelect,
+      onVoiceDownloadClick = viewModel::onVoiceDownloadClick,
       onSpeechRateChange = viewModel::onSpeechRateChange,
       onSleepTimerSelect = viewModel::onSleepTimerSelect,
       onStartClick = {

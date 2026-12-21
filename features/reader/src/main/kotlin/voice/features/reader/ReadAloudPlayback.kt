@@ -271,8 +271,8 @@ class ReadAloudPlayback(
     reading?.cancel()
     reading = scope.launch {
       loading.withLock { catchUp(loaded) }
-      voice.prepare()
-      readOn(loaded)
+      audio.keepAwake()
+      if (voice.prepare()) readOn(loaded) else send(ReaderMessage.ReadAloudUnavailable)
       pause()
     }
   }
@@ -290,7 +290,7 @@ class ReadAloudPlayback(
   private suspend fun readOn(loaded: Loaded) {
     while (true) {
       val section = loaded.section
-      val range = nextPassage(section.text, loaded.offset)
+      val range = nextSentence(section.text, loaded.offset)
       if (range == null) {
         val next = firstText(loaded.book, section.index + 1, 0)
         if (next == null) {
@@ -312,10 +312,9 @@ class ReadAloudPlayback(
       val spoken =
         voice.speak(
           text = section.text.substring(range),
-          next = nextPassage(section.text, range.last + 1)?.let(section.text::substring),
+          next = nextSentence(section.text, range.last + 1)?.let(section.text::substring),
           speed = speechRate,
           volume = { volume },
-          onNaturalFailed = { send(ReaderMessage.NaturalVoiceUnavailable) },
         )
       if (!spoken) {
         send(ReaderMessage.ReadAloudUnavailable)
@@ -324,14 +323,6 @@ class ReadAloudPlayback(
       loaded.offset = range.last + 1
     }
   }
-
-  private fun nextPassage(
-    text: String,
-    from: Int,
-  ): IntRange? =
-    // platform: the phone's voice takes a new volume with each passage, so short ones fade out
-    // smoothly
-    if (voice.usesNatural || volume < 1F) nextSentence(text, from) else nextChunk(text, from)
 
   private suspend fun save(
     loaded: Loaded,
@@ -510,7 +501,7 @@ class ReadAloudPlayback(
   }
 
   private companion object {
-    // platform: about 160 words a minute, which both voices speak at normal speed
+    // platform: about 160 words a minute, which the voice speaks at normal speed
     const val CHARACTERS_PER_SECOND = 15
 
     val FADE_STEP = 200.milliseconds

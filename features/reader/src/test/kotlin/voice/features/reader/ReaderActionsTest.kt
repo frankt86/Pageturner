@@ -6,7 +6,6 @@ import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
 import io.mockk.every
-import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
@@ -63,13 +62,20 @@ class ReaderActionsTest {
   private val epub by lazy { ebook(folder.newFile("book.epub").also(::writeChaptersEpub)) }
   private val pdf by lazy { ebook(folder.newFile("book.pdf"), EbookFormat.Pdf) }
   private val spoken = mutableListOf<String>()
+  private var speech: suspend () -> Boolean = { awaitCancellation() }
 
   @AfterTest
   fun tearDown() {
     unmockkAll()
   }
 
-  private fun environment(vararg ebooks: Ebook) = ReaderEnvironment(ebooks.toList(), dispatchers)
+  private fun environment(vararg ebooks: Ebook) =
+    ReaderEnvironment(ebooks.toList(), dispatchers).also { environment ->
+      environment.speechPlayer.onPlay = { audio ->
+        spoken += environment.speechMaker.textOf(audio)
+        speech()
+      }
+    }
 
   // platform: Readium reads the book on threads of its own, so the test waits in real time
   private fun waitUntil(condition: () -> Boolean) {
@@ -110,12 +116,7 @@ class ReaderActionsTest {
   }
 
   private fun speakWith(answer: suspend () -> Boolean) {
-    mockkConstructor(ReadAloud::class)
-    coEvery { anyConstructed<ReadAloud>().speak(any(), any(), any()) } coAnswers
-      {
-        spoken += firstArg<String>()
-        answer()
-      }
+    speech = answer
   }
 
   private fun remotePlace(

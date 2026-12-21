@@ -67,10 +67,18 @@ internal class ReaderEnvironment(
       coEvery { awaitShake() } coAnswers { awaitCancellation() }
     }
 
-  private val naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(true))
-  private val naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1))
+  val voiceCatalog = FakeVoiceCatalog()
+  val speechMaker = FakeSpeechMaker()
+  val speechPlayer = FakeSpeechPlayer()
   private val readiumBooks = ReadiumBooks(application, store)
-  private val readAloudVoice = ReadAloudVoice(application, naturalVoiceStore, naturalSpeakerStore)
+  private val readAloudVoice =
+    ReadAloudVoice(
+      catalog = voiceCatalog,
+      speechMaker = speechMaker,
+      player = speechPlayer,
+      voiceNameStore = ReaderVoiceNameStore(MemoryDataStore("")),
+      dispatcherProvider = dispatcherProvider,
+    )
   val readAloud =
     ReadAloudPlayback(
       store = store,
@@ -93,8 +101,6 @@ internal class ReaderEnvironment(
     ReaderViewModel(
       store = store,
       settingsStore = settingsStore,
-      naturalVoiceStore = naturalVoiceStore,
-      naturalSpeakerStore = naturalSpeakerStore,
       speechRateStore = speechRateStore,
       paceStore = paceStore,
       application = application,

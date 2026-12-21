@@ -1260,7 +1260,7 @@
     <string name="reader.publisher_styles.summary">Keeps the book\'s fonts and formatting. Only the text size and colors change.</string>
     <!-- Button in the ebook reader that starts reading the book aloud from the current page. -->
     <string name="reader.read_aloud">Read aloud</string>
-    <!-- Snackbar in the ebook reader when the device has no text-to-speech engine. -->
+    <!-- Shown in the read aloud sheet when the device has no natural voice for its language. -->
     <string name="reader.read_aloud_unavailable">Reading aloud isn\'t available on this device</string>
     <!-- Heading of the choice in the display sheet of the ebook reader between pages that turn and text that scrolls from top to bottom. -->
     <string name="reader.reading_mode">Reading mode</string>
@@ -1376,20 +1376,22 @@
     <string name="reader.themes.import">Import</string>
     <!-- Section title in the colors sheet of the ebook reader with the themes the reader saved. -->
     <string name="reader.themes.saved">Saved themes</string>
-    <!-- Option in the read aloud sheet of the ebook reader: a natural sounding voice that runs on the phone. -->
+    <!-- Heading above the female voices in the read aloud sheet of the ebook reader. -->
+    <string name="reader.voice.female">Female</string>
+    <!-- Heading above the male voices in the read aloud sheet of the ebook reader. -->
+    <string name="reader.voice.male">Male</string>
+    <!-- Title above the voices in the read aloud sheet of the ebook reader. They sound natural and run on the phone. -->
     <string name="reader.voice.natural">Natural voice</string>
     <!-- Shown while the natural voice downloads. %d is how much is done, from 0 to 100. -->
     <string name="reader.voice.natural.downloading">Downloading the voice… %d%%</string>
-    <!-- Shown under the natural voice option when its download failed. -->
+    <!-- Shown in the read aloud sheet when the download of the natural voice failed. The button below says Try again. -->
     <string name="reader.voice.natural.failed">The voice couldn\'t be downloaded. Tap to try again.</string>
-    <!-- Shown under the natural voice option before it's downloaded. -->
-    <string name="reader.voice.natural.summary">Sounds like a person reading. Downloads once, about 130 MB.</string>
-    <!-- Snackbar in the ebook reader when the natural voice can't start and the phone's voice reads instead. -->
-    <string name="reader.voice.natural.unavailable">The natural voice couldn\'t start, so your phone\'s voice reads instead.</string>
-    <!-- Option in the read aloud sheet of the ebook reader: the phone's own text-to-speech voice. -->
-    <string name="reader.voice.phone">Phone voice</string>
-    <!-- Shown under the phone voice option. -->
-    <string name="reader.voice.phone.summary">Your phone\'s text-to-speech voice</string>
+    <!-- Shown in the read aloud sheet before the natural voice is downloaded. -->
+    <string name="reader.voice.natural.summary">Sounds like a person reading. Downloads once.</string>
+    <!-- Snackbar in the ebook reader when the natural voice can't start. -->
+    <string name="reader.voice.natural.unavailable">The natural voice couldn\'t start.</string>
+    <!-- Name of one of the voices in the read aloud sheet of the ebook reader. %d counts them, starting at 1. -->
+    <string name="reader.voice.number">Voice %d</string>
     <!-- Label of the slider in the read aloud sheet that sets how fast the book is read. -->
     <string name="reader.voice.speed">Speed</string>
     <!-- Primary button of the read aloud sheet in the ebook reader. Starts reading the book aloud from the current page. -->

@@ -89,7 +89,7 @@ flowchart LR
 * **Kotlin Serialization**: JSON parsing and object serialization
 * **Coil**: Efficient image loading
 * **Readium**: Shows EPUB books in the reader, and Kindle books converted to EPUB
-* **Sherpa-ONNX with Kokoro**: The offline natural voice for reading aloud
+* **ML Kit GenAI Text to Speech**: Finds and downloads Google's on-device voices for reading aloud
 * **PDFium**: Opens the PDFs that the PDF reader of Android refuses
 
 ## Module Lifecycle

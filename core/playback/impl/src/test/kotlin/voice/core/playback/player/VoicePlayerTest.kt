@@ -1969,6 +1969,20 @@ class VoicePlayerTest {
 
   private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
     finishBook()
+    // guard: the player runs on its own thread, so the restarted book can play on before a check of
+    // where it is now
+    val moves = mutableListOf<Pair<Int, Long>>()
+    player.addListener(
+      object : Player.Listener {
+        override fun onPositionDiscontinuity(
+          oldPosition: Player.PositionInfo,
+          newPosition: Player.PositionInfo,
+          reason: Int,
+        ) {
+          moves += newPosition.mediaItemIndex to newPosition.positionMs
+        }
+      },
+    )
     withAppController { app ->
       if (source == ListeningEvent.Source.Widget) {
         app.play(source)
@@ -1977,7 +1991,8 @@ class VoicePlayerTest {
         Util.handlePlayButtonAction(sessionController)
       }
       shadowOf(Looper.getMainLooper()).idle()
-      player.shouldHavePosition(0, 0)
+      advanceUntilIdle()
+      assertEquals(expected = 0 to 0L, actual = moves.first())
       assertTrue(player.playWhenReady)
       assertEquals(source, playPlaces.single())
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)

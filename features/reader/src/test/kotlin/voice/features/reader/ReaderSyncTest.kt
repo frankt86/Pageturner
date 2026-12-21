@@ -145,7 +145,7 @@ class ReaderSyncTest {
     val synced = book.positions[1].toJsonString()
     val highlight = ReadiumHighlight(book.positions[2].toJsonString(), HighlightColor.Blue, "note")
     sync { it.copy(readiumBookmarks = listOf(synced), readiumHighlights = listOf(highlight)) }
-    await { book.bookmarks.size == 1 && book.highlights.single().note == "note" }
+    await { book.bookmarks.size == 1 && book.highlights.singleOrNull()?.note == "note" }
 
     onMain {
       viewModel.onLocatorChange(book.positions[4])

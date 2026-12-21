@@ -3,14 +3,15 @@ plugins { id("voice.feature") }
 dependencies {
   implementation(projects.core.data.api)
   implementation(projects.core.ebook)
+  implementation(projects.core.initializer)
   implementation(projects.core.opds)
   implementation(projects.core.playback.api)
   implementation(projects.core.sleeptimer.api)
 
   implementation(libs.lifecycle.compose)
   implementation(libs.navigation3.ui)
-  implementation(libs.commonsCompress)
   implementation(libs.fragment)
+  implementation(libs.mlkit.textToSpeech)
   implementation(libs.readium.shared)
   implementation(libs.readium.streamer)
   implementation(libs.readium.navigator) {

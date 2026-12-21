@@ -263,12 +263,12 @@ jump there.
 
 ## Reading aloud
 
-Tap the speaker button and pick a voice:
+Tap the speaker button. The first time, tap **Download** to get the natural voice. It sounds like a person reading, and it
+runs on your phone, so it works offline. If your phone offers more than one voice, pick the one you like.
 
-- **Natural voice** sounds like a person reading. It runs on your phone, so it works offline, and it's downloaded once, about
-  130 MB. Choose from several voices: American (Heart, Bella, Michael and more) and British (Emma, Isabella, George, Fable), plus
-  voices for Spanish, French, Hindi, Italian, Japanese, Portuguese and Chinese.
-- **Phone voice** is your phone's text-to-speech voice. It's used for other languages.
+The voice is Google's on-device speech, which is new. Google lists the Pixel 8 to 11, the Galaxy S25 and S26, and the
+newest Galaxy foldables for it, and it speaks 21 languages. Pageturner reads in the language of your phone. On other
+phones, reading aloud isn't available.
 
 Set the speed, then tap **Start reading**. Pageturner reads a sentence or two at a time, turns the pages as it reads and
 highlights the passage it's reading. Tapping the button again or jumping elsewhere in the book pauses it. While it reads,
@@ -298,8 +298,8 @@ timer again. Shake it in the 30 seconds after it stopped to read on.
   PDFs that open with PDFium, and a PDF made of scanned pages has no text. Highlights work in EPUB and Kindle books only.
 - A PDF locked with a password has no cover in the library.
 - Kindle books with DRM, and Topaz and KFX books, can't be opened.
-- The natural voice needs a 64-bit phone, which nearly every phone from the last years is. On older phones it may pause briefly
-  between sentences.
+- If you start reading aloud from the library, the notification or the car before the voice is on your phone, it downloads
+  first. Then the reading starts.
 - After Pageturner was closed by the phone, the play button of headphones continues your audiobook, not the ebook.
 
 ## Not yet
