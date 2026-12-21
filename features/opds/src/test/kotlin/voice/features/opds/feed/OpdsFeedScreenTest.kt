@@ -92,7 +92,7 @@ class OpdsFeedScreenTest {
       )
     compose.setContent {
       VoiceTheme {
-        OpdsFeedScreen(viewModel)
+        OpdsFeedScreen(viewState = viewModel.viewState(), listener = viewModel)
       }
     }
   }
