@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -312,8 +313,9 @@ private fun PasswordField(
 ) {
   var showPassword by rememberSaveable { mutableStateOf(false) }
   val passwordState = rememberTextFieldState(password)
+  val latestOnPasswordChange by rememberUpdatedState(onPasswordChange)
   LaunchedEffect(passwordState) {
-    snapshotFlow { passwordState.text.toString() }.collect { onPasswordChange(it) }
+    snapshotFlow { passwordState.text.toString() }.collect { latestOnPasswordChange(it) }
   }
   OutlinedSecureTextField(
     modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
