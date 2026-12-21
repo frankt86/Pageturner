@@ -79,7 +79,10 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Start reading").performScrollTo().performClick()
 
     assertEquals(expected = listOf(second), actual = voices)
-    assertEquals(expected = listOf(ReadAloudTimer.EndOfChapter, null), actual = timers)
+    assertEquals(
+      expected = listOf<ReadAloudTimer?>(ReadAloudTimer.EndOfChapter, null),
+      actual = timers,
+    )
     assertEquals(expected = 1, actual = starts)
   }
 
@@ -173,7 +176,7 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Done").performClick()
 
     assertEquals(
-      expected = listOf(HighlightColor.Blue to "Look this up"),
+      expected = listOf<Pair<HighlightColor, String?>>(HighlightColor.Blue to "Look this up"),
       actual = done,
     )
   }

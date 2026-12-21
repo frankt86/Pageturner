@@ -37,6 +37,7 @@ internal class FakeVoiceCatalog : VoiceCatalog {
 internal class FakeSpeechMaker : SpeechMaker {
 
   val made = mutableListOf<Pair<String, NaturalVoice>>()
+  private val texts = mutableMapOf<SpeechAudio, String>()
   var failures = 0
   var released = 0
 
@@ -49,18 +50,22 @@ internal class FakeSpeechMaker : SpeechMaker {
       failures--
       return null
     }
-    return SpeechAudio(sampleRate = 24_000, channels = 1, samples = ShortArray(text.length))
+    return SpeechAudio(sampleRate = 24_000, channels = 1, samples = ShortArray(text.length)).also {
+      texts[it] = text
+    }
   }
+
+  fun textOf(audio: SpeechAudio): String = texts.getValue(audio)
 
   override fun release() {
     released++
   }
 }
 
-/** Plays until it's stopped, unless [finishes]. */
+/** Plays until it's stopped, unless [onPlay] says something else. */
 internal class FakeSpeechPlayer : SpeechPlayer {
 
-  var finishes = false
+  var onPlay: suspend (SpeechAudio) -> Boolean = { awaitCancellation() }
   val played = mutableListOf<SpeechAudio>()
   val speeds = mutableListOf<Float>()
 
@@ -71,7 +76,6 @@ internal class FakeSpeechPlayer : SpeechPlayer {
   ): Boolean {
     played += audio
     speeds += speed
-    if (!finishes) awaitCancellation()
-    return true
+    return onPlay(audio)
   }
 }

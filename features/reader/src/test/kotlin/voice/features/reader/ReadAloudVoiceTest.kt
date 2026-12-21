@@ -23,7 +23,7 @@ class ReadAloudVoiceTest {
   private val scope = TestScope(dispatcher)
   private val catalog = FakeVoiceCatalog()
   private val speechMaker = FakeSpeechMaker()
-  private val player = FakeSpeechPlayer().apply { finishes = true }
+  private val player = FakeSpeechPlayer().apply { onPlay = { true } }
   private val nameStore = ReaderVoiceNameStore(MemoryDataStore(""))
   private val voice =
     ReadAloudVoice(
