@@ -535,13 +535,14 @@ class LibrarySessionCallbackTest {
   fun `asking for an ebook by voice reads it aloud when no audiobook matches`() = scope.runTest {
     val item = ebookItem()
     coEvery { bookSearchHandler.match(any()) } returns null
-    coEvery { bookSearch.search("emma") } returns listOf(BookSearchResult.Ebook(ebook))
+    val result = BookSearchResult.Ebook(ebook, emptyMap(), emptyMap(), score = 0)
+    coEvery { bookSearch.search("emma") } returns listOf(result)
     coEvery { mediaItemProvider.item(item.mediaId) } returns item
     coEvery { players.load(MediaId.Ebook(ebook.uri)) } returns true
 
-    val result = setFromCar(voiceRequest("emma"))
+    val items = setFromCar(voiceRequest("emma")).get().mediaItems
 
-    assertEquals(listOf(item), result.get().mediaItems)
+    assertEquals(listOf(item), items)
   }
 
   private val ebook =
