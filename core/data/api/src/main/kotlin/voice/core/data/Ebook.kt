@@ -64,6 +64,8 @@ public data class Ebook(
   val pairedAudiobook: String? = null,
   /** Set when the listener said that no audiobook is the same book, so none is found by title. */
   val unpaired: Boolean = false,
+  /** In bytes, 0 when the storage didn't tell. With the file name it finds the book elsewhere. */
+  val fileSize: Long = 0,
 ) {
 
   val title: String

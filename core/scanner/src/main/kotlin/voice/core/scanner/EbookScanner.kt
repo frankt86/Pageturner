@@ -34,7 +34,12 @@ internal class EbookScanner(
         .flatMap { it.walk() }
         .mapNotNull { file ->
           file.ebookFormat()?.let { format ->
-            Ebook(uri = file.uri, name = file.nameWithoutExtension(), format = format)
+            Ebook(
+              uri = file.uri,
+              name = file.nameWithoutExtension(),
+              format = format,
+              fileSize = file.length,
+            )
           }
         }
         .distinctBy { it.uri }
@@ -52,7 +57,11 @@ internal class EbookScanner(
         val known = previousByUri[ebook.uri]
         // once read from the book or taken from a catalog, its own title wins over the file name
         val keepName = known != null && (known.metadataRead || known.opdsSource != null)
-        known?.copy(name = if (keepName) known.name else ebook.name, available = true) ?: ebook
+        known?.copy(
+          name = if (keepName) known.name else ebook.name,
+          available = true,
+          fileSize = ebook.fileSize,
+        ) ?: ebook
       } + gone + downloaded.map { it.copy(available = it.uri.path?.let(::File)?.exists() == true) }
     }
     store.data

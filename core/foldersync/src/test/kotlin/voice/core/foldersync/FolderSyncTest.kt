@@ -31,6 +31,7 @@ import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.data.syncKey
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
@@ -767,6 +768,63 @@ class FolderSyncTest {
     )
   }
 
+  @Test
+  fun `a folder with only ebooks syncs`() = scope.runTest {
+    val ebook = ebook(progress = 0.1F, movedAt = 1000)
+    val store = EbooksStore(MemoryDataStore(listOf(ebook)))
+    val place = SyncedEbookPlace(progress = 0.6F, openedAt = 1500, movedAt = 2000)
+    every { syncFiles.read(folder()) } returns
+      mapOf("sync-other.json" to SyncFile(ebooks = mapOf(ebook.key() to SyncedEbook(place))))
+
+    folderSync(MemoryBookRepository(), ebooksStore = store).sync()
+
+    assertEquals(0.6F, store.data.first().single().progress)
+    assertEquals(
+      listOf(SyncFile(ebooks = mapOf(ebook.key() to SyncedEbook(place)))),
+      written,
+    )
+  }
+
+  @Test
+  fun `ebooks don't change the entries of audiobooks`() = scope.runTest {
+    val book = book(lastPlayedAt = 2000)
+    val ebook = ebook(progress = 0.1F, movedAt = 1000)
+
+    folderSync(
+        MemoryBookRepository(book),
+        ebooksStore = EbooksStore(MemoryDataStore(listOf(ebook))),
+      )
+      .sync()
+
+    val file = written.single()
+    assertEquals(mapOf(book.key() to SyncedBook(place = book.content.place())), file.books)
+    assertEquals(setOf(ebook.key()), file.ebooks?.keys)
+  }
+
+  @Test
+  fun `a folder whose ebooks were never touched gets no sync file`() = scope.runTest {
+    val store = EbooksStore(MemoryDataStore(listOf(ebook())))
+
+    folderSync(MemoryBookRepository(), ebooksStore = store).sync()
+
+    assertEquals(emptyList(), written)
+  }
+
+  @Test
+  fun `turning a page in an ebook starts a sync`() = scope.runTest {
+    val store = EbooksStore(MemoryDataStore(listOf(ebook())))
+    folderSync(MemoryBookRepository(), ebooksStore = store).start()
+    advanceTimeBy(10.seconds)
+    assertEquals(emptyList(), written)
+
+    store.updateData { ebooks ->
+      ebooks.map { it.copy(progress = 0.2F, positionModified = 3000) }
+    }
+    advanceTimeBy(10.seconds)
+
+    assertEquals(0.2F, written.single().ebooks!!.values.single().place!!.progress)
+  }
+
   private fun otherDevice(
     book: Book,
     synced: SyncedBook,
@@ -788,11 +846,13 @@ class FolderSyncTest {
   private fun TestScope.folderSync(
     repo: MemoryBookRepository,
     bookmarkRepo: BookmarkRepo = MemoryBookmarkRepo(),
+    ebooksStore: EbooksStore = EbooksStore(MemoryDataStore(emptyList())),
   ): FolderSync {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return FolderSync(
       context = ApplicationProvider.getApplicationContext(),
       syncFiles = syncFiles,
+      ebookSync = EbookSync(ebooksStore, repo),
       audiobookFolders = audiobookFolders,
       bookRepository = repo,
       bookmarkRepo = bookmarkRepo,
