@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ internal fun BoxScope.ReaderControls(
   pageCount: Int,
   pagesPerSpread: Int,
   barsVisible: Boolean,
+  readAloudControls: @Composable () -> Unit,
   onJump: (page: Int, progress: Float) -> Unit,
 ) {
   if (pageCount == 0) return
@@ -66,8 +68,9 @@ internal fun BoxScope.ReaderControls(
     )
   }
   BottomBar(
-    visible = barsVisible && settings.progressVisibility != ProgressVisibility.Hidden,
+    visible = barsVisible,
     settings = settings,
+    readAloudControls = readAloudControls,
   ) {
     PageBar(
       pageCount = pageCount,
@@ -100,6 +103,7 @@ internal fun BoxScope.ReaderControls(
 internal fun BoxScope.BottomBar(
   visible: Boolean,
   settings: ReaderSettings,
+  readAloudControls: @Composable () -> Unit,
   content: @Composable () -> Unit,
 ) {
   val alignment = Modifier.align(Alignment.BottomCenter)
@@ -115,7 +119,13 @@ internal fun BoxScope.BottomBar(
           .widthIn(max = 560.dp)
           .fillMaxWidth(),
     ) {
-      content()
+      Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        readAloudControls()
+        if (settings.progressVisibility != ProgressVisibility.Hidden) content()
+      }
     }
   }
 }

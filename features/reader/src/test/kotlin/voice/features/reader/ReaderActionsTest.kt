@@ -13,6 +13,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import java.io.File
 import java.io.IOException
+import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +35,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.readium.r2.shared.publication.Locator
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -351,8 +353,7 @@ class ReaderActionsTest {
     viewModel.onLocatorChange(viewModel.book.start(chapter = 1))
 
     viewModel.onStartReadingClick()
-    assertEquals(expected = true, actual = viewModel.loaded.readingAloud)
-    waitUntil { !viewModel.loaded.readingAloud }
+    waitUntil { spoken.isNotEmpty() && !viewModel.loaded.readingAloud }
 
     assertEquals(expected = "The harbor was quiet.", actual = spoken.first())
     assertTrue(spoken.size >= 60)
@@ -365,7 +366,7 @@ class ReaderActionsTest {
     viewModel.onSleepTimerSelect(ReadAloudTimer.EndOfChapter)
 
     viewModel.onStartReadingClick()
-    waitUntil { !viewModel.loaded.readingAloud }
+    waitUntil { spoken.isNotEmpty() && !viewModel.loaded.readingAloud }
 
     assertEquals(expected = "The lighthouse went dark.", actual = spoken.first())
     assertEquals(expected = false, actual = "The harbor was quiet." in spoken)
@@ -394,13 +395,15 @@ class ReaderActionsTest {
     val viewModel = environment.open(epub.uri)
     viewModel.onStartReadingClick()
     waitUntil { spoken.size == 1 }
-    assertEquals(expected = "The Quiet Orbit", actual = environment.readAloudNow.value?.title)
+    val shown = environment.readAloud.state.value
+    assertEquals(expected = "The Quiet Orbit", actual = shown?.title)
+    assertEquals(expected = "Launch", actual = shown?.chapter)
 
-    val _ = environment.commands.tryEmit(ReadAloudCommand.Pause)
+    environment.readAloud.pause()
     scope.runCurrent()
     assertEquals(expected = false, actual = viewModel.loaded.readingAloud)
 
-    val _ = environment.commands.tryEmit(ReadAloudCommand.Play)
+    environment.readAloud.play()
     waitUntil { spoken.size == 2 }
     assertEquals(expected = true, actual = viewModel.loaded.readingAloud)
   }
@@ -442,7 +445,7 @@ class ReaderActionsTest {
   }
 
   @Test
-  fun `leave the book, reading aloud stops and the place goes to Komga`() {
+  fun `leave the book, reading aloud goes on and the place goes to Komga`() {
     speakWith { awaitCancellation() }
     val environment = environment(epub)
     val viewModel = environment.open(epub.uri)
@@ -452,10 +455,70 @@ class ReaderActionsTest {
     viewModel.close()
     scope.runCurrent()
 
-    assertEquals(expected = false, actual = viewModel.loaded.readingAloud)
-    verify { environment.readingTime.paused() }
-    verify { environment.readAloudSession.clear(epub.uri) }
+    assertEquals(expected = true, actual = environment.readAloud.state.value?.playing)
     verify { environment.komgaSync.flush() }
+    assertEquals(expected = true, actual = environment.open(epub.uri).loaded.readingAloud)
+  }
+
+  @Test
+  fun `the voice turns the page, its own place stays saved`() {
+    speakWith { awaitCancellation() }
+    val environment = environment(epub)
+    val viewModel = environment.open(epub.uri)
+    viewModel.onStartReadingClick()
+    waitUntil { viewModel.loaded.readingAloud && spoken.isNotEmpty() }
+    val place = environment.stored(epub.uri).readiumLocator
+
+    viewModel.onLocatorChange(viewModel.book.positions[1])
+    scope.runCurrent()
+
+    assertEquals(
+      expected = "The lighthouse went dark.",
+      actual = place?.toLocator()?.text?.highlight,
+    )
+    assertEquals(expected = place, actual = environment.stored(epub.uri).readiumLocator)
+  }
+
+  @Test
+  fun `pause, turn to another chapter and play, the voice goes on there`() {
+    speakWith { awaitCancellation() }
+    val environment = environment(epub)
+    val viewModel = environment.open(epub.uri)
+    viewModel.onLocatorChange(viewModel.book.start(chapter = 0))
+    viewModel.onStartReadingClick()
+    waitUntil { viewModel.loaded.readingAloud && spoken.isNotEmpty() }
+
+    viewModel.onReadAloudPauseClick()
+    scope.runCurrent()
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+    val chapter = viewModel.book.start(chapter = 1)
+    viewModel.onLocatorChange(chapter)
+    scope.runCurrent()
+    assertEquals(
+      expected = chapter.toJsonString(),
+      actual = environment.stored(epub.uri).readiumLocator,
+    )
+
+    viewModel.onStartReadingClick()
+    waitUntil { spoken.size == 2 }
+    assertEquals(expected = "The harbor was quiet.", actual = spoken.last())
+  }
+
+  @Test
+  fun `skip forward, the voice goes on further in the chapter`() {
+    speakWith { awaitCancellation() }
+    val environment = environment(epub)
+    val viewModel = environment.open(epub.uri)
+    viewModel.onStartReadingClick()
+    waitUntil { viewModel.loaded.readingAloud && spoken.isNotEmpty() }
+
+    viewModel.onReadAloudSkip(forward = true)
+    waitUntil { spoken.size == 2 }
+
+    assertTrue(environment.readAloud.state.value!!.position in 10.seconds..20.seconds)
+    viewModel.onReadAloudCloseClick()
+    scope.runCurrent()
+    assertEquals(expected = false, actual = viewModel.loaded.readAloudOpen)
   }
 
   @Test

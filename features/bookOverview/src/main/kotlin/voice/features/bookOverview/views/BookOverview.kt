@@ -312,19 +312,26 @@ internal fun BookOverview(
     },
     floatingActionButton = {
       val playButtonState = viewState.playButtonState
-      // an ebook in the Continue card has no play button for the current audiobook
+      val readAloud = viewState.readAloud
+      // ux: an ebook in the Continue card only has a play button while it's read aloud
       val heroPlayButtonVisible =
-        gridState.heroPlayButtonVisible() && viewState.hero?.value?.isEbook == false
+        gridState.heroPlayButtonVisible() &&
+          viewState.hero?.value?.let { !it.isEbook || it.id == readAloud?.id } == true
       AnimatedVisibility(
-        visible = playButtonState != null && viewState.selection == null && !heroPlayButtonVisible,
+        visible =
+          (playButtonState != null || readAloud != null) &&
+            viewState.selection == null &&
+            !heroPlayButtonVisible,
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut(),
       ) {
         PlayButton(
-          playing = playButtonState == BookOverviewViewState.PlayButtonState.Playing,
+          playing =
+            readAloud?.playing
+              ?: (playButtonState == BookOverviewViewState.PlayButtonState.Playing),
           onClick = {
             val hero = viewState.hero?.value?.takeUnless { it.isEbook }
-            (hero?.id ?: viewState.currentBookId)?.let(onPlayButtonClick)
+            (readAloud?.id ?: hero?.id ?: viewState.currentBookId)?.let(onPlayButtonClick)
           },
           modifier = Modifier.navigationBarsPadding(),
           size = 64.dp,

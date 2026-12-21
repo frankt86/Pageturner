@@ -29,6 +29,13 @@ internal fun plainEpubUri(
   // guard: without text there is nothing to show, and Readium can't open a book without chapters
   if (book.chapters.isEmpty()) throw IOException("No text in the book")
   val file = bookTextFile(File(context.cacheDir, "plain_epub").apply { mkdirs() }, "$uri")
-  file.outputStream().buffered().use { writePlainEpub(book, it) }
+  // guard: the book can be open already, on the pages or read aloud
+  val partial = File.createTempFile("book", null, file.parentFile)
+  try {
+    partial.outputStream().buffered().use { writePlainEpub(book, it) }
+    if (!partial.renameTo(file)) throw IOException("Can't keep the book made from the text")
+  } finally {
+    val _ = partial.delete()
+  }
   return Uri.fromFile(file)
 }

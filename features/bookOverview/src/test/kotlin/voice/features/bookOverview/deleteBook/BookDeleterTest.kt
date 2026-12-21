@@ -6,6 +6,7 @@ import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
@@ -13,6 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,6 +34,8 @@ import voice.core.ebook.bookTextFolder
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
 import voice.core.freebooks.ebooks.FreeEbookLibrary
+import voice.core.playback.EbookPlayback
+import voice.core.playback.EbookPlaybackState
 import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.overview.bookId
@@ -67,6 +72,9 @@ class BookDeleterTest {
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val freeBookLibrary = mockk<FreeBookLibrary>(relaxUnitFun = true)
   private val freeEbookLibrary = mockk<FreeEbookLibrary>(relaxed = true)
+  private val readAloud = MutableStateFlow<EbookPlaybackState?>(null)
+  private val ebookPlayback =
+    mockk<EbookPlayback>(relaxUnitFun = true) { every { state } returns readAloud }
   private val deleter =
     BookDeleter(
       application = application,
@@ -75,6 +83,7 @@ class BookDeleterTest {
       mediaScanTrigger = mediaScanTrigger,
       navigator = navigator,
       playerController = mockk(relaxUnitFun = true),
+      ebookPlayback = ebookPlayback,
       currentBookStore = CurrentBookStore(MemoryDataStore(null)),
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
@@ -132,6 +141,28 @@ class BookDeleterTest {
       assertEquals(4, files.files.size)
       verify(exactly = 0) { mediaScanTrigger.scan(any()) }
     }
+
+  @Test
+  fun `deleting an ebook stops reading it aloud, but no other one`() = scope.runTest {
+    readAloud.value =
+      EbookPlaybackState(
+        book = epub.uri,
+        title = "Emma",
+        author = null,
+        cover = null,
+        section = 0,
+        chapter = null,
+        playing = true,
+        position = Duration.ZERO,
+        duration = Duration.ZERO,
+      )
+
+    deleter.delete(listOf(kindle.bookId))
+    verify(exactly = 0) { ebookPlayback.stop() }
+
+    deleter.delete(listOf(epub.bookId))
+    verify { ebookPlayback.stop() }
+  }
 
   @Test
   fun `an ebook leaves the phone and the library, with its text and its reader`() = scope.runTest {

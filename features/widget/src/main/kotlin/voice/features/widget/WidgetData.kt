@@ -30,6 +30,7 @@ import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.playback.CurrentBookResolver
+import voice.core.playback.EbookPlayback
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
@@ -55,6 +56,7 @@ class WidgetData(
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
+  private val ebookPlayback: EbookPlayback,
   private val themeColorSchemeStore: ThemeColorSchemeStore,
   private val coverColorsStore: CoverColorsStore,
   private val coverSeedColors: CoverSeedColors,
@@ -115,9 +117,19 @@ class WidgetData(
       }
       .distinctUntilChanged()
 
+  private val readAloud: Flow<ReadAloudBook?> =
+    ebookPlayback.state
+      .map { state -> state?.let { ReadAloudBook(it.book, it.playing) } }
+      .distinctUntilChanged()
+
   private val readingEbook: Flow<NowPlayingBook?> =
-    combine(ebooksStore.data, audiobookLastPlayed, playing) { ebooks, lastPlayed, playing ->
-        readingEbook(ebooks, lastPlayed, playing)?.let(::nowPlayingEbook)
+    combine(ebooksStore.data, audiobookLastPlayed, playing, readAloud) {
+        ebooks,
+        lastPlayed,
+        playing,
+        readAloud ->
+        ebooks.firstOrNull { it.uri == readAloud?.uri }?.let { nowPlayingEbook(it, readAloud) }
+          ?: readingEbook(ebooks, lastPlayed, playing)?.let { nowPlayingEbook(it) }
       }
       .distinctUntilChanged()
 

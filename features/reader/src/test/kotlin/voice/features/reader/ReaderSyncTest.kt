@@ -6,8 +6,6 @@ import android.app.Application
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.coEvery
-import io.mockk.mockk
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.zip.Deflater
@@ -20,6 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -37,57 +36,29 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.HighlightColor
-import voice.core.data.ReaderSettings
-import voice.core.data.ReadingPace
 import voice.core.data.ReadiumHighlight
-import voice.core.data.repo.BookRepository
-import voice.core.data.store.CurrentBookStore
-import voice.core.data.store.EbooksStore
-import voice.core.opds.komga.KomgaSync
 
 @RunWith(AndroidJUnit4::class)
 class ReaderSyncTest {
 
   private val application = ApplicationProvider.getApplicationContext<Application>()
-  private val file = File(application.cacheDir, "orbit.epub").apply { writeEpub(this) }
-  private val store =
-    EbooksStore(
-      MemoryDataStore(
-        listOf(
-          Ebook(
-            uri = file.toUri(),
-            name = "Orbit",
-            format = EbookFormat.Epub,
-            metadataRead = true,
-            positionModified = 1000,
-          ),
+  private val file = File(application.cacheDir, "orbit.epub").apply { writeOrbit(this) }
+  private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+  private val environment =
+    ReaderEnvironment(
+      listOf(
+        Ebook(
+          uri = file.toUri(),
+          name = "Orbit",
+          format = EbookFormat.Epub,
+          metadataRead = true,
+          positionModified = 1000,
         ),
       ),
+      DispatcherProvider(main = main, io = Dispatchers.IO, mainImmediate = main),
     )
-  private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-  private val viewModel by lazy {
-    ReaderViewModel(
-      store = store,
-      settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings())),
-      naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(false)),
-      naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1)),
-      speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F)),
-      paceStore = ReadingPaceStore(MemoryDataStore(ReadingPace())),
-      application = application,
-      navigator = mockk(),
-      dispatcherProvider =
-        DispatcherProvider(main = main, io = Dispatchers.IO, mainImmediate = main),
-      komgaSync = mockk<KomgaSync>(relaxed = true) { coEvery { newerPlace(any()) } returns null },
-      readingTime = mockk(relaxed = true),
-      readAloudSession = ReadAloudSession(application),
-      bookRepository = mockk<BookRepository> { coEvery { all() } returns emptyList() },
-      playerController = mockk(),
-      currentBookStore = CurrentBookStore(MemoryDataStore(null)),
-      sleepTimerEnding = mockk(),
-      uri = file.toUri(),
-      start = null,
-    )
-  }
+  private val store = environment.store
+  private val viewModel by lazy { environment.viewModel(file.toUri()) }
 
   @AfterTest
   fun tearDown() {
@@ -120,6 +91,30 @@ class ReaderSyncTest {
       assertEquals(place.asStored(), viewModel.readiumJumps.first())
       assertEquals(ReaderMessage.MovedToSyncedPlace, viewModel.messages.first())
     }
+  }
+
+  @Test
+  fun `the place saved by the voice isn't one from another device`() = reader { book ->
+    onMain { environment.readAloud.start(file.toUri()) }
+    await { environment.readAloud.state.value != null }
+    onMain { environment.readAloud.pause() }
+    val before = stored().positionModified
+
+    onMain { environment.readAloud.skip(1.minutes) }
+    await { stored().positionModified > before }
+    assertNull(withTimeoutOrNull(300.milliseconds) { viewModel.readiumJumps.first() })
+
+    val place = book.positions[5]
+    sync {
+      it.copy(
+        readiumLocator = place.toJsonString(),
+        positionModified = System.currentTimeMillis() + 60_000,
+      )
+    }
+    assertEquals(
+      expected = place.asStored(),
+      actual = withTimeout(TIMEOUT) { viewModel.readiumJumps.first() },
+    )
   }
 
   @Test
@@ -231,7 +226,7 @@ class ReaderSyncTest {
 
 private val TIMEOUT = 30.seconds
 
-private fun writeEpub(file: File) {
+private fun writeOrbit(file: File) {
   val text = "<p>${"The quiet orbit went on and on. ".repeat(200)}</p>"
   fun chapter(name: String) =
     """<html xmlns="http://www.w3.org/1999/xhtml"><head><title>$name</title></head><body>$text</body></html>"""

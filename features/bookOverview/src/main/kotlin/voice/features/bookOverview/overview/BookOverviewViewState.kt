@@ -17,6 +17,7 @@ data class BookOverviewViewState(
   val currentBookId: BookId?,
   val layoutMode: BookOverviewLayoutMode,
   val playButtonState: PlayButtonState?,
+  val readAloud: ReadAloudViewState? = null,
   val showEmptyLibrary: Boolean,
   val showFreeBooksStart: Boolean = false,
   val showFindMoreFreeBooks: Boolean = false,
@@ -68,6 +69,12 @@ data class BookOverviewViewState(
     Paused,
   }
 }
+
+@Immutable
+data class ReadAloudViewState(
+  val id: BookId,
+  val playing: Boolean,
+)
 
 @Immutable
 data class LibrarySourceViewState(

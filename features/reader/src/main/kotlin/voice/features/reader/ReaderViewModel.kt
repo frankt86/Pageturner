@@ -10,42 +10,30 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import java.io.File
-import java.io.IOException
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
-import org.readium.r2.shared.publication.services.content.Content
-import org.readium.r2.shared.publication.services.content.content
 import org.readium.r2.shared.publication.services.locateProgression
-import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.search
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -56,6 +44,7 @@ import voice.core.data.EbookPosition
 import voice.core.data.EditionPlace
 import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
+import voice.core.data.ReadingMode
 import voice.core.data.ReadingPace
 import voice.core.data.audiobookOf
 import voice.core.data.positionAt
@@ -64,16 +53,14 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.PdfOpenException
 import voice.core.ebook.PdfProblem
-import voice.core.ebook.bookTextFile
-import voice.core.ebook.bookTextFolder
 import voice.core.ebook.openPdf
-import voice.core.ebook.parseEpub
 import voice.core.logging.api.Logger
 import voice.core.opds.komga.KomgaSync
 import voice.core.opds.komga.RemotePlace
 import voice.core.opds.komga.isSamePlaceAs
+import voice.core.playback.EbookPlaybackState
 import voice.core.playback.PlayerController
-import voice.core.sleeptimer.SleepTimerEnding
+import voice.core.playback.SeekTimeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -105,6 +92,7 @@ internal sealed interface ReaderState {
     /** The place in a PDF. */
     val position: EbookPosition,
     val readingAloud: Boolean,
+    val readAloudOpen: Boolean = false,
     val settings: ReaderSettings,
     val voice: VoiceState,
     /** The bookmarks of a PDF. */
@@ -162,11 +150,13 @@ class ReaderViewModel(
   private val dispatcherProvider: DispatcherProvider,
   private val komgaSync: KomgaSync,
   private val readingTime: ReadingTimeRecorder,
-  private val readAloudSession: ReadAloudSession,
+  private val readiumBooks: ReadiumBooks,
+  private val readAloud: ReadAloudPlayback,
+  private val readAloudVoice: ReadAloudVoice,
   private val bookRepository: BookRepository,
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
-  private val sleepTimerEnding: SleepTimerEnding,
+  private val seekTimeStore: SeekTimeStore,
   @Assisted private val uri: Uri,
   @Assisted private val start: EditionPlace?,
 ) {
@@ -183,24 +173,19 @@ class ReaderViewModel(
   private var failure by mutableStateOf<ReaderFailure?>(null)
   private var locked by mutableStateOf<ReaderState.Locked?>(null)
 
-  /** The EPUB to read, which for a Kindle or a damaged book is the one made from it. */
-  private var epubUri = uri
   private var position by mutableStateOf(EbookPosition())
-  private var readAloudJob by mutableStateOf<Job?>(null)
-  private var readAloud: ReadAloud? = null
-  private var sleepTimer by mutableStateOf<ReadAloudTimer?>(null)
-  private var sleepJob: Job? = null
-  private var shakeToResumeJob: Job? = null
+  private var readAloudState by mutableStateOf<EbookPlaybackState?>(null)
+  private val readingAloud: Boolean
+    get() = readAloudState?.playing == true
 
-  /** Goes down while the sleep timer fades out. */
-  @Volatile private var readAloudVolume = 1F
-  private var opened: Ebook? = null
+  private var passage by mutableStateOf<ReadAloudPassage?>(null)
+  private var passageShownAt: Long? = null
+  private var sleepTimer by mutableStateOf<ReadAloudTimer?>(null)
   private var settings by mutableStateOf(ReaderSettings())
   private var fonts by mutableStateOf(emptyList<String>())
   private var fontImportFailed by mutableStateOf(false)
   private var themesFileFailed by mutableStateOf(false)
   private var audiobook by mutableStateOf<BookId?>(null)
-  private val neuralVoice by lazy { NeuralVoice(application) }
   private var naturalVoice by mutableStateOf(true)
   private var naturalReady by mutableStateOf(false)
   private var downloadProgress by mutableStateOf<Float?>(null)
@@ -214,7 +199,6 @@ class ReaderViewModel(
   private var bookmarks by mutableStateOf(emptyList<EbookPosition>())
   private var searchMatchJob: Job? = null
   private var readium by mutableStateOf<ReadiumBook?>(null)
-  private var useNaturalVoice = false
   private var pace by mutableStateOf(ReadingPace())
   private var lastProgress: Double? = null
   private var lastProgressAt = 0L
@@ -238,6 +222,15 @@ class ReaderViewModel(
   private val readiumJumpChannel = Channel<Locator>(Channel.CONFLATED)
   internal val readiumJumps: Flow<Locator> = readiumJumpChannel.receiveAsFlow()
 
+  private val readAloudJob = scope.launch {
+    launch {
+      readAloud.state.collect { state -> readAloudState = state?.takeIf { it.book == uri } }
+    }
+    launch { readAloud.passage.collect { passage -> show(passage?.takeIf { it.book == uri }) } }
+    launch { readAloud.sleepTimer.collect { sleepTimer = it } }
+    launch { readAloud.messages.collect { messageChannel.trySend(it) } }
+  }
+
   init {
     scope.launch {
       settingsStore.data.collect { settings = it }
@@ -255,22 +248,9 @@ class ReaderViewModel(
       naturalSpeakerStore.data.collect { speakerId = it }
     }
     scope.launch {
-      readAloudSession.commands.collect { command ->
-        if (readAloudSession.now.value?.book != uri) return@collect
-        when (command) {
-          ReadAloudCommand.Play -> onStartReadingClick()
-          ReadAloudCommand.Pause -> stopReadingAloud()
-          ReadAloudCommand.Stop -> {
-            stopReadingAloud()
-            readAloudSession.clear(uri)
-          }
-        }
-      }
-    }
-    scope.launch {
-      naturalReady = withContext(dispatcherProvider.io) { neuralVoice.isDownloaded }
+      naturalReady = withContext(dispatcherProvider.io) { readAloudVoice.natural.isDownloaded }
       naturalVoice = naturalVoiceStore.data.first()
-      if (naturalReady && naturalVoice) neuralVoice.prepare()
+      if (naturalReady && naturalVoice) readAloudVoice.natural.prepare()
     }
     scope.launch {
       val stored = store.data.first().firstOrNull { it.uri == uri }
@@ -297,11 +277,11 @@ class ReaderViewModel(
     // the book shows at the place here right away, a newer one from the server follows when it
     // comes
     val newerPlace = scope.async { komgaSync.newerPlace(stored) }
-    val book: ReadiumBook?
+    val opened: ReadiumBooks.Opened?
     val loaded: ReaderContent
     try {
       if (stored.format == EbookFormat.Pdf) {
-        book = null
+        opened = null
         loaded =
           ReaderContent.Pdf(
             title = stored.title,
@@ -309,10 +289,10 @@ class ReaderViewModel(
               withContext(dispatcherProvider.io) { PdfFile(openPdf(application, uri, password)) },
           )
       } else {
-        book = withContext(dispatcherProvider.io) { openEpub(stored) }
+        opened = withContext(dispatcherProvider.io) { readiumBooks.open(stored, start) }
         loaded =
           ReaderContent.Epub(
-            title = stored.customName ?: book.publication.metadata.title ?: stored.name,
+            title = stored.customName ?: opened.book.publication.metadata.title ?: stored.name,
             characters = 0,
           )
       }
@@ -332,7 +312,7 @@ class ReaderViewModel(
       }
       return
     }
-    opened = stored
+    val book = opened?.book
     placeModified = stored.positionModified
     if (book == null) {
       position = stored.position
@@ -341,6 +321,7 @@ class ReaderViewModel(
     readProgress = stored.progress
     if (resumed) readingTime.opened(bookId, stored.progress)
     readium = book
+    show(passage)
     content = loaded
     if (start != null) book?.locator?.let { saveLocator(it, nextMoveTime()) }
     if (start != null && loaded is ReaderContent.Pdf) moveTo(positionAt(loaded, start.fraction))
@@ -368,13 +349,14 @@ class ReaderViewModel(
       if (place != null) takeRemotePlace(stored, place)
     }
     followSync()
-    if (book != null) {
+    if (opened != null) {
+      val book = opened.book
       scope.launch {
         book.printPages = withContext(dispatcherProvider.io) { book.publication.printPages() }
       }
       scope.launch {
         try {
-          val text = withContext(dispatcherProvider.io) { bookText() }
+          val text = withContext(dispatcherProvider.io) { readiumBooks.text(uri, opened.epubUri) }
           content = ReaderContent.Epub(loaded.title, text.chapters.sumOf { it.length })
         } catch (e: CancellationException) {
           throw e
@@ -383,40 +365,6 @@ class ReaderViewModel(
         }
       }
     }
-  }
-
-  private suspend fun openEpub(stored: Ebook): ReadiumBook {
-    epubUri = if (stored.format.isKindle) kindleEpubUri(application, uri) else uri
-    val publication =
-      openPublication(application, epubUri)
-        ?: run {
-          epubUri = plainEpubUri(application, epubUri)
-          openPublication(application, epubUri)
-        }
-        ?: throw IOException("Readium can't open the book")
-    val positions = publication.positions()
-    val ebook = if (stored.hasOldPlaces) convertOldPlaces(stored, positions) else stored
-    return readiumBook(publication, positions, ebook, start)
-  }
-
-  private suspend fun convertOldPlaces(
-    stored: Ebook,
-    positions: List<Locator>,
-  ): Ebook {
-    val text =
-      try {
-        bookText()
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        Logger.w(e, "Could not read the text of an EPUB to convert its places")
-        return stored
-      }
-    Logger.d("Converting ${stored.bookmarks.size} bookmarks, ${stored.highlights.size} highlights")
-    store.updateData { ebooks ->
-      ebooks.map { if (it.uri == uri) it.withoutOldPlaces(text, positions) else it }
-    }
-    return stored.withoutOldPlaces(text, positions)
   }
 
   private fun positionAt(
@@ -440,7 +388,7 @@ class ReaderViewModel(
   internal fun onListenClick() {
     val id = audiobook ?: return
     val place = editionPlace()
-    stopReadingAloud()
+    readAloud.stop()
     scope.launch {
       val book = bookRepository.get(id) ?: return@launch
       val (chapter, time) = book.positionAt(place)
@@ -467,7 +415,8 @@ class ReaderViewModel(
     place: RemotePlace,
   ) {
     // opened at the place of the audiobook, which is newer than the server's
-    val action = remotePlaceAction(place, stored.progress, turnedPage || start != null)
+    val moved = turnedPage || start != null || readAloudState != null
+    val action = remotePlaceAction(place, stored.progress, moved)
     Logger.d("A newer place from Komga: $action")
     when (action) {
       RemotePlaceAction.Ignore -> Unit
@@ -526,7 +475,8 @@ class ReaderViewModel(
   private suspend fun takeSyncedPlace(ebook: Ebook) {
     placeModified = ebook.positionModified
     // product: like an audiobook that plays, a book read aloud stays where it is
-    if (readAloudJob != null) return
+    if (readingAloud) return
+    if (ebook.positionModified <= readAloud.savedAt(uri)) return
     val book = readium
     if (book != null) {
       val locator =
@@ -595,43 +545,6 @@ class ReaderViewModel(
     return ebook.withPlace()
   }
 
-  /** The text of the EPUB, from the cache when the file is the same as when it was read last. */
-  private fun bookText(): BookText {
-    val started = SystemClock.elapsedRealtime()
-    val folder = bookTextFolder(application)
-    val file = bookTextFile(folder, uri.toString())
-    val key = bookTextKey(application, uri)
-    key
-      ?.let { readBookText(file, it) }
-      ?.let { cached ->
-        Logger.d(
-          "Read the text of ${cached.chapters.size} chapters from the cache in ${SystemClock.elapsedRealtime() - started} ms",
-        )
-        return cached
-      }
-    // keyed by the book's own file, which also decides when a Kindle book is converted again
-    val epub = application.contentResolver.openInputStream(epubUri)!!.use { parseEpub(it) }
-    val text =
-      BookText(
-        title = epub.title,
-        chapters = epub.chapters.map { it.text },
-        chapterTitles = epub.chapters.map { it.title },
-        paths = epub.chapters.map { it.path },
-      )
-    Logger.d(
-      "Read the text of ${text.chapters.size} chapters from the book in ${SystemClock.elapsedRealtime() - started} ms",
-    )
-    if (key != null) {
-      try {
-        writeBookText(file, key, text)
-        pruneBookTexts(folder)
-      } catch (e: IOException) {
-        Logger.w(e, "Could not keep the text of a book")
-      }
-    }
-    return text
-  }
-
   internal fun state(): ReaderState {
     val content = content
     val failure = failure
@@ -644,7 +557,8 @@ class ReaderViewModel(
         ReaderState.Loaded(
           content = content,
           position = position,
-          readingAloud = readAloudJob != null,
+          readingAloud = readingAloud,
+          readAloudOpen = readAloudState != null,
           settings = settings,
           voice =
             VoiceState(
@@ -785,10 +699,16 @@ class ReaderViewModel(
     if (previous?.isSamePlaceAs(locator) != true) settling = false
     book.locator = locator
     val progress = locator.locations.totalProgression
+    // scrolling moves a few lines at a time, the pace is measured over longer stretches
+    val measured =
+      settings.readingMode != ReadingMode.Scroll ||
+        SystemClock.elapsedRealtime() - lastProgressAt >= SCROLL_PACE_STEP.inWholeMilliseconds
     progress?.let {
-      measurePace(it)
+      if (measured) measurePace(it)
       read(it.toFloat())
     }
+    if (readAloudTurnsPages) return
+    if (moved) show(null)
     saveLocator(locator, reachedAt = if (moved) nextMoveTime() else placeModified)
   }
 
@@ -823,7 +743,8 @@ class ReaderViewModel(
    * its place.
    */
   internal fun onScrolled(page: Int) {
-    if (readAloudJob != null || page == position.section) return
+    if (readAloudTurnsPages || page == position.section) return
+    show(null)
     moveTo(EbookPosition(page))
   }
 
@@ -835,7 +756,7 @@ class ReaderViewModel(
     val millis = now - lastProgressAt
     lastProgress = progress
     lastProgressAt = now
-    if (previous == null || readAloudJob != null) return
+    if (previous == null || readAloudTurnsPages) return
     val characters = (progress - previous) * content.characters
     if (
       characters <= 0 ||
@@ -927,16 +848,16 @@ class ReaderViewModel(
   internal fun onVoiceSelect(natural: Boolean) {
     naturalVoice = natural
     scope.launch { naturalVoiceStore.updateData { natural } }
-    if (natural && naturalReady) neuralVoice.prepare()
+    if (natural && naturalReady) readAloudVoice.natural.prepare()
     if (natural && !naturalReady && downloadProgress == null) {
       downloadFailed = false
       downloadProgress = 0F
       scope.launch {
-        val ready = neuralVoice.download { progress -> downloadProgress = progress }
+        val ready = readAloudVoice.natural.download { progress -> downloadProgress = progress }
         downloadProgress = null
         naturalReady = ready
         downloadFailed = !ready
-        if (ready && naturalVoice) neuralVoice.prepare()
+        if (ready && naturalVoice) readAloudVoice.natural.prepare()
       }
     }
   }
@@ -952,226 +873,54 @@ class ReaderViewModel(
   }
 
   internal fun onSleepTimerSelect(timer: ReadAloudTimer?) {
-    sleepTimer = timer
+    readAloud.setSleepTimer(timer)
   }
 
-  internal fun stopReadingAloudClick() {
-    stopReadingAloud()
+  internal fun onReadAloudPauseClick() {
+    readAloud.pause()
+  }
+
+  internal fun onReadAloudCloseClick() {
+    readAloud.stop()
+  }
+
+  internal fun onReadAloudSkip(forward: Boolean) {
+    scope.launch {
+      val by = seekTimeStore.data.first()
+      readAloud.skip(if (forward) by else -by)
+    }
   }
 
   internal fun onStartReadingClick() {
-    if (readAloudJob != null) return
-    val content = content
-    val book = readium
-    if (content == null) return
     turnedPage = true
-    val speaker = readAloud ?: ReadAloud(application).also { readAloud = it }
-    useNaturalVoice = naturalVoice && naturalReady
-    shakeToResumeJob?.cancel()
-    readAloudVolume = 1F
-    val timer = sleepTimer
-    if (timer is ReadAloudTimer.Minutes) {
-      sleepJob = scope.launch { sleepAfter(timer) }
+    if (passage != null) {
+      readAloud.play()
+      return
     }
-    val ebook = opened
-    readAloudSession.update(
-      ReadAloudNow(
-        book = uri,
-        title = content.title,
-        author = ebook?.shownAuthor,
-        cover = ebook?.shownCover?.let(::coverUri),
-        playing = true,
-        chapter = editionPlace().chapter,
-      ),
-    )
-    readAloudJob = scope.launch {
-      try {
-        if (book != null) {
-          readAloudFrom(book, speaker)
-        } else if (content is ReaderContent.Pdf) {
-          readAloudFrom(content, speaker)
-        }
-      } finally {
-        if (readAloudJob == coroutineContext[Job]) {
-          readAloudJob = null
-          book?.readingAloud = null
-          sleepJob?.cancel()
-          readAloudSession.paused(uri)
-        }
-      }
-    }
+    scope.launch { readAloud.start(uri, from = readium?.topOfPage()) }
   }
 
-  /**
-   * Like the audiobook sleep timer, the voice fades out before it stops. A shake while it fades
-   * starts the timer again, and a shake soon after it stopped reads on.
-   */
-  private suspend fun sleepAfter(timer: ReadAloudTimer.Minutes) {
-    val duration = timer.minutes.minutes
-    val fadeOut = sleepTimerEnding.fadeOut().coerceIn(Duration.ZERO, duration)
-    while (true) {
-      readAloudVolume = 1F
-      delay(duration - fadeOut)
-      val shaken = coroutineScope {
-        val shake = async { sleepTimerEnding.awaitShake() }
-        val fading = launch {
-          val start = TimeSource.Monotonic.markNow()
-          while (start.elapsedNow() < fadeOut) {
-            readAloudVolume = fadeVolume(left = fadeOut - start.elapsedNow(), fadeOut = fadeOut)
-            delay(200)
-          }
-        }
-        select {
-          fading.onJoin { false }
-          shake.onAwait { true }
-        }
-          .also {
-            fading.cancel()
-            shake.cancel()
-          }
-      }
-      if (!shaken) break
+  internal val readAloudTurnsPages: Boolean
+    get() {
+      val shownAt = passageShownAt
+      return readingAloud ||
+        (shownAt != null &&
+          SystemClock.elapsedRealtime() - shownAt < PAGE_FOLLOWS_WITHIN.inWholeMilliseconds)
     }
-    sleepTimer = null
-    shakeToResumeJob = scope.launch {
-      withTimeoutOrNull(SHAKE_TO_RESUME) {
-        sleepTimerEnding.awaitShake()
-        sleepTimer = timer
-        onStartReadingClick()
-      }
-    }
-    stopReadingAloud()
-  }
 
-  private fun sleepsBefore(
-    chapter: Any,
-    firstChapter: Any?,
-  ): Boolean {
-    if (sleepTimer != ReadAloudTimer.EndOfChapter || chapter == firstChapter) return false
-    sleepTimer = null
-    return true
-  }
-
-  /**
-   * Speaks [text] with the natural voice, or the phone's when that fails, and returns false when
-   * the phone can't speak.
-   */
-  private suspend fun speak(
-    text: String,
-    next: String?,
-    speaker: ReadAloud,
-  ): Boolean {
-    val naturalSpeaker = selectedSpeaker
-    if (
-      useNaturalVoice &&
-        (naturalSpeaker == null ||
-          !neuralVoice.speak(text, next, speechRate, naturalSpeaker) { readAloudVolume })
-    ) {
-      useNaturalVoice = false
-      messageChannel.trySend(ReaderMessage.NaturalVoiceUnavailable)
-    }
-    if (!useNaturalVoice && !speaker.speak(text, speechRate, readAloudVolume)) {
-      messageChannel.trySend(ReaderMessage.ReadAloudUnavailable)
-      return false
-    }
-    return true
-  }
-
-  /** Sentences for the natural voice, so it starts speaking soon, longer chunks for the phone's. */
-  private fun nextPassage(
-    text: String,
-    from: Int,
-  ): IntRange? =
-    // the phone's voice takes a new volume with each passage, so short ones fade out smoothly
-    if (useNaturalVoice || readAloudVolume < 1F) nextSentence(text, from) else nextChunk(text, from)
-
-  private suspend fun readAloudFrom(
-    book: ReadiumBook,
-    speaker: ReadAloud,
-  ) {
-    val passages = flow {
-      val iterator = book.publication.content(book.locator)?.iterator() ?: return@flow
-      while (iterator.hasNext()) {
-        val element = iterator.next() as? Content.TextElement ?: continue
-        val text = element.text
-        var offset = 0
-        while (true) {
-          val chunk = nextPassage(text, offset) ?: break
-          val spoken = text.substring(chunk)
-          // the text around it finds the part of the paragraph to highlight
-          val locator =
-            element.locator.copy(
-              text =
-                Locator.Text(
-                  before =
-                    text.substring((chunk.first - 40).coerceAtLeast(0), chunk.first).ifEmpty {
-                      null
-                    },
-                  highlight = spoken,
-                  after =
-                    text
-                      .substring(chunk.last + 1, (chunk.last + 41).coerceAtMost(text.length))
-                      .ifEmpty { null },
-                ),
-            )
-          emit(Passage(spoken, locator))
-          offset = chunk.last + 1
-        }
-      }
-    }
-    var firstChapter: Any? = null
-    val hadText =
-      speakInTurn(passages) { passage, next ->
-        val chapter = passage.place.href
-        if (firstChapter == null) firstChapter = chapter
-        if (sleepsBefore(chapter, firstChapter)) return@speakInTurn false
-        book.readingAloud = passage.place
-        readAloudSession.chapter(uri, book.chapterTitle(passage.place))
-        speak(passage.text, next, speaker)
-      }
-    if (!hadText) {
-      messageChannel.trySend(ReaderMessage.NothingToReadAloud)
-    }
-  }
-
-  private suspend fun readAloudFrom(
-    content: ReaderContent.Pdf,
-    speaker: ReadAloud,
-  ) {
-    val passages = flow {
-      var section = position.section
-      var offset = position.offset
-      while (section < content.pdf.pageCount) {
-        val text = content.pdf.text(section)
-        while (true) {
-          val chunk = nextPassage(text, offset) ?: break
-          emit(Passage(text.substring(chunk), EbookPosition(section, chunk.first)))
-          offset = chunk.last + 1
-        }
-        section++
-        offset = 0
-      }
-    }
-    val firstChapter = position.section
-    val hadText =
-      speakInTurn(passages) { passage, next ->
-        val place = passage.place
-        if (sleepsBefore(place.section, firstChapter)) return@speakInTurn false
-        moveTo(place)
-        readAloudSession.chapter(uri, null)
-        speak(passage.text, next, speaker)
-      }
-    if (!hadText) {
-      messageChannel.trySend(ReaderMessage.NothingToReadAloud)
+  private fun show(passage: ReadAloudPassage?) {
+    this.passage = passage
+    passageShownAt = if (passage != null) SystemClock.elapsedRealtime() else null
+    readium?.readingAloud = passage?.locator
+    if (passage != null && passage.locator == null) {
+      position = EbookPosition(passage.section, passage.range.first)
+      if (content != null) read(progress(position))
     }
   }
 
   private fun stopReadingAloud() {
-    readAloudJob?.cancel()
-    readAloudJob = null
-    readium?.readingAloud = null
-    sleepJob?.cancel()
-    readAloudSession.paused(uri)
+    if (readAloudState != null) readAloud.pause()
+    show(null)
   }
 
   private fun moveTo(
@@ -1193,12 +942,14 @@ class ReaderViewModel(
 
   internal fun onResume() {
     resumed = true
+    readAloud.shown = uri
     readProgress?.let { readingTime.opened(bookId, it) }
   }
 
   internal fun onPause() {
     resumed = false
-    readingTime.paused()
+    if (readAloud.shown == uri) readAloud.shown = null
+    if (!readingAloud) readingTime.paused()
   }
 
   private fun read(progress: Float) {
@@ -1211,12 +962,8 @@ class ReaderViewModel(
    */
   fun close() {
     syncJobs.forEach { it.cancel() }
-    readingTime.paused()
-    shakeToResumeJob?.cancel()
-    stopReadingAloud()
-    readAloudSession.clear(uri)
-    readAloud?.shutdown()
-    if (naturalReady) neuralVoice.release()
+    readAloudJob.cancel()
+    if (readAloud.state.value == null) readAloudVoice.release()
     val content = content
     val publication = readium?.publication
     scope.launch {
@@ -1243,7 +990,7 @@ private val IDLE = 2.minutes
 
 private val SCROLL_PACE_STEP = 10.seconds
 
-private fun coverUri(cover: String): Uri =
-  if (cover.startsWith("/")) File(cover).toUri() else cover.toUri()
+// platform: the pages of a book take a moment to load and to show the place they are sent to
+private val PAGE_FOLLOWS_WITHIN = 3.seconds
 
 private val positionOrder = compareBy<EbookPosition>({ it.section }, { it.offset })

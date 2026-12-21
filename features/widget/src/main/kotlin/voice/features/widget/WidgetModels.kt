@@ -1,6 +1,7 @@
 package voice.features.widget
 
 import android.graphics.Bitmap
+import android.net.Uri
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -73,6 +74,15 @@ internal data class NowPlayingBook(
   val sleepTimerEnd: SleepTimerEnd?,
   /** Set when the book is an ebook that was read after the audiobook played, as its uri. */
   val ebook: String? = null,
+  val readAloud: Boolean = false,
+) {
+  val opensReader: Boolean
+    get() = ebook != null && !readAloud
+}
+
+internal data class ReadAloudBook(
+  val uri: Uri,
+  val playing: Boolean,
 )
 
 /**
@@ -174,7 +184,10 @@ internal fun readingEbook(
 private val Ebook.lastRead: Long
   get() = maxOf(lastOpened, positionModified)
 
-internal fun nowPlayingEbook(ebook: Ebook): NowPlayingBook =
+internal fun nowPlayingEbook(
+  ebook: Ebook,
+  readAloud: ReadAloudBook? = null,
+): NowPlayingBook =
   NowPlayingBook(
     title = ebook.title,
     cover = ebook.shownCover,
@@ -185,10 +198,11 @@ internal fun nowPlayingEbook(ebook: Ebook): NowPlayingBook =
     remaining = Duration.ZERO,
     duration = Duration.ZERO,
     speed = 1F,
-    playing = false,
+    playing = readAloud?.playing == true,
     finished = false,
     sleepTimerEnd = null,
     ebook = ebook.uri.toString(),
+    readAloud = readAloud != null,
   )
 
 private fun locatorTitle(locator: String): String? =

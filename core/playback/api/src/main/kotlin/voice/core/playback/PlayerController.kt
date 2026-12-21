@@ -25,6 +25,8 @@ interface PlayerController {
     source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
+  fun showEbook()
+
   fun pause()
 
   fun unload(id: BookId)

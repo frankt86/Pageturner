@@ -39,25 +39,25 @@ class BookSearchHandlerTest {
   @Test
   fun unstructuredSearchByBook() = runTest {
     val bookSearch = VoiceSearch(query = bookToFind.name)
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 
   @Test
   fun unstructuredSearchByArtist() = runTest {
     val bookSearch = VoiceSearch(query = bookToFind.content.metadata.author)
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 
   @Test
   fun unstructuredSearchByChapter() = runTest {
     val bookSearch = VoiceSearch(query = bookToFind.chapters.first().name)
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 
   @Test
   fun mediaFocusAnyNoneFoundButPlayed() = runTest {
     val bookSearch = VoiceSearch(mediaFocus = "vnd.android.cursor.item/*")
-    assertNull(searchHandler.handle(bookSearch))
+    assertNull(searchHandler.match(bookSearch))
   }
 
   @Test
@@ -67,7 +67,7 @@ class BookSearchHandlerTest {
         mediaFocus = MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE,
         artist = bookToFind.content.metadata.author,
       )
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 
   @Test
@@ -91,7 +91,7 @@ class BookSearchHandlerTest {
         query = "Tim",
         artist = "Tim",
       )
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 
   @Test
@@ -103,7 +103,7 @@ class BookSearchHandlerTest {
         album = bookToFind.name,
         query = null,
       )
-    assertEquals(expected = bookToFind, actual = searchHandler.handle(bookSearch))
+    assertEquals(expected = bookToFind, actual = searchHandler.match(bookSearch))
   }
 }
 

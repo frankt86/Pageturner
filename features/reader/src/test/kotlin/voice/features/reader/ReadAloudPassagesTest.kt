@@ -2,13 +2,7 @@ package voice.features.reader
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 
 class ReadAloudPassagesTest {
 
@@ -77,65 +71,15 @@ class ReadAloudPassagesTest {
   }
 
   @Test
-  fun `every passage is spoken with the one after it`() = runTest {
-    val spoken = mutableListOf<Pair<String, String?>>()
-    val hadText =
-      speakInTurn(flowOf(Passage("One.", 1), Passage("Two.", 2), Passage("Three.", 3))) {
-        passage,
-        next ->
-        spoken += passage.text to next
-        true
-      }
-    assertTrue(hadText)
-    assertEquals(listOf("One." to "Two.", "Two." to "Three.", "Three." to null), spoken)
+  fun `a place in a sentence starts it over`() {
+    val text = "The first sentence. The second sentence.\nA new paragraph."
+    assertEquals(0, sentenceStart(text, 5))
+    assertEquals(20, sentenceStart(text, 30))
+    assertEquals(41, sentenceStart(text, 45))
   }
 
   @Test
-  fun `the next passage is known before the current one is spoken`() = runTest {
-    val events = mutableListOf<String>()
-    val passages = flow {
-      events += "made 1"
-      emit(Passage("One.", 1))
-      events += "made 2"
-      emit(Passage("Two.", 2))
-    }
-    val _ =
-      speakInTurn(passages) { passage, _ ->
-        events += "spoke ${passage.place}"
-        true
-      }
-    assertEquals(listOf("made 1", "made 2", "spoke 1", "spoke 2"), events)
-  }
-
-  @Test
-  fun `speaking stops when the voice fails`() = runTest {
-    var made = 0
-    val passages = flow {
-      repeat(5) {
-        made++
-        emit(Passage("Passage $it.", it))
-      }
-    }
-    val spoken = mutableListOf<Int>()
-    val hadText =
-      speakInTurn(passages) { passage, _ ->
-        spoken += passage.place
-        passage.place < 1
-      }
-    assertTrue(hadText)
-    assertEquals(listOf(0, 1), spoken)
-    assertEquals(3, made)
-  }
-
-  @Test
-  fun `a book without text has nothing to read`() = runTest {
-    var called = false
-    val hadText =
-      speakInTurn(emptyFlow<Passage<Int>>()) { _, _ ->
-        called = true
-        true
-      }
-    assertFalse(hadText)
-    assertFalse(called)
+  fun `without text the place is the start`() {
+    assertEquals(0, sentenceStart("", 10))
   }
 }

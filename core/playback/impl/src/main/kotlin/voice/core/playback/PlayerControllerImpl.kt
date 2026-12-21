@@ -129,6 +129,10 @@ class PlayerControllerImpl(
     if (currentBookId() == loaded) pause()
   }
 
+  override fun showEbook() {
+    scope.launch { connection.withController {} }
+  }
+
   override fun pause() = withLoadedBook { it.pause() }
 
   override fun refreshSeries(id: BookId) =

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
+import voice.core.data.Ebook
 import voice.core.data.isFreeBook
 import voice.core.data.isStreamed
 import voice.core.data.store.CurrentBookStore
@@ -18,6 +19,7 @@ import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.freebooks.ebooks.isFreeEbook
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 import voice.core.playback.PlayerController
 import voice.core.scanner.MediaScanTrigger
 import voice.core.strings.R as StringsR
@@ -33,6 +35,7 @@ class BookDeleter(
   private val mediaScanTrigger: MediaScanTrigger,
   private val navigator: Navigator,
   private val playerController: PlayerController,
+  private val ebookPlayback: EbookPlayback,
   private val currentBookStore: CurrentBookStore,
   private val dispatcherProvider: DispatcherProvider,
   private val freeBookLibrary: FreeBookLibrary,
@@ -47,6 +50,7 @@ class BookDeleter(
     // product: a free ebook only leaves the library too, and its undo is in the book menu
     val freeEbooks = ids.mapNotNull { ebooks[it]?.takeIf { ebook -> ebook.isFreeEbook } }
     freeEbooks.forEach { ebook ->
+      stopReadingAloud(ebook)
       navigator.remove(Destination.Reader(ebook.uri))
       val _ = freeEbookLibrary.remove(ebook.uri)
     }
@@ -69,6 +73,7 @@ class BookDeleter(
         currentBookStore.updateData { if (it == id) null else it }
         playerController.unload(id)
       } else {
+        stopReadingAloud(ebook)
         withContext(dispatcherProvider.io) {
           deleteKindleEpub(application, uri)
           bookTextFile(bookTextFolder(application), uri.toString()).delete()
@@ -95,4 +100,9 @@ class BookDeleter(
       }
     }
   }
+
+  private suspend fun stopReadingAloud(ebook: Ebook) =
+    withContext(dispatcherProvider.main) {
+      if (ebookPlayback.state.value?.book == ebook.uri) ebookPlayback.stop()
+    }
 }

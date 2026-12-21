@@ -4,9 +4,6 @@ import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.coEvery
-import io.mockk.mockk
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -19,7 +16,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Rule
@@ -27,16 +23,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
 import voice.core.data.Ebook
-import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.Highlight
 import voice.core.data.HighlightColor
-import voice.core.data.ReaderSettings
-import voice.core.data.ReadingPace
-import voice.core.data.repo.BookRepository
-import voice.core.data.store.EbooksStore
 import voice.core.ebook.writePlainEpub
-import voice.core.opds.komga.KomgaSync
 
 @RunWith(AndroidJUnit4::class)
 class ReaderViewModelTest {
@@ -53,34 +43,16 @@ class ReaderViewModelTest {
     }
   }
 
-  private fun viewModel(
-    file: File,
-    store: EbooksStore,
-  ): ReaderViewModel =
-    ReaderViewModel(
-      store = store,
-      settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings())),
-      naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(false)),
-      naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1)),
-      speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F)),
-      paceStore = ReadingPaceStore(MemoryDataStore(ReadingPace())),
-      application = application,
-      navigator = mockk(),
-      dispatcherProvider =
-        DispatcherProvider(
-          main = Dispatchers.Unconfined,
-          io = Dispatchers.IO,
-          mainImmediate = Dispatchers.Unconfined,
-        ),
-      komgaSync = mockk<KomgaSync> { coEvery { newerPlace(any()) } returns null },
-      readingTime = mockk(relaxed = true),
-      readAloudSession = ReadAloudSession(application),
-      bookRepository = mockk<BookRepository> { coEvery { all() } returns emptyList() },
-      playerController = mockk(),
-      currentBookStore = mockk(),
-      sleepTimerEnding = mockk(),
-      uri = Uri.fromFile(file),
-      start = null,
+  private fun viewModel(ebook: Ebook): ReaderViewModel = environment(ebook).viewModel(ebook.uri)
+
+  private fun environment(ebook: Ebook) =
+    ReaderEnvironment(
+      listOf(ebook),
+      DispatcherProvider(
+        main = Dispatchers.Unconfined,
+        io = Dispatchers.IO,
+        mainImmediate = Dispatchers.Unconfined,
+      ),
     )
 
   private suspend fun ReaderViewModel.loaded(): ReaderState.Loaded =
@@ -88,9 +60,6 @@ class ReaderViewModelTest {
       while (state() is ReaderState.Loading) delay(20.milliseconds)
       assertIs<ReaderState.Loaded>(state())
     }
-
-  private fun ebook(file: File) =
-    Ebook(uri = Uri.fromFile(file), name = "Book", format = EbookFormat.Epub)
 
   @Test
   fun `opening a book moves the marks of the plain text reader over`() = runBlocking {
@@ -103,16 +72,16 @@ class ReaderViewModelTest {
           bookmarks = listOf(EbookPosition(0, 0)),
           highlights = listOf(Highlight(1, 0, 15, HighlightColor.Blue, note = "Why?")),
         )
-    val store = EbooksStore(MemoryDataStore(listOf(old)))
+    val environment = environment(old)
 
-    val readium = assertNotNull(viewModel(book, store).loaded().readium)
+    val readium = assertNotNull(environment.viewModel(old.uri).loaded().readium)
 
     assertEquals("Then no more.", readium.locator?.text?.highlight)
     assertEquals(listOf("The station was quiet."), readium.bookmarks.map { it.text.highlight })
     val highlight = readium.highlights.single()
     assertEquals("The orbit held.", highlight.locator.text.highlight)
     assertEquals("Why?", highlight.note)
-    val stored = store.data.first().single()
+    val stored = environment.stored(old.uri)
     assertEquals(EbookPosition(), stored.position)
     assertEquals(emptyList(), stored.bookmarks)
     assertEquals(emptyList(), stored.highlights)
@@ -137,9 +106,8 @@ class ReaderViewModelTest {
       }
     }
     assertEquals(null, openPublication(application, Uri.fromFile(damaged)))
-    val store = EbooksStore(MemoryDataStore(listOf(ebook(damaged))))
 
-    val readium = assertNotNull(viewModel(damaged, store).loaded().readium)
+    val readium = assertNotNull(viewModel(ebook(damaged)).loaded().readium)
 
     assertEquals(2, readium.publication.readingOrder.size)
     assertContains(

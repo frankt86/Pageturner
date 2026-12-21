@@ -25,6 +25,7 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.category
 import voice.core.data.pairEditions
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
@@ -43,7 +44,6 @@ import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.bookId
-import voice.features.bookOverview.overview.category
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.overview.withCategory
 import voice.features.bookOverview.pair.PairState

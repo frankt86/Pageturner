@@ -3,6 +3,7 @@ package voice.features.bookOverview.overview
 import voice.core.data.BookCategory
 import voice.core.data.Ebook
 import voice.core.data.EbookPosition
+import voice.core.data.category
 
 internal val BookCategory.ebookComparator: Comparator<Ebook>
   get() =
@@ -10,14 +11,6 @@ internal val BookCategory.ebookComparator: Comparator<Ebook>
       BookCategory.NOT_STARTED -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }
       BookCategory.CURRENT,
       BookCategory.FINISHED -> compareByDescending { it.lastOpened }
-    }
-
-internal val Ebook.category: BookCategory
-  get() =
-    when {
-      progress >= 0.99F -> BookCategory.FINISHED
-      lastOpened == 0L -> BookCategory.NOT_STARTED
-      else -> BookCategory.CURRENT
     }
 
 internal fun Ebook.withCategory(

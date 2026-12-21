@@ -49,7 +49,6 @@ import voice.features.bookOverview.overview.authorKey
 import voice.features.bookOverview.overview.authorName
 import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.byAuthorKey
-import voice.features.bookOverview.overview.category
 import voice.features.bookOverview.overview.libraryBooks
 import voice.features.bookOverview.overview.libraryEntries
 import voice.features.bookOverview.overview.series

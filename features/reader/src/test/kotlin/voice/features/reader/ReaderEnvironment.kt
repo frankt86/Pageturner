@@ -12,11 +12,11 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import voice.core.common.DispatcherProvider
@@ -38,6 +38,7 @@ import voice.core.data.store.EbooksStore
 import voice.core.ebook.PdfPages
 import voice.core.opds.komga.KomgaSync
 import voice.core.playback.PlayerController
+import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerEnding
 import voice.navigation.Navigator
 
@@ -57,22 +58,33 @@ internal class ReaderEnvironment(
   val komgaSync =
     mockk<KomgaSync>(relaxUnitFun = true) { coEvery { newerPlace(any()) } returns null }
   val readingTime = mockk<ReadingTimeRecorder>(relaxUnitFun = true)
-  val commands = MutableSharedFlow<ReadAloudCommand>(extraBufferCapacity = 1)
-  val readAloudNow = MutableStateFlow<ReadAloudNow?>(null)
-  val readAloudSession =
-    mockk<ReadAloudSession>(relaxUnitFun = true) {
-      every { commands } returns this@ReaderEnvironment.commands
-      every { now } returns readAloudNow
-      every { update(any()) } answers { readAloudNow.value = firstArg() }
-    }
   val bookRepository =
     mockk<BookRepository>(relaxUnitFun = true) { coEvery { all() } returns emptyList() }
   val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  val sleepTimerEnding =
+  private val sleepTimerEnding =
     mockk<SleepTimerEnding> {
       coEvery { fadeOut() } returns Duration.ZERO
       coEvery { awaitShake() } coAnswers { awaitCancellation() }
     }
+
+  private val naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(true))
+  private val naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1))
+  private val readiumBooks = ReadiumBooks(application, store)
+  private val readAloudVoice = ReadAloudVoice(application, naturalVoiceStore, naturalSpeakerStore)
+  val readAloud =
+    ReadAloudPlayback(
+      store = store,
+      books = ReadAloudBooks(application, readiumBooks, dispatcherProvider),
+      voice = readAloudVoice,
+      audio = mockk(relaxUnitFun = true) { every { start(any()) } returns true },
+      speechRateStore = speechRateStore,
+      sleepTimerEnding = sleepTimerEnding,
+      readingTime = readingTime,
+      komgaSync = komgaSync,
+      playerController = playerController,
+      clock = Clock.System,
+      dispatcherProvider = dispatcherProvider,
+    )
 
   fun viewModel(
     uri: Uri,
@@ -81,8 +93,8 @@ internal class ReaderEnvironment(
     ReaderViewModel(
       store = store,
       settingsStore = settingsStore,
-      naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(true)),
-      naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1)),
+      naturalVoiceStore = naturalVoiceStore,
+      naturalSpeakerStore = naturalSpeakerStore,
       speechRateStore = speechRateStore,
       paceStore = paceStore,
       application = application,
@@ -90,11 +102,13 @@ internal class ReaderEnvironment(
       dispatcherProvider = dispatcherProvider,
       komgaSync = komgaSync,
       readingTime = readingTime,
-      readAloudSession = readAloudSession,
+      readiumBooks = readiumBooks,
+      readAloud = readAloud,
+      readAloudVoice = readAloudVoice,
       bookRepository = bookRepository,
       playerController = playerController,
       currentBookStore = currentBookStore,
-      sleepTimerEnding = sleepTimerEnding,
+      seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       uri = uri,
       start = start,
     )

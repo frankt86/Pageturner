@@ -104,7 +104,6 @@ import voice.navigation.NavEntryProvider
 @ContributesTo(AppScope::class)
 interface ReaderGraph {
   val readerViewModelFactory: ReaderViewModel.Factory
-  val readAloudSession: ReadAloudSession
 }
 
 @BindingContainer
@@ -133,7 +132,6 @@ internal fun ReaderScreen(
   val activity = LocalActivity.current
   DisposableEffect(viewModel) {
     onDispose {
-      // folding and unfolding recreates the activity, reading aloud carries on through that
       if (activity?.isChangingConfigurations != true) {
         viewModel.close()
       }
@@ -209,7 +207,7 @@ internal fun ReaderScreen(
   KeepScreenOn(
     mode = settings.screenAwake,
     idleMinutes = settings.screenAwakeMinutes,
-    busy = loaded?.readingAloud == true || autoRunning,
+    autoRunning = autoRunning,
     touches = { touches.intValue },
     place = place,
   )
@@ -218,6 +216,19 @@ internal fun ReaderScreen(
     brightness = loaded?.settings?.brightness,
     orientation = loaded?.settings?.orientation ?: ReaderOrientation.Auto,
   )
+  val readAloudControls: @Composable () -> Unit = {
+    if (loaded?.readAloudOpen == true) {
+      ReadAloudControls(
+        playing = loaded.readingAloud,
+        onPlayPauseClick = {
+          if (loaded.readingAloud) viewModel.onReadAloudPauseClick()
+          else viewModel.onStartReadingClick()
+        },
+        onSkipClick = viewModel::onReadAloudSkip,
+        onCloseClick = viewModel::onReadAloudCloseClick,
+      )
+    }
+  }
   val turnPage = { page: Int, progress: Float ->
     barsVisible = false
     viewModel.onPageTurned(page, progress)
@@ -352,7 +363,7 @@ internal fun ReaderScreen(
                 onAutoScrollEnd = { autoRunning = false },
                 onLocatorChange = viewModel::onLocatorChange,
                 onPageTurn = {
-                  barsVisible = false
+                  if (!viewModel.readAloudTurnsPages) barsVisible = false
                   viewModel.onUserMove()
                 },
                 onTap = onTap,
@@ -385,6 +396,7 @@ internal fun ReaderScreen(
               characters = characters,
               pace = state.pace,
               visible = barsVisible,
+              readAloudControls = readAloudControls,
               onJump = readiumJump,
             )
           }
@@ -416,6 +428,7 @@ internal fun ReaderScreen(
                 pageCount = state.content.pdf.pageCount,
                 pagesPerSpread = pagesPerSpread,
                 barsVisible = barsVisible,
+                readAloudControls = readAloudControls,
                 onJump = viewModel::onPageTurned,
               )
             },
@@ -444,7 +457,7 @@ internal fun ReaderScreen(
           },
         autoRunning = autoRunning,
         onReadAloudClick = {
-          if (loaded?.readingAloud == true) viewModel.stopReadingAloudClick()
+          if (loaded?.readingAloud == true) viewModel.onReadAloudPauseClick()
           else sheet = ReaderSheet.ReadAloud
         },
         onContentsClick = { sheet = ReaderSheet.Contents },
@@ -623,8 +636,7 @@ internal fun ReaderScreen(
 private fun KeepScreenOn(
   mode: ScreenAwake,
   idleMinutes: Int,
-  // reading aloud or turning by itself keeps the screen on without a touch
-  busy: Boolean,
+  autoRunning: Boolean,
   touches: () -> Int,
   place: Any?,
 ) {
@@ -640,7 +652,7 @@ private fun KeepScreenOn(
     when (mode) {
       ScreenAwake.System -> false
       ScreenAwake.WhileReading -> true
-      ScreenAwake.UntilIdle -> busy || !idle
+      ScreenAwake.UntilIdle -> autoRunning || !idle
     }
   DisposableEffect(view, on) {
     view.keepScreenOn = on

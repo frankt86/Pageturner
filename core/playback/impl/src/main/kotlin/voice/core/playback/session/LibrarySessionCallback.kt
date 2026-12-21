@@ -65,6 +65,7 @@ class LibrarySessionCallback(
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val positionUpdater: PositionUpdater,
   private val coordinator: PlaybackCoordinator,
+  private val players: SessionPlayers,
 ) : MediaLibrarySession.Callback {
 
   private var notificationCommandsJob: Job? = null
@@ -125,18 +126,38 @@ class LibrarySessionCallback(
     // guard: the book can play already, and while it plays the stored position lags behind
     if (player.playWhenReady) positionUpdater.flushPositionNow()
     val searchQuery = item.requestMetadata.searchQuery
-    val bookId =
-      if (searchQuery != null) {
-        val search = bookSearchParser.parse(searchQuery, item.requestMetadata.extras)
-        bookSearchHandler.handle(search)?.id
-      } else {
-        item.mediaId.toMediaIdOrNull()?.bookId
-      } ?: return null
+    val mediaId =
+      if (searchQuery != null) searchForPlayback(searchQuery, item.requestMetadata.extras)
+      else item.mediaId.toMediaIdOrNull()
+    if (mediaId is MediaId.Ebook) return loadEbook(mediaId)
+    val bookId = mediaId?.bookId ?: return null
     return loadItems(bookId) { book ->
       currentBookStoreId.updateData { bookId }
       if (searchQuery != null) mediaItemProvider.mediaItemsWithStartPosition(book)
       else mediaItemProvider.mediaItemsWithStartPosition(item.mediaId)
     }
+  }
+
+  private suspend fun searchForPlayback(
+    query: String,
+    extras: Bundle?,
+  ): MediaId? {
+    val search = bookSearchParser.parse(query, extras)
+    bookSearchHandler.match(search)?.let {
+      return MediaId.Book(it.id)
+    }
+    val ebook =
+      bookSearch.search(query).firstNotNullOfOrNull { result ->
+        (result as? BookSearchResult.Ebook)?.ebook?.takeIf { it.canBeReadAloud }
+      }
+    if (ebook != null) return MediaId.Ebook(ebook.uri)
+    return bookSearchHandler.currentBook()?.let { MediaId.Book(it.id) }
+  }
+
+  private suspend fun loadEbook(id: MediaId.Ebook): MediaItemsWithStartPosition? {
+    val item = mediaItemProvider.item(id.encode()) ?: return null
+    if (!players.load(id)) return null
+    return MediaItemsWithStartPosition(listOf(item), 0, 0)
   }
 
   private suspend fun loadItems(
@@ -146,6 +167,8 @@ class LibrarySessionCallback(
     coordinator.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook null
       val items = resolve(book) ?: return@loadBook null
+      // order: Media3 sets the items on the player that the session has then.
+      players.useAudiobooks()
       applySettings(book)
       // order: Media3 sets the items after the callback returns.
       coordinator.onMediaItemChanged(
@@ -231,9 +254,12 @@ class LibrarySessionCallback(
   }
 
   private suspend fun search(query: String): List<MediaItem> {
-    // Android Auto only plays audiobooks
-    return bookSearch.search(query).filterIsInstance<BookSearchResult.Audiobook>().map {
-      mediaItemProvider.mediaItem(it.book)
+    return bookSearch.search(query).mapNotNull { result ->
+      when (result) {
+        is BookSearchResult.Audiobook -> mediaItemProvider.mediaItem(result.book)
+        is BookSearchResult.Ebook ->
+          result.ebook.takeIf { it.canBeReadAloud }?.let(mediaItemProvider::mediaItem)
+      }
     }
   }
 
@@ -280,7 +306,8 @@ class LibrarySessionCallback(
     }
 
     if (
-      player.playbackState == Player.STATE_IDLE &&
+      !players.readsAloud &&
+        player.playbackState == Player.STATE_IDLE &&
         controller.packageName == "com.google.android.projection.gearhead"
     ) {
       Logger.d("Preparing current book so it shows up as recently played")

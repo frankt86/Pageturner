@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
@@ -18,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -77,6 +79,7 @@ class DeleteBookViewModelTest {
           mediaScanTrigger = mockk(relaxed = true),
           navigator = navigator,
           playerController = playerController,
+          ebookPlayback = mockk { every { state } returns MutableStateFlow(null) },
           currentBookStore = currentBookStore,
           dispatcherProvider = dispatcherProvider,
           freeBookLibrary = mockk(relaxUnitFun = true),
