@@ -373,11 +373,14 @@ private fun ReadiumSpreadPages(
       },
     )
     navigator = fragment
+    val firstVisible: suspend () -> Locator? = { fragment.firstVisibleElementLocator() }
+    book.firstVisible = firstVisible
     turns.navigator = fragment
     turns.view = container
     turns.window = activity.window
     onDispose {
       navigator = null
+      if (book.firstVisible === firstVisible) book.firstVisible = null
       turns.navigator = null
       // when the state is saved, the activity is recreated and readerFragmentFactory takes over
       if (!fragmentManager.isStateSaved) {
@@ -638,12 +641,14 @@ internal fun BoxScope.ReadiumPageBar(
   characters: Int,
   pace: ReadingPace,
   visible: Boolean,
+  readAloudControls: @Composable () -> Unit,
   onJump: (Locator) -> Unit,
 ) {
   if (book.positions.isEmpty()) return
   BottomBar(
-    visible = visible && settings.progressVisibility != ProgressVisibility.Hidden,
+    visible = visible,
     settings = settings,
+    readAloudControls = readAloudControls,
   ) {
     val current = book.positionIndex(book.locator)
     val chapters = remember(book) { book.chapterStarts.map { fractionOf(it, book.positions.size) } }

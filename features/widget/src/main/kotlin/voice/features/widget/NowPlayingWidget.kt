@@ -136,7 +136,7 @@ internal fun NowPlayingContent(
                 stripSizes(
                   size,
                   LocalContext.current.resources.configuration.fontScale,
-                  skippable = state.book.ebook == null,
+                  skippable = !state.book.opensReader,
                 )
               if (sizes == null) {
                 CoverLayout(state.book, state.cover, images, actions)
@@ -167,7 +167,7 @@ private fun CoverLayout(
   val description =
     LocalContext.current.getString(
       when {
-        book.ebook != null -> StringsR.string.playback_read_ebook
+        book.opensReader -> StringsR.string.playback_read_ebook
         book.playing -> StringsR.string.playback_action_pause
         else -> StringsR.string.playback_action_play
       },
@@ -193,7 +193,7 @@ private fun CoverLayout(
         playing = book.playing,
         size = coverSize * 0.55F,
         images = images,
-        read = book.ebook != null,
+        read = book.opensReader,
       )
     }
   }
@@ -531,7 +531,7 @@ private fun Controls(
   actions: WidgetActions,
   gap: Dp,
 ) {
-  val skips = if (book.ebook != null) 0 else skips
+  val skips = if (book.opensReader) 0 else skips
   Row(verticalAlignment = Alignment.CenterVertically) {
     if (skips >= 1) {
       SkipButton(
@@ -872,7 +872,6 @@ private fun EmptyIcon(
 internal val WIDGET_RADIUS_BEFORE_S = 16.dp
 private val WhiteTrack = ColorProvider(Color.White.copy(alpha = 0.4F))
 
-/** An ebook opens in the reader, as it can't play. */
 @Composable
 private fun MainButton(
   book: NowPlayingBook,
@@ -880,14 +879,14 @@ private fun MainButton(
   images: WidgetImages,
   actions: WidgetActions,
 ) {
-  if (book.ebook != null) {
+  if (book.opensReader) {
     ShapeButton(
       shape = WidgetShape.Cookie9,
       size = size,
       icon = UiR.drawable.ic_book,
       contentDescription = LocalContext.current.getString(StringsR.string.playback_read_ebook),
       images = images,
-      onClick = actions.openEbook(book.ebook),
+      onClick = actions.open(book),
     )
   } else {
     PlayButton(
@@ -903,7 +902,7 @@ private fun WidgetActions.open(book: NowPlayingBook): Action =
   book.ebook?.let(::openEbook) ?: openPlayer()
 
 private fun WidgetActions.main(book: NowPlayingBook): Action =
-  book.ebook?.let(::openEbook) ?: playPause()
+  if (book.opensReader) open(book) else playPause()
 
 /** The time left in an audiobook, how much of an ebook is read. */
 private fun Context.leftText(

@@ -122,7 +122,14 @@ internal fun Library(
           end = horizontalPadding,
           top = 8.dp,
           // ux: room to scroll the last books above the floating play button or toolbar
-          bottom = if (viewState.playButtonState != null || selection != null) 104.dp else 24.dp,
+          bottom =
+            if (
+              viewState.playButtonState != null || viewState.readAloud != null || selection != null
+            ) {
+              104.dp
+            } else {
+              24.dp
+            },
         ),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -159,17 +166,23 @@ internal fun Library(
       }
       if (hero != null) {
         val index = entranceIndex()
+        val readAloud = viewState.readAloud?.takeIf { it.id == heroId }
         item(key = HERO_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
           ContinueListeningCard(
             book = hero.value,
             upNext = viewState.upNext,
             playing =
-              heroId == viewState.currentBookId &&
-                viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing,
+              if (hero.value.isEbook) {
+                readAloud?.playing == true
+              } else {
+                heroId == viewState.currentBookId &&
+                  viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing
+              },
+            readAloud = readAloud != null,
             onClick = { onItemClick(listOf(hero.value.id)) { onBookClick(hero.value.id) } },
             onLongClick = { onBookLongClick(hero.value.id) },
             onPlayClick =
-              if (hero.value.isEbook) {
+              if (hero.value.isEbook && readAloud == null) {
                 { onBookClick(hero.value.id) }
               } else {
                 { onPlayClick(hero.value.id) }

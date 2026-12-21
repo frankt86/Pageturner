@@ -19,7 +19,9 @@ import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.SeekTimeStore
 
 class WidgetButtonReceiver : BroadcastReceiver() {
 
@@ -30,6 +32,10 @@ class WidgetButtonReceiver : BroadcastReceiver() {
   @Inject lateinit var bookRepository: BookRepository
 
   @Inject lateinit var currentBookStore: CurrentBookStore
+
+  @Inject lateinit var ebookPlayback: EbookPlayback
+
+  @Inject lateinit var seekTimeStore: SeekTimeStore
 
   override fun onReceive(
     context: Context,
@@ -50,6 +56,7 @@ class WidgetButtonReceiver : BroadcastReceiver() {
   }
 
   private suspend fun execute(action: Action, requestedId: String?) {
+    if (controlReadAloud(action)) return
     val selected = currentBookStore.data.first()
     val source = ListeningEvent.Source.Widget
     when (action) {
@@ -78,6 +85,19 @@ class WidgetButtonReceiver : BroadcastReceiver() {
       Action.FastForward -> player.withBook(selected ?: return) { fastForward(source) }
       Action.Rewind -> player.withBook(selected ?: return) { rewind(source) }
     }
+  }
+
+  private suspend fun controlReadAloud(action: Action): Boolean {
+    val ebook = ebookPlayback.state.value ?: return false
+    when (action) {
+      Action.PlayPause -> if (ebook.playing) ebookPlayback.pause() else ebookPlayback.play()
+      Action.Play -> ebookPlayback.play()
+      Action.FastForward -> ebookPlayback.skip(seekTimeStore.data.first())
+      Action.Rewind -> ebookPlayback.skip(-seekTimeStore.data.first())
+      Action.PlayBook,
+      Action.StartOver -> return false
+    }
+    return true
   }
 
   @ContributesTo(AppScope::class)

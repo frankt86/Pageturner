@@ -2,6 +2,7 @@ package voice.core.playback.session
 
 import android.app.Application
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.media3.common.MediaItem
@@ -12,19 +13,24 @@ import androidx.media3.session.MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_NOT
 import androidx.media3.session.MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import voice.core.common.comparator.NaturalOrderComparator
 import voice.core.data.Book
 import voice.core.data.BookCategory
-import voice.core.data.BookComparator
 import voice.core.data.BookId
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
 import voice.core.data.hasOwnNumber
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.data.toUri
+import voice.core.playback.EbookPlaybackState
 import voice.core.strings.R as StringsR
 
 @Inject
@@ -33,6 +39,7 @@ class MediaItemProvider(
   private val application: Application,
   private val imageFileProvider: ImageFileProvider,
   private val currentBookStoreId: CurrentBookStore,
+  private val ebooksStore: EbooksStore,
 ) {
 
   fun root(): MediaItem =
@@ -64,6 +71,8 @@ class MediaItemProvider(
       is MediaId.Book -> {
         bookRepository.get(mediaId.id)?.let(::mediaItem)
       }
+      is MediaId.Ebook ->
+        ebooksStore.data.first().firstOrNull { it.uri == mediaId.uri }?.let(::mediaItem)
       // guard: only the files inside the player have these ids, controllers never see them
       is MediaId.Chapter -> null
       is MediaId.ChapterMark -> {
@@ -109,6 +118,7 @@ class MediaItemProvider(
           } ?: return mediaItemsWithStartPosition(book)
         MediaItemsWithStartPosition(playbackItems(book), startItem.index, 0)
       }
+      is MediaId.Ebook,
       is MediaId.Chapter,
       is MediaId.Category,
       MediaId.Root,
@@ -134,16 +144,23 @@ class MediaItemProvider(
     return when (mediaId) {
       // platform: Android Auto shows these as tabs
       MediaId.Root -> {
-        val categories = libraryBooks().map { it.category }.toSet()
+        val categories =
+          libraryBooks().map { it.category }.toSet() + libraryEbooks().map { it.category }
         BookCategory.entries.filter { it in categories }.map(::mediaItem)
       }
       is MediaId.Category -> {
-        libraryBooks()
-          .filter { it.category == mediaId.category }
-          .sortedWith(mediaId.category.comparator)
-          .map(::mediaItem)
+        val books =
+          libraryBooks()
+            .filter { it.category == mediaId.category }
+            .map { LibraryItem(it.name, it.content.lastPlayedAt.toEpochMilliseconds(), mediaItem(it)) }
+        val ebooks =
+          libraryEbooks()
+            .filter { it.category == mediaId.category }
+            .map { LibraryItem(it.title, it.lastOpened, mediaItem(it)) }
+        (books + ebooks).sortedWith(mediaId.category.comparator).map { it.mediaItem }
       }
       is MediaId.Book -> chapters(mediaId.id)
+      is MediaId.Ebook,
       is MediaId.Chapter,
       is MediaId.ChapterMark -> null
       MediaId.Recent -> {
@@ -157,6 +174,9 @@ class MediaItemProvider(
   private suspend fun libraryBooks(): List<Book> =
     bookRepository.all().filterNot { it.custom.hidden }
 
+  private suspend fun libraryEbooks(): List<Ebook> =
+    ebooksStore.data.first().filter { it.available && !it.hidden && it.canBeReadAloud }
+
   fun mediaItem(book: Book): MediaItem =
     MediaItem(
       title = book.name,
@@ -167,8 +187,42 @@ class MediaItemProvider(
       artist = book.author,
       subtitle = book.subtitle(),
       mediaType = MediaType.AudioBook,
-      extras = book.completionExtras(),
+      extras = completionExtras(book.category, book.position.toDouble() / book.duration),
     )
+
+  fun mediaItem(ebook: Ebook): MediaItem =
+    MediaItem(
+      title = ebook.title,
+      mediaId = MediaId.Ebook(ebook.uri),
+      browsable = false,
+      isPlayable = true,
+      imageUri = ebook.shownCover?.let(::ebookCoverUri),
+      artist = ebook.shownAuthor,
+      subtitle =
+        listOfNotNull(ebook.shownAuthor, application.getString(StringsR.string.library_book_ebook))
+          .joinToString(" · "),
+      mediaType = MediaType.AudioBook,
+      extras = completionExtras(ebook.category, ebook.progress.toDouble()),
+    )
+
+  // mirror: the same lines as a chapter of an audiobook, see [playbackItems]
+  internal fun mediaItem(ebook: EbookPlaybackState): MediaItem =
+    MediaItem(
+      title = ebook.title,
+      displayTitle = ebook.chapter,
+      subtitle = ebook.author.takeIf { ebook.chapter != null },
+      mediaId = MediaId.Ebook(ebook.book),
+      browsable = false,
+      isPlayable = true,
+      imageUri = ebook.cover?.let(::ebookCoverUri),
+      artist = ebook.chapter ?: ebook.author,
+      album = ebook.author.orEmpty().takeIf { ebook.chapter != null },
+      durationMs = ebook.duration.inWholeMilliseconds,
+      mediaType = MediaType.AudioBookChapter,
+    )
+
+  private fun ebookCoverUri(cover: String): Uri =
+    if (cover.startsWith("/")) imageFileProvider.uri(File(cover)) else imageFileProvider.uri(cover)
 
   // platform: Android Auto doesn't always draw the progress bar
   private fun Book.subtitle(): String? {
@@ -232,13 +286,23 @@ class MediaItemProvider(
     cover?.let(imageFileProvider::uri) ?: serverCoverUrl?.let(imageFileProvider::uri)
 }
 
+private class LibraryItem(
+  val name: String,
+  val lastUsed: Long,
+  val mediaItem: MediaItem,
+)
+
+// platform: older versions of Android can't read the text of a PDF
+internal val Ebook.canBeReadAloud: Boolean
+  get() = format != EbookFormat.Pdf || Build.VERSION.SDK_INT >= 35
+
 // mirror: the same order as the library, see [BookCategory.entryComparator]
-private val BookCategory.comparator: Comparator<Book>
+private val BookCategory.comparator: Comparator<LibraryItem>
   get() =
     when (this) {
       BookCategory.CURRENT,
-      BookCategory.FINISHED -> BookComparator.ByLastPlayed
-      BookCategory.NOT_STARTED -> BookComparator.ByName
+      BookCategory.FINISHED -> compareByDescending { it.lastUsed }
+      BookCategory.NOT_STARTED -> compareBy(NaturalOrderComparator.stringComparator) { it.name }
     }
 
 private val BookCategory.title: Int
@@ -249,14 +313,17 @@ private val BookCategory.title: Int
       BookCategory.FINISHED -> StringsR.string.library_category_completed_title
     }
 
-private fun Book.completionExtras(): Bundle =
+private fun completionExtras(
+  category: BookCategory,
+  progress: Double,
+): Bundle =
   Bundle().apply {
     when (category) {
       BookCategory.NOT_STARTED ->
         putInt(EXTRAS_KEY_COMPLETION_STATUS, EXTRAS_VALUE_COMPLETION_STATUS_NOT_PLAYED)
       BookCategory.CURRENT -> {
         putInt(EXTRAS_KEY_COMPLETION_STATUS, EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED)
-        putDouble(EXTRAS_KEY_COMPLETION_PERCENTAGE, position.toDouble() / duration)
+        putDouble(EXTRAS_KEY_COMPLETION_PERCENTAGE, progress)
       }
       BookCategory.FINISHED ->
         putInt(EXTRAS_KEY_COMPLETION_STATUS, EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED)

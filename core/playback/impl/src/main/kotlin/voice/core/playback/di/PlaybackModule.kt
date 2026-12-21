@@ -38,6 +38,7 @@ import voice.core.playback.playstate.PlayStateDelegatingListener
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.LibrarySessionCallback
 import voice.core.playback.session.PlaybackService
+import voice.core.playback.session.SessionPlayers
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.strings.R as StringsR
 
@@ -142,6 +143,7 @@ object PlaybackModule {
     mainActivityIntentProvider: MainActivityIntentProvider,
     context: Context,
     commandSourceResolver: CommandSourceResolver,
+    sessionPlayers: SessionPlayers,
   ): MediaLibraryService.MediaLibrarySession {
     return MediaLibraryService.MediaLibrarySession.Builder(service, player, callback)
       .setSessionActivity(mainActivityIntentProvider.toCurrentBook())
@@ -160,6 +162,9 @@ object PlaybackModule {
         ),
       )
       .build()
-      .also { commandSourceResolver.session = it }
+      .also {
+        commandSourceResolver.session = it
+        sessionPlayers.attach(it)
+      }
   }
 }

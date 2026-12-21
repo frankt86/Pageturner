@@ -3,6 +3,7 @@ package voice.core.playback.receiver
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -21,9 +22,12 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -35,10 +39,13 @@ import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.CommandEffect
+import voice.core.playback.EbookPlayback
+import voice.core.playback.EbookPlaybackState
 import voice.core.playback.MediaControllerConnection
 import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.MediaId
@@ -87,6 +94,9 @@ class WidgetButtonReceiverTest {
       coEvery { get(book.id) } returns book
     }
   private val items = listOf(item(book.id))
+  private val readAloud = MutableStateFlow<EbookPlaybackState?>(null)
+  private val ebookPlayback =
+    mockk<EbookPlayback>(relaxUnitFun = true) { every { state } returns readAloud }
   private val provider =
     mockk<MediaItemProvider> {
       every { mediaItemsWithStartPosition(book) } returns MediaItemsWithStartPosition(items, 0, 0)
@@ -107,6 +117,8 @@ class WidgetButtonReceiverTest {
           target.player = player
           target.bookRepository = bookRepository
           target.currentBookStore = selection
+          target.ebookPlayback = ebookPlayback
+          target.seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds))
         }
       }
   }
@@ -165,6 +177,42 @@ class WidgetButtonReceiverTest {
       controller.pause()
     }
   }
+
+  @Test
+  fun `while an ebook is read aloud, the widget controls it instead of the audiobook`() {
+    readAloud.value = readAloud(playing = true)
+    send(intents.playPause())
+    send(intents.fastForward())
+    send(intents.rewind())
+    readAloud.value = readAloud(playing = false)
+    send(intents.playPause())
+
+    verifyOrder {
+      ebookPlayback.pause()
+      ebookPlayback.skip(20.seconds)
+      ebookPlayback.skip(-20.seconds)
+      ebookPlayback.play()
+    }
+    verify(exactly = 0) {
+      controller.play()
+      controller.pause()
+      controller.seekForward()
+      controller.seekBack()
+    }
+  }
+
+  private fun readAloud(playing: Boolean) =
+    EbookPlaybackState(
+      book = Uri.parse("content://books/emma.epub"),
+      title = "Emma",
+      author = null,
+      cover = null,
+      section = 0,
+      chapter = null,
+      playing = playing,
+      position = Duration.ZERO,
+      duration = Duration.ZERO,
+    )
 
   @Test
   fun `start over is recorded as coming from the widget`() {

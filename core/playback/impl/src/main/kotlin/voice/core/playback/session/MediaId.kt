@@ -1,7 +1,9 @@
 package voice.core.playback.session
 
+import android.net.Uri
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import voice.core.common.serialization.UriSerializer
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
@@ -11,6 +13,10 @@ sealed interface MediaId {
   @Serializable @SerialName("root") data object Root : MediaId
 
   @Serializable @SerialName("book") data class Book(val id: BookId) : MediaId
+
+  @Serializable
+  @SerialName("ebook")
+  data class Ebook(@Serializable(with = UriSerializer::class) val uri: Uri) : MediaId
 
   @Serializable
   @SerialName("chapter")

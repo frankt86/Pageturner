@@ -25,6 +25,9 @@ interface PlayerController {
     source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
+  /** Starts the player for the ebook that [EbookPlayback] reads aloud. */
+  fun showEbook()
+
   fun pause()
 
   fun unload(id: BookId)

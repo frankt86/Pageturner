@@ -1,0 +1,356 @@
+package voice.features.reader
+
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
+import io.mockk.verify
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.readium.r2.shared.publication.Locator
+import voice.core.common.DispatcherProvider
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
+import voice.core.data.EbookPosition
+import voice.core.data.store.EbooksStore
+import voice.core.playback.PlayerController
+import voice.core.sleeptimer.SleepTimerEnding
+
+@RunWith(AndroidJUnit4::class)
+class ReadAloudPlaybackTest {
+
+  private val dispatcher = StandardTestDispatcher()
+  private val scope = TestScope(dispatcher)
+  private val emma = ebook("emma")
+  private val persuasion = ebook("persuasion")
+  private val store =
+    EbooksStore(MemoryDataStore(listOf(emma, persuasion, ebook("pictures"))))
+  private val emmaText =
+    FakeBook(
+      "The first sentence is here. The second sentence is here. The third sentence is here.",
+      "The next chapter begins here. The next chapter ends here.",
+    )
+  private val persuasionText = FakeBook("Another book starts here.")
+  private val books =
+    mockk<ReadAloudBooks> {
+      coEvery { open(any()) } answers
+        {
+          when (firstArg<Ebook>().uri) {
+            emma.uri -> emmaText
+            persuasion.uri -> persuasionText
+            else -> FakeBook("", "  ")
+          }
+        }
+    }
+  private val spoken = mutableListOf<String>()
+  private var speaking = CompletableDeferred<Unit>()
+  private val voice =
+    mockk<ReadAloudVoice>(relaxed = true) {
+      every { usesNatural } returns true
+      coEvery { speak(any(), any(), any(), any(), any()) } coAnswers
+        {
+          spoken += firstArg<String>()
+          speaking = CompletableDeferred()
+          speaking.await()
+          true
+        }
+    }
+  private val listener = slot<ReadAloudAudio.Listener>()
+  private val audio =
+    mockk<ReadAloudAudio>(relaxed = true) { every { start(capture(listener)) } returns true }
+  private val playerController =
+    mockk<PlayerController> { every { showEbook() } just runs }
+  private val sleepTimerEnding =
+    object : SleepTimerEnding {
+      override suspend fun fadeOut(): Duration = 10.seconds
+
+      override suspend fun awaitShake() = awaitCancellation()
+    }
+  private val playback =
+    ReadAloudPlayback(
+      store = store,
+      books = books,
+      voice = voice,
+      audio = audio,
+      speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F)),
+      sleepTimerEnding = sleepTimerEnding,
+      readingTime = mockk(relaxed = true),
+      komgaSync = mockk(relaxed = true),
+      playerController = playerController,
+      clock =
+        object : Clock {
+          override fun now(): Instant =
+            Instant.fromEpochMilliseconds(1_000_000) + scope.testScheduler.currentTime.milliseconds
+        },
+      dispatcherProvider = DispatcherProvider(dispatcher, dispatcher, dispatcher, dispatcher),
+    )
+
+  @Test
+  fun `the book is read sentence by sentence into the next chapter, and its place is kept`() =
+    scope.runTest {
+      start()
+      repeat(3) { finishSentence() }
+
+      assertEquals(
+        expected = listOf(FIRST, SECOND, THIRD, NEXT_CHAPTER),
+        actual = spoken,
+      )
+      assertEquals(expected = EbookPosition(1, 0), actual = stored().position)
+      assertTrue(playback.state.value!!.playing)
+      verify { playerController.showEbook() }
+    }
+
+  @Test
+  fun `skipping goes on at the sentence there, also in another chapter`() = scope.runTest {
+    start()
+
+    skip(2.seconds)
+    assertEquals(expected = SECOND, actual = spoken.last())
+    skip(4.seconds)
+    assertEquals(expected = NEXT_CHAPTER, actual = spoken.last())
+    skip((-2).seconds)
+    assertEquals(expected = SECOND, actual = spoken.last())
+    skip((-1).minutes)
+    assertEquals(expected = FIRST, actual = spoken.last())
+  }
+
+  @Test
+  fun `a short skip forward still goes on to the next sentence`() = scope.runTest {
+    start()
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = SECOND, actual = spoken.last())
+  }
+
+  @Test
+  fun `quick skips add up`() = scope.runTest {
+    start()
+
+    playback.skip(2.seconds)
+    playback.skip(2.seconds)
+    runCurrent()
+
+    assertEquals(expected = THIRD, actual = spoken.last())
+  }
+
+  @Test
+  fun `skipping while paused moves the place without a sound`() = scope.runTest {
+    start()
+    playback.pause()
+
+    skip(2.seconds)
+
+    assertEquals(expected = listOf(FIRST), actual = spoken)
+    assertEquals(expected = EbookPosition(0, 28), actual = stored().position)
+    assertEquals(expected = 28..55, actual = playback.passage.value?.range)
+  }
+
+  @Test
+  fun `pausing and playing starts the sentence over`() = scope.runTest {
+    start()
+    finishSentence()
+    playback.pause()
+    runCurrent()
+    assertFalse(playback.state.value!!.playing)
+
+    playback.play()
+    runCurrent()
+
+    assertEquals(expected = listOf(FIRST, SECOND, SECOND), actual = spoken)
+  }
+
+  @Test
+  fun `reading goes on where the reader turned to while it was paused`() = scope.runTest {
+    start()
+    playback.pause()
+    val _ = store.updateData { all ->
+      all.map {
+        if (it.uri == emma.uri) it.copy(position = EbookPosition(1, 30), positionModified = 5)
+        else it
+      }
+    }
+
+    playback.play()
+    runCurrent()
+
+    assertEquals(expected = "The next chapter ends here.", actual = spoken.last())
+  }
+
+  @Test
+  fun `a short interruption only pauses until it ends`() = scope.runTest {
+    start()
+
+    listener.captured.onInterrupted(transient = true)
+    listener.captured.onInterrupted(transient = true)
+    assertFalse(playback.state.value!!.playing)
+    listener.captured.onInterruptionEnd()
+
+    assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `unplugged headphones or a pause by hand don't start again on their own`() =
+    scope.runTest {
+      start()
+      listener.captured.onInterrupted(transient = false)
+      listener.captured.onInterruptionEnd()
+      assertFalse(playback.state.value!!.playing)
+
+      playback.play()
+      listener.captured.onInterrupted(transient = true)
+      playback.pause()
+      listener.captured.onInterruptionEnd()
+      assertFalse(playback.state.value!!.playing)
+    }
+
+  @Test
+  fun `the sleep timer pauses at the end of the chapter`() = scope.runTest {
+    playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+    start()
+    repeat(3) { finishSentence() }
+
+    assertFalse(playback.state.value!!.playing)
+    assertEquals(expected = listOf(FIRST, SECOND, THIRD), actual = spoken)
+    assertNull(playback.sleepTimer.value)
+
+    playback.play()
+    runCurrent()
+    assertEquals(expected = NEXT_CHAPTER, actual = spoken.last())
+  }
+
+  @Test
+  fun `the sleep timer pauses after its minutes`() = scope.runTest {
+    playback.setSleepTimer(ReadAloudTimer.Minutes(15))
+    start()
+
+    advanceTimeBy(14.minutes)
+    assertTrue(playback.state.value!!.playing)
+    advanceTimeBy(1.minutes + 1.seconds)
+
+    assertFalse(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `at the end the book is finished, and playing again starts it over`() = scope.runTest {
+    start()
+    repeat(5) { finishSentence() }
+
+    assertFalse(playback.state.value!!.playing)
+    assertEquals(expected = 1F, actual = stored().progress)
+
+    playback.play()
+    runCurrent()
+    assertEquals(expected = FIRST, actual = spoken.last())
+  }
+
+  @Test
+  fun `another book replaces the one read aloud and closes it`() = scope.runTest {
+    start()
+
+    assertTrue(playback.load(persuasion.uri))
+    runCurrent()
+
+    assertEquals(expected = persuasion.uri, actual = playback.state.value?.book)
+    assertFalse(playback.state.value!!.playing)
+    assertTrue(emmaText.closed)
+  }
+
+  @Test
+  fun `a book without text is not opened, and the one read aloud goes on`() = scope.runTest {
+    start()
+
+    assertFalse(playback.load("content://books/pictures.epub".toUri()))
+
+    assertEquals(expected = emma.uri, actual = playback.state.value?.book)
+    assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `stopping closes the book and frees the voice`() = scope.runTest {
+    start()
+
+    playback.stop()
+    runCurrent()
+
+    assertNull(playback.state.value)
+    assertNull(playback.passage.value)
+    assertTrue(emmaText.closed)
+    verify { voice.release() }
+  }
+
+  private fun TestScope.start() {
+    playback.start(emma.uri)
+    runCurrent()
+  }
+
+  private fun TestScope.skip(by: Duration) {
+    playback.skip(by)
+    runCurrent()
+  }
+
+  private fun TestScope.finishSentence() {
+    val _ = speaking.complete(Unit)
+    runCurrent()
+  }
+
+  private suspend fun stored(): Ebook = store.data.first().single { it.uri == emma.uri }
+
+  private fun ebook(name: String) =
+    Ebook(uri = "content://books/$name.epub".toUri(), name = name, format = EbookFormat.Epub)
+
+  private class FakeBook(private vararg val chapters: String) : ReadAloudBook {
+
+    var closed = false
+
+    override val sectionCount: Int = chapters.size
+
+    override suspend fun section(index: Int) =
+      ReadAloudSection(index, title = "Chapter $index", text = chapters[index])
+
+    override suspend fun place(
+      ebook: Ebook,
+      from: Locator?,
+    ): EbookPosition = ebook.position
+
+    override fun save(
+      ebook: Ebook,
+      section: ReadAloudSection,
+      range: IntRange,
+    ): Ebook =
+      ebook.copy(position = EbookPosition(section.index, range.first), progress = 0.5F)
+
+    override suspend fun close() {
+      closed = true
+    }
+  }
+
+  private companion object {
+    const val FIRST = "The first sentence is here."
+    const val SECOND = "The second sentence is here."
+    const val THIRD = "The third sentence is here."
+    const val NEXT_CHAPTER = "The next chapter begins here."
+  }
+}

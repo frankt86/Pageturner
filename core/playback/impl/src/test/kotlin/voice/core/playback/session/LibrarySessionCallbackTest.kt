@@ -2,7 +2,9 @@ package voice.core.playback.session
 
 import android.content.Context
 import android.os.Bundle
+import androidx.core.net.toUri
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -46,6 +48,8 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
 import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -57,6 +61,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
+import voice.core.playback.session.search.BookSearchHandler
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
@@ -93,6 +98,9 @@ class LibrarySessionCallbackTest {
   private val notification = controller(context.packageName, context.applicationInfo.uid)
   private val mediaItemProvider = mockk<MediaItemProvider>()
   private val bookSearch = mockk<BookSearch>()
+  private val bookSearchHandler = mockk<BookSearchHandler>()
+  private val players =
+    mockk<SessionPlayers>(relaxUnitFun = true) { every { readsAloud } returns false }
   private val callback = callback(scope.backgroundScope)
   private val customCommand = SessionCommand(CustomCommand.CUSTOM_COMMAND_ACTION, Bundle.EMPTY)
 
@@ -493,6 +501,71 @@ class LibrarySessionCallbackTest {
       }
     }
 
+  @Test
+  fun `tapping an ebook in the car opens it to be read aloud, at its place`() = scope.runTest {
+    val item = ebookItem()
+    coEvery { mediaItemProvider.item(item.mediaId) } returns item
+    coEvery { players.load(MediaId.Ebook(ebook.uri)) } returns true
+
+    val result = setFromCar(MediaItem.Builder().setMediaId(item.mediaId).build())
+
+    assertEquals(listOf(item), result.get().mediaItems)
+    verify(exactly = 0) { players.useAudiobooks() }
+  }
+
+  @Test
+  fun `an ebook without text doesn't replace what plays`() = scope.runTest {
+    val item = ebookItem()
+    coEvery { mediaItemProvider.item(item.mediaId) } returns item
+    coEvery { players.load(any()) } returns false
+
+    val result = setFromCar(MediaItem.Builder().setMediaId(item.mediaId).build())
+
+    assertTrue(runCatching { result.get() }.isFailure)
+  }
+
+  @Test
+  fun `playing an audiobook ends reading aloud`() = scope.runTest {
+    setChapterMarksFromCar()
+
+    verify { players.useAudiobooks() }
+  }
+
+  @Test
+  fun `asking for an ebook by voice reads it aloud when no audiobook matches`() = scope.runTest {
+    val item = ebookItem()
+    coEvery { bookSearchHandler.match(any()) } returns null
+    coEvery { bookSearch.search("emma") } returns listOf(BookSearchResult.Ebook(ebook))
+    coEvery { mediaItemProvider.item(item.mediaId) } returns item
+    coEvery { players.load(MediaId.Ebook(ebook.uri)) } returns true
+
+    val result = setFromCar(voiceRequest("emma"))
+
+    assertEquals(listOf(item), result.get().mediaItems)
+  }
+
+  private val ebook =
+    Ebook(uri = "content://books/emma.epub".toUri(), name = "Emma", format = EbookFormat.Epub)
+
+  private fun ebookItem() =
+    MediaItem.Builder().setMediaId(MediaId.Ebook(ebook.uri).encode()).build()
+
+  private fun voiceRequest(query: String) =
+    MediaItem.Builder()
+      .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(query).build())
+      .build()
+
+  private fun TestScope.setFromCar(item: MediaItem) =
+    callback
+      .onSetMediaItems(
+        session,
+        controller(ANDROID_AUTO_PACKAGE, OTHER_UID),
+        mutableListOf(item),
+        0,
+        0,
+      )
+      .also { runCurrent() }
+
   private fun TestScope.setChapterMarksFromCar() {
     val book = addBook()
     val marks = playbackItems(book)
@@ -536,7 +609,13 @@ class LibrarySessionCallbackTest {
   }
 
   private fun playbackItems(book: Book) =
-    MediaItemProvider(mockk(), ApplicationProvider.getApplicationContext(), mockk(), mockk())
+    MediaItemProvider(
+        mockk(),
+        ApplicationProvider.getApplicationContext(),
+        mockk(),
+        mockk(),
+        mockk(),
+      )
       .playbackItems(book)
 
   // platform: Unlike TestScope.backgroundScope, it doesn't fail the test when a future fails.
@@ -548,7 +627,7 @@ class LibrarySessionCallbackTest {
       scope = coroutineScope,
       player = voicePlayer,
       bookSearchParser = BookSearchParser(),
-      bookSearchHandler = mockk(),
+      bookSearchHandler = bookSearchHandler,
       currentBookStoreId = CurrentBookStore(currentBookStore),
       bookRepository = bookRepository,
       commandSourceResolver = mockk(relaxed = true),
@@ -558,6 +637,7 @@ class LibrarySessionCallbackTest {
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       positionUpdater = positionUpdater,
       coordinator = coordinator,
+      players = players,
     )
 
   private fun notificationCommands(): List<Player.Commands> {

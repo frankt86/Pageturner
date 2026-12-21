@@ -1,20 +1,28 @@
 package voice.features.widget
 
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
 import voice.core.data.Book
 import voice.core.data.BookId
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.playback.EbookPlaybackState
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.SleepTimerState
@@ -22,6 +30,7 @@ import voice.core.ui.CoverColorsStore
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeColorSchemeStore
 
+@RunWith(AndroidJUnit4::class)
 class WidgetDataTest {
 
   private val scope = TestScope()
@@ -77,19 +86,48 @@ class WidgetDataTest {
     }
   }
 
+  @Test
+  fun `the widget shows and controls the ebook that is read aloud`() = scope.runTest {
+    val emma =
+      Ebook(uri = "content://books/emma.epub".toUri(), name = "Emma", format = EbookFormat.Epub)
+    val readAloud =
+      EbookPlaybackState(
+        book = emma.uri,
+        title = "Emma",
+        author = null,
+        cover = null,
+        section = 0,
+        chapter = null,
+        playing = true,
+        position = Duration.ZERO,
+        duration = Duration.ZERO,
+      )
+
+    widgetData(readAloud, listOf(emma)).nowPlaying.test {
+      val book = awaitItem().book!!
+      assertEquals(expected = "Emma", actual = book.title)
+      assertTrue(book.playing)
+      assertFalse(book.opensReader)
+    }
+  }
+
   private fun book(positionInChapter: Long): Book =
     book(chapters = listOf(chapter), positionInChapter = positionInChapter, id = bookId)
 
-  private fun TestScope.widgetData() =
+  private fun TestScope.widgetData(
+    readAloud: EbookPlaybackState? = null,
+    ebooks: List<Ebook> = emptyList(),
+  ) =
     WidgetData(
       bookRepository = mockk { every { flow(bookId) } returns currentBook },
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
       currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
-      ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
+      ebooksStore = EbooksStore(MemoryDataStore(ebooks)),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
       playStateManager = PlayStateManager(playState),
+      ebookPlayback = mockk { every { state } returns MutableStateFlow(readAloud) },
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },
       themeColorSchemeStore =
         ThemeColorSchemeStore(MemoryDataStore(ThemeColorScheme.entries.first())),

@@ -174,6 +174,14 @@ private fun ReaderPreview(
               pages = pages,
               pagesPerSpread = pagesPerSpread,
               barsVisible = true,
+              readAloudControls = {
+                ReadAloudControls(
+                  playing = true,
+                  onPlayPauseClick = {},
+                  onSkipClick = {},
+                  onCloseClick = {},
+                )
+              },
               onJump = { _, _ -> },
             )
           }

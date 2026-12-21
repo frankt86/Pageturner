@@ -56,6 +56,7 @@ internal fun ContinueListeningCard(
   onLongClick: () -> Unit,
   onPlayClick: () -> Unit,
   modifier: Modifier = Modifier,
+  readAloud: Boolean = false,
   selected: Boolean? = null,
 ) {
   CoverTheme(cover = book.cover) {
@@ -198,7 +199,7 @@ internal fun ContinueListeningCard(
             // product: while selecting, a tap on the card selects it, but a play button would play
             if (selected == null) {
               Spacer(Modifier.width(16.dp))
-              if (book.isEbook) {
+              if (book.isEbook && !readAloud) {
                 ReadButton(onClick = onPlayClick, size = 72.dp)
               } else {
                 PlayButton(

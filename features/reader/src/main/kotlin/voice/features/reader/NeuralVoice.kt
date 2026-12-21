@@ -22,7 +22,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -283,7 +283,7 @@ internal class NeuralVoice(context: Context) {
     }
 
   fun release() {
-    scope.cancel()
+    scope.coroutineContext.cancelChildren()
     upcoming = null
     // a voice still preparing the next passage holds the lock, freeing it under that would crash
     CoroutineScope(Dispatchers.Default).launch {

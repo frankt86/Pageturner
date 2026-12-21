@@ -157,6 +157,7 @@ class VoicePlayerTest {
       ApplicationProvider.getApplicationContext(),
       mockk(relaxed = true),
       mockk(),
+      mockk(),
     )
   private val bookId = BookId(Uuid.random().toString())
   private val currentBookStore = MemoryDataStore<BookId?>(bookId)

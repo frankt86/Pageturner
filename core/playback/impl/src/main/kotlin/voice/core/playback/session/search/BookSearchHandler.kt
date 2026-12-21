@@ -14,7 +14,7 @@ class BookSearchHandler(
   private val currentBookStore: CurrentBookStore,
 ) {
 
-  suspend fun handle(search: VoiceSearch): Book? {
+  suspend fun match(search: VoiceSearch): Book? {
     Logger.d("Voice search (focus=${search.mediaFocus})")
     return when (search.mediaFocus) {
       MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE -> searchByArtist(search)
@@ -52,7 +52,10 @@ class BookSearchHandler(
       }
       if (foundMatch != null) return foundMatch
     }
+    return null
+  }
 
+  suspend fun currentBook(): Book? {
     val currentId = currentBookStore.data.first()
     return findBook { it.content.id == currentId }
   }

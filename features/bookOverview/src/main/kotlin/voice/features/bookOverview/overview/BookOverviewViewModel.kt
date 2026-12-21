@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -45,6 +46,7 @@ import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -81,6 +83,7 @@ class BookOverviewViewModel(
   private val mediaScanner: MediaScanTrigger,
   private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
+  private val ebookPlayback: EbookPlayback,
   private val currentBookStoreDataStore: CurrentBookStore,
   private val gridModeStore: GridModeStore,
   private val ebooksStore: EbooksStore,
@@ -182,6 +185,13 @@ class BookOverviewViewModel(
     // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
+    }
+      .collectAsState(initial = null)
+      .value
+    val readAloud = remember {
+      ebookPlayback.state
+        .map { state -> state?.let { ReadAloudViewState(BookId(it.book), it.playing) } }
+        .distinctUntilChanged()
     }
       .collectAsState(initial = null)
       .value
@@ -331,6 +341,7 @@ class BookOverviewViewModel(
             BookOverviewViewState.PlayButtonState.Paused
           }
           .takeIf { currentBookId != null || upNext is LibraryBook.Audiobook },
+      readAloud = readAloud,
       showEmptyLibrary = showEmptyLibrary,
       showFreeBooksStart = showFreeBooksStart,
       showFindMoreFreeBooks = hasFreeBooks && !showEmptyLibrary,
@@ -615,6 +626,11 @@ class BookOverviewViewModel(
   private fun selectedIds(): Set<BookId> = selection.orEmpty() intersect shownBookIds
 
   internal fun onPlayClick(id: BookId) {
+    val ebook = ebookPlayback.state.value
+    if (ebook != null && BookId(ebook.book) == id) {
+      if (ebook.playing) ebookPlayback.pause() else ebookPlayback.play()
+      return
+    }
     scope.launch {
       if (currentBookStoreDataStore.data.first() == id) {
         playerController.playPause()

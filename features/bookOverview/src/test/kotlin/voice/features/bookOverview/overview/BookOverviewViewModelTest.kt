@@ -1,6 +1,7 @@
 package voice.features.bookOverview.overview
 
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.Lifecycle
 import app.cash.turbine.test
@@ -58,6 +59,8 @@ import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.playback.EbookPlayback
+import voice.core.playback.EbookPlaybackState
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -136,6 +139,7 @@ class BookOverviewViewModelTest {
           mockk<PlayerController> {
             every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
           },
+        ebookPlayback = ebookPlayback(),
         currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)),
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         ebooksStore = emptyEbooks,
@@ -252,6 +256,7 @@ class BookOverviewViewModelTest {
           },
         playStateManager = PlayStateManager(),
         playerController = mockk(),
+        ebookPlayback = ebookPlayback(),
         currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)),
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         ebooksStore = emptyEbooks,
@@ -1335,6 +1340,46 @@ class BookOverviewViewModelTest {
   }
 
   @Test
+  fun `an ebook is read aloud, continue reading pauses and goes on with it`() = runTest {
+    val ebook =
+      Ebook(
+        uri = "content://books/emma.epub".toUri(),
+        name = "Emma",
+        format = EbookFormat.Epub,
+        lastOpened = 1_000,
+        progress = 0.5F,
+      )
+    val readAloud =
+      EbookPlaybackState(
+        book = ebook.uri,
+        title = "Emma",
+        author = null,
+        cover = null,
+        section = 0,
+        chapter = null,
+        playing = true,
+        position = Duration.ZERO,
+        duration = Duration.ZERO,
+      )
+    val playing = ebookPlayback(readAloud)
+    val viewModel = viewModel(ebooks = listOf(ebook), ebookPlayback = playing)
+
+    val state =
+      backgroundScope
+        .launchStartedMolecule { viewModel.state() }
+        .first { it.readAloud != null }
+    assertEquals(expected = ebook.bookId, actual = state.heroBookId)
+    assertEquals(ReadAloudViewState(ebook.bookId, playing = true), state.readAloud)
+
+    viewModel.onPlayClick(ebook.bookId)
+    verify { playing.pause() }
+
+    val paused = ebookPlayback(readAloud.copy(playing = false))
+    viewModel(ebooks = listOf(ebook), ebookPlayback = paused).onPlayClick(ebook.bookId)
+    verify { paused.play() }
+  }
+
+  @Test
   fun `book 2 plays its last seconds, continue listening shows up next once it stops`() = runTest {
     val second = book(series = "Saga", part = "2", time = 17_000)
     val third = book(series = "Saga", part = "3", time = 0)
@@ -1536,6 +1581,7 @@ class BookOverviewViewModelTest {
     playerController: PlayerController = mockk {
       every { livePlaybackStateFlow(any()) } returns flowOf(null)
     },
+    ebookPlayback: EbookPlayback = ebookPlayback(),
     playStateManager: PlayStateManager = PlayStateManager(),
     scanning: Flow<Boolean> = MutableStateFlow(false),
     ebooks: List<Ebook> = emptyList(),
@@ -1559,6 +1605,7 @@ class BookOverviewViewModelTest {
         },
       playStateManager = playStateManager,
       playerController = playerController,
+      ebookPlayback = ebookPlayback,
       currentBookStoreDataStore = CurrentBookStore(currentBookStore),
       gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
       ebooksStore = ebooksStore,
@@ -1588,6 +1635,11 @@ class BookOverviewViewModelTest {
       freeEbookLibrary = freeEbookLibrary,
     )
   }
+
+  private fun ebookPlayback(readAloud: EbookPlaybackState? = null) =
+    mockk<EbookPlayback>(relaxUnitFun = true) {
+      every { state } returns MutableStateFlow(readAloud)
+    }
 
   private fun weekListening(listenedThisWeek: Flow<Duration?> = flowOf(null)) =
     WeekListening(

@@ -1,5 +1,6 @@
 package voice.core.playback.session
 
+import androidx.core.net.toUri
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_COMPLETION_STATUS
@@ -13,22 +14,31 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
 import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.EbooksStore
+import voice.core.playback.EbookPlaybackState
+import voice.core.playback.MemoryDataStore
 import voice.core.playback.session.search.book
 
 @RunWith(AndroidJUnit4::class)
 class MediaItemProviderTest {
 
   private val books = mutableListOf<Book>()
+  private val ebooks = MemoryDataStore(emptyList<Ebook>())
   private val provider =
     MediaItemProvider(
       bookRepository =
@@ -39,6 +49,7 @@ class MediaItemProviderTest {
       application = ApplicationProvider.getApplicationContext(),
       imageFileProvider = mockk(),
       currentBookStoreId = mockk(),
+      ebooksStore = EbooksStore(ebooks),
     )
 
   @Test
@@ -71,6 +82,90 @@ class MediaItemProviderTest {
       actual = titles(BookCategory.CURRENT),
     )
   }
+
+  @Test
+  fun `ebooks are listed with the audiobooks, without hidden, missing and unreadable ones`() =
+    runTest {
+      books += libraryBook("B", position = 0)
+      ebooks.updateData {
+        listOf(
+          ebook("A"),
+          ebook("C"),
+          ebook("Hidden").copy(hidden = true),
+          ebook("Missing").copy(available = false),
+          ebook("Reading").copy(progress = 0.5F, lastOpened = 1_000),
+        )
+      }
+
+      assertEquals(
+        expected =
+          listOf(BookCategory.CURRENT, BookCategory.NOT_STARTED).map { MediaId.Category(it) },
+        actual = children(MediaId.Root).map { it.mediaId.toMediaIdOrNull() },
+      )
+      assertEquals(expected = listOf("A", "B", "C"), actual = titles(BookCategory.NOT_STARTED))
+      assertEquals(expected = listOf("Reading"), actual = titles(BookCategory.CURRENT))
+    }
+
+  @Test
+  @Config(sdk = [34])
+  fun `a PDF is left out on phones that can't read its text`() = runTest {
+    ebooks.updateData { listOf(ebook("Paper").copy(format = EbookFormat.Pdf)) }
+
+    assertEquals(expected = emptyList(), actual = children(MediaId.Root))
+  }
+
+  @Test
+  fun `an ebook can be played and shows how much is read`() = runTest {
+    val stored = ebook("Emma").copy(author = "Jane Austen", progress = 0.25F)
+    ebooks.updateData { listOf(stored) }
+
+    val item = provider.item(MediaId.Ebook(stored.uri).encode())!!
+
+    assertEquals(expected = true, actual = item.mediaMetadata.isPlayable)
+    assertEquals(expected = false, actual = item.mediaMetadata.isBrowsable)
+    assertEquals(expected = "Jane Austen · Ebook", actual = item.mediaMetadata.subtitle?.toString())
+    assertEquals(
+      expected = 0.25,
+      actual = item.mediaMetadata.extras!!.getDouble(EXTRAS_KEY_COMPLETION_PERCENTAGE),
+    )
+  }
+
+  @Test
+  fun `an ebook read aloud shows its chapter like an audiobook`() {
+    val metadata = provider.mediaItem(readAloud(chapter = "The Long Night")).mediaMetadata
+
+    assertEquals(expected = "The Quiet Orbit", actual = metadata.title)
+    assertEquals(expected = "The Long Night", actual = metadata.artist)
+    assertEquals(expected = "Mara Quill", actual = metadata.albumTitle)
+    assertEquals(expected = "The Long Night", actual = metadata.displayTitle)
+    assertEquals(expected = "Mara Quill", actual = metadata.subtitle)
+  }
+
+  @Test
+  fun `an ebook read aloud without a chapter shows its author`() {
+    val metadata = provider.mediaItem(readAloud(chapter = null)).mediaMetadata
+
+    assertEquals(expected = "The Quiet Orbit", actual = metadata.title)
+    assertEquals(expected = "Mara Quill", actual = metadata.artist)
+    assertNull(metadata.displayTitle)
+    assertNull(metadata.subtitle)
+  }
+
+  private fun readAloud(chapter: String?) =
+    EbookPlaybackState(
+      book = "content://books/quiet-orbit.epub".toUri(),
+      title = "The Quiet Orbit",
+      author = "Mara Quill",
+      cover = null,
+      section = 0,
+      chapter = chapter,
+      playing = true,
+      position = Duration.ZERO,
+      duration = 1.minutes,
+    )
+
+  private fun ebook(name: String) =
+    Ebook(uri = "content://books/$name.epub".toUri(), name = name, format = EbookFormat.Epub)
 
   @Test
   fun `a book shows its author and how far it was listened to`() {

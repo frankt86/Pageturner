@@ -28,6 +28,7 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.OpdsSource
+import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
@@ -41,7 +42,6 @@ import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.overview.bookId
-import voice.features.bookOverview.overview.category
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator

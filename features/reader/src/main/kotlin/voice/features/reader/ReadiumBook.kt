@@ -61,8 +61,19 @@ internal class ReadiumBook(
   /** Shown for a moment after jumping to a search result. */
   var searchMatch by mutableStateOf<Locator?>(null)
 
-  /** What's read aloud right now. */
+  /** What's read aloud right now, or where it paused. */
   var readingAloud by mutableStateOf<Locator?>(null)
+
+  /** Finds the first paragraph on screen, null while no pages show. */
+  var firstVisible: (suspend () -> Locator?)? = null
+
+  suspend fun topOfPage(): Locator? {
+    val page = locator
+    val paragraph = firstVisible?.invoke()?.takeIf {
+      it.href.removeFragment() == page?.href?.removeFragment()
+    }
+    return paragraph?.copyWithLocations(progression = page?.locations?.progression) ?: page
+  }
 
   /**
    * The pages of the printed book, in reading order, found after the book shows as they take

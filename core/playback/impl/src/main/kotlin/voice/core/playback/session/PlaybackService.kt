@@ -22,6 +22,8 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var activePlayback: ActivePlayback
 
+  @Inject lateinit var sessionPlayers: SessionPlayers
+
   @Inject lateinit var positionUpdater: PositionUpdater
 
   @Inject lateinit var listeningSessionRecorder: ListeningSessionRecorder
@@ -45,6 +47,7 @@ class PlaybackService : MediaLibraryService() {
     activePlayback.detach()
     positionUpdater.saveAndRelease()
     listeningSessionRecorder.stopped()
+    sessionPlayers.release()
     player.release()
     session.release()
     scope.cancel()

@@ -73,6 +73,7 @@ class ChapterMarkPlayerTest {
       ApplicationProvider.getApplicationContext(),
       mockk { every { uri(any<String>()) } returns Uri.EMPTY },
       mockk(),
+      mockk(),
     )
   private val player = ChapterMarkPlayer(exoPlayer)
 
