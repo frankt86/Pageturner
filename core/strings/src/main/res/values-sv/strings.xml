@@ -654,7 +654,6 @@
     <string name="reader.move_up">Flytta upp</string>
     <string name="reader.moved_to_remote_place">Gick till din plats från Komga</string>
     <string name="reader.moved_to_synced_place">Gick till din plats från en annan enhet</string>
-    <string name="reader.new_engine">Ny bokmotor (beta)</string>
     <string name="reader.nothing">Ingenting</string>
     <string name="reader.nothing_to_read_aloud">Det finns ingen text att läsa upp här</string>
     <string name="reader.one_handed">Knappar längst ned</string>

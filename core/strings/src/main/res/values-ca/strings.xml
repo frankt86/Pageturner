@@ -690,7 +690,6 @@
     <string name="reader.move_up">Mou amunt</string>
     <string name="reader.moved_to_remote_place">S\'ha anat a la vostra posició de Komga</string>
     <string name="reader.moved_to_synced_place">S\'ha anat a la vostra posició d\'un altre dispositiu</string>
-    <string name="reader.new_engine">Nou motor de llibres (beta)</string>
     <string name="reader.nothing">Res</string>
     <string name="reader.nothing_to_read_aloud">Aquí no hi ha text per llegir en veu alta</string>
     <string name="reader.one_handed">Botons a baix</string>

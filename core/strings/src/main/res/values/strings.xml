@@ -1159,8 +1159,6 @@
     <string name="reader.moved_to_remote_place">Moved to your place from Komga</string>
     <!-- Snackbar in the ebook reader when another device of the reader, which shares the library folder, was further in the open book, so the reader jumps to the place from there. -->
     <string name="reader.moved_to_synced_place">Moved to your place from another device</string>
-    <!-- Switch in the display sheet of the ebook reader, only for EPUB books. When it's on, books are shown with a new engine that keeps the book's own layout, images and links. It's still being tested, so bookmarks, highlights, search and reading aloud aren't there yet. -->
-    <string name="reader.new_engine">New book engine (beta)</string>
     <!-- Choice in the ebook reader settings for a tap, double tap, page header or page footer that does or shows nothing. -->
     <string name="reader.nothing">Nothing</string>
     <!-- Snackbar in the ebook reader when there is no text to read aloud, e.g. a scanned PDF. -->
@@ -1256,7 +1254,7 @@
     <string name="reader.progress.visibility.on_tap">On tap</string>
     <!-- Heading in the controls sheet of the ebook reader for settings against touching the screen by mistake. -->
     <string name="reader.protection">Accidental touches</string>
-    <!-- Switch in the display sheet of the ebook reader with the new book engine. When it's on, the book keeps the fonts and formatting it came with. -->
+    <!-- Switch in the display sheet of the ebook reader, only for EPUB books. When it's on, the book keeps the fonts and formatting it came with. -->
     <string name="reader.publisher_styles">Book\'s own style</string>
     <!-- Explains the switch reader.publisher_styles in the ebook reader. -->
     <string name="reader.publisher_styles.summary">Keeps the book\'s fonts and formatting. Only the text size and colors change.</string>

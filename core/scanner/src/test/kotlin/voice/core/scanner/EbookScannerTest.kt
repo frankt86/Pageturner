@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.EbookPosition
 import voice.core.data.OpdsSource
 import voice.core.data.store.EbooksStore
 import voice.core.documentfile.FileBasedDocumentFile
@@ -30,6 +31,7 @@ class EbookScannerTest {
   private val context = ApplicationProvider.getApplicationContext<Application>()
   private val coverBytes = byteArrayOf(1, 2, 3)
   private val coverFolder = File(context.filesDir, "ebookCovers")
+  private val customCoverFolder = File(context.filesDir, "customEbookCovers")
   private val epubFile = File(context.cacheDir, "orbit.epub").apply { writeBytes(epub()) }
   private val store =
     EbooksStore(
@@ -49,6 +51,7 @@ class EbookScannerTest {
   @AfterTest
   fun tearDown() {
     coverFolder.deleteRecursively()
+    customCoverFolder.deleteRecursively()
     epubFile.delete()
   }
 
@@ -87,6 +90,59 @@ class EbookScannerTest {
     epubFile.appendBytes(byteArrayOf(0))
     scanner.scan(listOf(FileBasedDocumentFile(epubFile)))
     assertEquals(expected = epubFile.length(), actual = store.data.first().single().fileSize)
+  }
+
+  @Test
+  fun `a cover gone after a restore is read from the book again, and the place stays`() = runTest {
+    scanner.scan(emptyList())
+    val place = EbookPosition(section = 2, offset = 7)
+    store.updateData { ebooks -> ebooks.map { it.copy(position = place, progress = 0.4F) } }
+    val before = store.data.first().single()
+    coverFolder.deleteRecursively()
+
+    scanner.scan(emptyList())
+
+    val after = store.data.first().single()
+    assertContentEquals(expected = coverBytes, actual = File(after.cover!!).readBytes())
+    assertEquals(expected = before.copy(cover = after.cover), actual = after)
+  }
+
+  @Test
+  fun `a cover that is there is not read again`() = runTest {
+    scanner.scan(emptyList())
+    val before = store.data.first().single()
+
+    scanner.scan(emptyList())
+
+    assertEquals(expected = before, actual = store.data.first().single())
+    assertEquals(expected = 1, actual = coverFolder.list()!!.size)
+  }
+
+  @Test
+  fun `a picked cover moves to the folder that is backed up`() = runTest {
+    val picked = coverFolder.apply { mkdirs() }.resolve("picked").apply { writeText("picked") }
+    store.updateData { ebooks -> ebooks.map { it.copy(customCover = picked.absolutePath) } }
+
+    scanner.scan(emptyList())
+    scanner.scan(emptyList())
+
+    val moved = File(store.data.first().single().customCover!!)
+    assertEquals(expected = customCoverFolder, actual = moved.parentFile)
+    assertEquals(expected = "picked", actual = moved.readText())
+    assertFalse(picked.exists())
+  }
+
+  @Test
+  fun `a picked cover that is gone gives way to the one in the book`() = runTest {
+    store.updateData { ebooks ->
+      ebooks.map { it.copy(customCover = File(coverFolder, "gone").absolutePath) }
+    }
+
+    scanner.scan(emptyList())
+
+    val saved = store.data.first().single()
+    assertNull(saved.customCover)
+    assertContentEquals(expected = coverBytes, actual = File(saved.shownCover!!).readBytes())
   }
 
   private fun epub(): ByteArray {

@@ -9,57 +9,48 @@ import kotlinx.coroutines.withContext
 internal val ReaderContent.searchable: Boolean
   get() = this is ReaderContent.Epub || Build.VERSION.SDK_INT >= 35
 
+/** A match in the text of a PDF [page], which starts at [matchStart] in it. */
 internal data class SearchResult(
-  val match: BookRange,
-  /** The text around the match, which starts at [snippetMatchStart] in it. */
-  val snippet: String,
-  val snippetMatchStart: Int,
+  val page: Int,
+  val matchStart: Int,
+  val snippet: SearchSnippet,
 )
 
-internal suspend fun searchBook(
-  content: ReaderContent,
+internal suspend fun searchPdf(
+  pageCount: Int,
   query: String,
   limit: Int = 500,
+  text: suspend (page: Int) -> String,
 ): List<SearchResult> =
   withContext(Dispatchers.Default) {
     val results = mutableListOf<SearchResult>()
     if (query.isEmpty()) return@withContext results
-    for (section in 0 until content.sectionCount) {
+    for (page in 0 until pageCount) {
       ensureActive()
-      val text =
-        when (content) {
-          is ReaderContent.Epub -> content.chapters[section]
-          is ReaderContent.Pdf -> content.pdf.text(section)
-        }
-      var start = text.indexOf(query, ignoreCase = true)
+      val pageText = text(page)
+      var start = pageText.indexOf(query, ignoreCase = true)
       while (start != -1) {
         if (results.size == limit) return@withContext results
-        results += searchResult(text, BookRange(section, start, start + query.length))
-        start = text.indexOf(query, startIndex = start + query.length, ignoreCase = true)
+        val end = start + query.length
+        results += SearchResult(page, start, snippet(pageText, start, end))
+        start = pageText.indexOf(query, startIndex = end, ignoreCase = true)
       }
     }
     results
   }
 
-private fun searchResult(
+private fun snippet(
   text: String,
-  match: BookRange,
-): SearchResult {
-  val from = (match.start - 40).coerceAtLeast(0)
-  val to = (match.end + 80).coerceAtMost(text.length)
+  start: Int,
+  end: Int,
+): SearchSnippet {
+  val from = (start - 40).coerceAtLeast(0)
+  val to = (end + 80).coerceAtMost(text.length)
   val before = if (from > 0) "…" else ""
   val after = if (to < text.length) "…" else ""
-  return SearchResult(
-    match = match,
-    snippet = before + text.substring(from, to).replace('\n', ' ') + after,
-    snippetMatchStart = before.length + match.start - from,
+  return SearchSnippet(
+    text = before + text.substring(from, to).replace('\n', ' ') + after,
+    matchStart = before.length + start - from,
+    matchEnd = before.length + end - from,
   )
-}
-
-internal fun snippet(
-  text: String,
-  offset: Int,
-): String {
-  val start = offset.coerceIn(0, text.length)
-  return text.substring(start, (start + 160).coerceAtMost(text.length)).replace('\n', ' ').trim()
 }

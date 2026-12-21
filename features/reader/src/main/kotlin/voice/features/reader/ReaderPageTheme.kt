@@ -2,8 +2,6 @@
 
 package voice.features.reader
 
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -14,20 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextIndent
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 import voice.core.data.ReaderColors
 import voice.core.data.ReaderSettings
-import voice.core.data.ReaderTextAlign
 import voice.core.data.ReaderTheme
 
 internal data class PageColors(
@@ -170,52 +158,9 @@ internal fun ReaderPageTheme(
       }
     }
   MaterialExpressiveTheme(colorScheme = colorScheme) {
-    val selection = colors?.selection
     CompositionLocalProvider(
       LocalContentColor provides colorScheme.onSurface,
-      LocalTextSelectionColors provides
-        if (selection == null) {
-          LocalTextSelectionColors.current
-        } else {
-          TextSelectionColors(handleColor = selection, backgroundColor = selection)
-        },
       content = content,
     )
   }
-}
-
-@Composable
-internal fun ReaderSettings.pageTextStyle(): TextStyle {
-  val base = MaterialTheme.typography.bodyLarge
-  return base.copy(
-    fontFamily = pageFontFamily(opticalSize = base.fontSize),
-    fontSize = textSize.sp,
-    lineHeight = (textSize * lineSpacing).sp,
-    fontWeight = fontWeight?.let(::FontWeight) ?: base.fontWeight,
-    letterSpacing = letterSpacing?.em ?: base.letterSpacing,
-    textIndent = paragraphIndent?.let { TextIndent(firstLine = it.em) },
-    textAlign =
-      when (textAlign) {
-        ReaderTextAlign.Left -> TextAlign.Left
-        ReaderTextAlign.Center -> TextAlign.Center
-        ReaderTextAlign.Right -> TextAlign.Right
-        ReaderTextAlign.Justify -> TextAlign.Justify
-        null -> base.textAlign
-      },
-    fontFeatureSettings = if (ligatures) base.fontFeatureSettings else "\"liga\" 0, \"clig\" 0",
-    // the same breaks on screen as when the pages were measured, so no line spills over
-    lineBreak = LineBreak.Simple,
-    hyphens = if (hyphens) Hyphens.Auto else Hyphens.None,
-  )
-}
-
-/**
- * The height of each line between two paragraphs, or unspecified to keep the blank line in the
- * text. Laid out apart, the two line breaks between paragraphs make three lines, which together
- * take one line as before.
- */
-internal fun ReaderSettings.paragraphGap(): TextUnit {
-  if (paragraphSpacing == null && paragraphIndent == null) return TextUnit.Unspecified
-  val lines = (paragraphSpacing ?: 1F).coerceAtLeast(0.05F)
-  return (textSize * lineSpacing * lines / 3).sp
 }

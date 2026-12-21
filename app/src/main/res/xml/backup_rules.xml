@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The server login in audiobookshelf/account.json stays out of the backup. The covers from the files stay out too, as
-  Voice gets them from there again, and a backup over 25 MB doesn't run at all.
+  A backup over 25 MB doesn't run at all, so files that Pageturner gets again or that can be large stay out of it. The
+  server login in audiobookshelf/account.json stays out too.
 -->
 <full-backup-content>
   <exclude domain="file" path="audiobookshelf/account.json" />
   <exclude domain="file" path="bookCovers" />
+  <exclude domain="file" path="ebookCovers" />
+  <exclude domain="file" path="voices" />
+  <exclude domain="file" path="converted" />
+  <exclude domain="file" path="freeEbooks" />
+  <exclude domain="file" path="opds" />
+  <exclude domain="file" path="audiobooks" />
+  <exclude domain="file" path="fonts" />
 </full-backup-content>

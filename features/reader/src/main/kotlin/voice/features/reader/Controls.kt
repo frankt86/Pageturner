@@ -260,6 +260,8 @@ internal fun ScaledControls(
   )
 }
 
+private val PageNumberHeight = 32.dp
+
 /** The line at the top of the page. */
 @Composable
 internal fun PageHeader(

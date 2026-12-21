@@ -57,9 +57,9 @@ Pageturner needs Android 9 or newer.
 ### Ebooks and the reader
 
 - EPUB, PDF and Kindle (MOBI and AZW3) books from your folders. Pageturner can't open books with DRM.
-- Two book engines for EPUB. The built-in engine has a page curl like paper. The **New book engine (beta)** uses
-  [Readium](https://readium.org) and shows the pictures, headings, links and footnotes of the book.
-- Pages curl, slide or turn at once. Two pages side by side on tablets and unfolded foldables.
+- EPUB and Kindle books show with their pictures, headings, links and footnotes, drawn with
+  [Readium](https://readium.org).
+- Pages curl like paper, slide or turn at once. Two pages side by side on tablets and unfolded foldables.
 - Themes: presets, your own colors with a contrast check, saved themes, day and night themes by time, paper texture, and
   dimmed or inverted images on dark pages.
 - Text: bundled fonts and your own .ttf or .otf fonts, size, spacing, alignment, hyphenation and the style of the book.

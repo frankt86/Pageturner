@@ -726,7 +726,6 @@
     <string name="reader.move_up">Posunout nahoru</string>
     <string name="reader.moved_to_remote_place">Přesunuto na vaše místo z Komga</string>
     <string name="reader.moved_to_synced_place">Přesunuto na vaše místo z jiného zařízení</string>
-    <string name="reader.new_engine">Nové jádro pro knihy (beta)</string>
     <string name="reader.nothing">Nic</string>
     <string name="reader.nothing_to_read_aloud">Tady není žádný text k předčítání</string>
     <string name="reader.one_handed">Tlačítka dole</string>

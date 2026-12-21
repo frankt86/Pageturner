@@ -7,38 +7,13 @@ import voice.core.data.EbookPosition
 import voice.core.opds.komga.RemotePlace
 import voice.core.opds.komga.isSamePlaceAs
 
-/**
- * The place [fraction] of the way through chapters of these lengths, counted like the progress of
- * the old book engine.
- */
-internal fun ebookPositionAt(
-  chapterLengths: List<Int>,
-  fraction: Double,
-): EbookPosition {
-  val total = chapterLengths.sumOf { it.toLong() }
-  if (total <= 0L) return EbookPosition()
-  var left = (fraction.coerceIn(0.0, 1.0) * total).toLong()
-  chapterLengths.forEachIndexed { section, length ->
-    if (left < length) return EbookPosition(section, left.toInt())
-    left -= length
-  }
-  val last = chapterLengths.indexOfLast { it > 0 }
-  return EbookPosition(last, chapterLengths[last] - 1)
+/** The page of a PDF. A server that doesn't name one counts the whole book. */
+internal fun RemotePlace.pdfPosition(pageCount: Int): EbookPosition {
+  val lastPage = (pageCount - 1).coerceAtLeast(0)
+  return EbookPosition(
+    section = (page ?: (totalProgression * lastPage).roundToInt()).coerceIn(0, lastPage),
+  )
 }
-
-/**
- * The place in the old book engine. The server counts the whole book, so it's about the same spot.
- */
-internal fun RemotePlace.position(content: ReaderContent): EbookPosition =
-  when (content) {
-    is ReaderContent.Epub -> ebookPositionAt(content.chapters.map { it.length }, totalProgression)
-    is ReaderContent.Pdf -> {
-      val lastPage = (content.sectionCount - 1).coerceAtLeast(0)
-      EbookPosition(
-        section = (page ?: (totalProgression * lastPage).roundToInt()).coerceIn(0, lastPage),
-      )
-    }
-  }
 
 /** The place in the file the server names, when the book has that file. */
 internal fun Publication.locatorAt(place: RemotePlace): Locator? {

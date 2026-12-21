@@ -18,6 +18,7 @@ class BookTextCacheTest {
       title = "The Quiet Orbit",
       chapters = listOf("First line.\n\nSecond line.", "x".repeat(100_000), "Ünïcödé ✓"),
       chapterTitles = listOf("Launch", null, "Drift & Return"),
+      paths = listOf("OEBPS/one.xhtml", "OEBPS/two.xhtml", "OEBPS/three.xhtml"),
     )
 
   @Test
@@ -44,6 +45,7 @@ class BookTextCacheTest {
     assertEquals(text.title, read.title)
     assertEquals(text.chapters, read.chapters)
     assertEquals(text.chapterTitles, read.chapterTitles)
+    assertEquals(text.paths, read.paths)
   }
 
   @Test

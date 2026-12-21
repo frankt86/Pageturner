@@ -690,7 +690,6 @@
     <string name="reader.move_up">Monter</string>
     <string name="reader.moved_to_remote_place">Déplacé à votre position depuis Komga</string>
     <string name="reader.moved_to_synced_place">Déplacé à votre position depuis un autre appareil</string>
-    <string name="reader.new_engine">Nouveau moteur de livres (bêta)</string>
     <string name="reader.nothing">Rien</string>
     <string name="reader.nothing_to_read_aloud">Aucun texte à lire à voix haute ici</string>
     <string name="reader.one_handed">Boutons en bas</string>

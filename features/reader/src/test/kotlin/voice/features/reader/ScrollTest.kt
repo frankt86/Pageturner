@@ -6,20 +6,6 @@ import kotlin.test.assertEquals
 class ScrollTest {
 
   @Test
-  fun `each paragraph of each chapter is an item`() {
-    val chapters = listOf("First one.\n\nSecond one.", "", "\n\nThird one.\n")
-    assertEquals(
-      listOf(Page(0, 0, 10), Page(0, 12, 23), Page(2, 2, 12)),
-      paragraphs(chapters),
-    )
-  }
-
-  @Test
-  fun `blank lines are no paragraphs`() {
-    assertEquals(listOf(Page(0, 7, 10)), paragraphs(listOf("  \n\n  \nOne")))
-  }
-
-  @Test
   fun `a fling forward goes on to the next screen`() {
     assertEquals(
       900F,

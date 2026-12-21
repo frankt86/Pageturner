@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.OkHttpClient
@@ -71,6 +73,8 @@ internal constructor(
     coverFolder = File(context.filesDir, "ebookCovers"),
   )
 
+  private val fetching = Mutex()
+
   private val client: OkHttpClient by lazy {
     okHttpClient
       .newBuilder()
@@ -97,22 +101,14 @@ internal constructor(
       .first()
       .firstOrNull { it.isFreeEbook && it.opdsSource?.entryId == id }
       ?.let {
+        val _ = fetchMissing(it, detail.epubUrl)
         return it.uri
       }
     restoreRemoved(id)?.let {
       return it
     }
     val file = File(bookFolder, "$id.epub")
-    withContext(Dispatchers.IO) {
-      bookFolder.mkdirs()
-      val partial = File(bookFolder, "$id.part")
-      try {
-        download(detail.epubUrl, partial)
-        if (!partial.renameTo(file)) throw IOException("Could not move the book")
-      } finally {
-        partial.delete()
-      }
-    }
+    val _ = fetch(detail.epubUrl, file)
     val cover = withContext(Dispatchers.IO) { cover(detail.coverUrl ?: detail.book.coverUrl) }
     val ebook =
       Ebook(
@@ -133,6 +129,58 @@ internal constructor(
     ebooksStore.updateData { ebooks -> ebooks.filterNot { it.uri == ebook.uri } + ebook }
     return ebook.uri
   }
+
+  /**
+   * Downloads the books whose files are gone, as a cloud backup brings back the places in them but
+   * not the files. Returns whether a book came back.
+   */
+  suspend fun downloadMissing(): Boolean {
+    var cameBack = false
+    ebooksStore.data
+      .first()
+      .filter { it.isFreeEbook }
+      .forEach { ebook ->
+        val url = ebook.opdsSource?.acquisitionUrl ?: return@forEach
+        try {
+          if (fetchMissing(ebook, url)) cameBack = true
+        } catch (e: IOException) {
+          Logger.w(e, "Could not download a missing book again")
+        }
+      }
+    return cameBack
+  }
+
+  private suspend fun fetchMissing(
+    ebook: Ebook,
+    url: String,
+  ): Boolean {
+    val file = ebook.uri.path?.let(::File) ?: return false
+    if (!fetch(url, file)) return false
+    ebooksStore.updateData { ebooks ->
+      ebooks.map { if (it.uri == ebook.uri) it.copy(available = true) else it }
+    }
+    return true
+  }
+
+  /** Returns false if [file] is there already. */
+  private suspend fun fetch(
+    url: String,
+    file: File,
+  ): Boolean =
+    withContext(Dispatchers.IO) {
+      fetching.withLock {
+        if (file.exists()) return@withLock false
+        bookFolder.mkdirs()
+        val partial = File(bookFolder, "${file.nameWithoutExtension}.part")
+        try {
+          download(url, partial)
+          if (!partial.renameTo(file)) throw IOException("Could not move the book")
+        } finally {
+          partial.delete()
+        }
+        true
+      }
+    }
 
   /**
    * Takes the book out of the library. The file and the place in the book stay, so [restore] or a

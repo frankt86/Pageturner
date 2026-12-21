@@ -231,6 +231,27 @@ class EbookSyncTest {
   }
 
   @Test
+  fun `a place read on after converting it replaces the old one elsewhere`() = runTest {
+    val (phone, tablet) =
+      devices(ebook(progress = 0.4F, movedAt = 1000).copy(position = EbookPosition(3, 120)))
+    phone.change { it.copy(position = EbookPosition(), readiumLocator = LOCATOR) }
+    phone.sync()
+    tablet.sync()
+    phone.sync()
+    assertEquals(EbookPosition(3, 120), tablet.book().position)
+    assertEquals(LOCATOR, phone.book().readiumLocator)
+    assertEquals(EbookPosition(), phone.book().position)
+
+    phone.change { it.copy(progress = 0.5F, positionModified = 2000) }
+    phone.sync()
+    tablet.sync()
+
+    assertEquals(EbookPosition(), tablet.book().position)
+    assertEquals(LOCATOR, tablet.book().readiumLocator)
+    assertEquals(0.5F, tablet.book().progress)
+  }
+
+  @Test
   fun `edits and hiding reach the other device and can be undone`() = runTest {
     val (phone, tablet) = devices()
     phone.sync()

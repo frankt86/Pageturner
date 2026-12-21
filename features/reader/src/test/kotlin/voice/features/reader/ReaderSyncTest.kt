@@ -35,6 +35,7 @@ import org.readium.r2.shared.publication.Locator
 import voice.core.common.DispatcherProvider
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.EbookPosition
 import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingPace
@@ -67,7 +68,7 @@ class ReaderSyncTest {
   private val viewModel by lazy {
     ReaderViewModel(
       store = store,
-      settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings(newBookEngine = true))),
+      settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings())),
       naturalVoiceStore = ReaderNaturalVoiceStore(MemoryDataStore(false)),
       naturalSpeakerStore = ReaderNaturalSpeakerStore(MemoryDataStore(-1)),
       speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F)),
@@ -180,6 +181,22 @@ class ReaderSyncTest {
   }
 
   @Test
+  fun `a place a device didn't convert yet goes by the progress, not the locator left behind`() =
+    reader { book ->
+      sync {
+        it.copy(
+          position = EbookPosition(section = 1, offset = 3_000),
+          readiumLocator = book.positions[0].toJsonString(),
+          progress = 0.75F,
+          positionModified = 2000,
+        )
+      }
+
+      val jump = withTimeout(TIMEOUT) { viewModel.readiumJumps.first() }
+      assertEquals(book.positions.last().href, jump.href)
+    }
+
+  @Test
   fun `a page is only the page of a place that comes after its start`() = reader { book ->
     val place = book.positions[1]
 
@@ -189,9 +206,9 @@ class ReaderSyncTest {
   }
 
   private fun reader(test: suspend (ReadiumBook) -> Unit) = runBlocking {
-    fun book() = (viewModel.state() as? ReaderState.Loaded)?.takeIf { it.settings.newBookEngine }
-    await { book()?.readium != null && book()?.content?.sectionCount == 2 }
-    test(book()!!.readium!!)
+    fun book() = (viewModel.state() as? ReaderState.Loaded)?.readium
+    await { book() != null }
+    test(book()!!)
     onMain { viewModel.close() }
   }
 
