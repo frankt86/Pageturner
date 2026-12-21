@@ -16,7 +16,6 @@ import org.readium.r2.shared.publication.ReadingProgression
 import org.readium.r2.shared.publication.epub.landmarks
 import org.readium.r2.shared.publication.epub.pageList
 import org.readium.r2.shared.publication.services.locateProgression
-import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
@@ -31,9 +30,8 @@ import voice.core.data.HighlightColor
 import voice.core.data.ReadingPace
 import voice.core.data.chapterIn
 import voice.core.logging.api.Logger
-import voice.core.opds.komga.RemotePlace
 
-/** An EPUB opened with Readium, the new book engine. */
+/** An EPUB opened with Readium. */
 @Stable
 internal class ReadiumBook(
   val publication: Publication,
@@ -260,15 +258,11 @@ internal data class LocatedHighlight(
   val id: String = locator.toJsonString().hashCode().toString()
 }
 
-internal suspend fun openReadiumBook(
+/** The EPUB at [uri], or null when Readium can't read it. */
+internal suspend fun openPublication(
   context: Context,
   uri: Uri,
-  ebook: Ebook,
-  /** A newer place from the server, which wins over the one saved. */
-  remotePlace: RemotePlace? = null,
-  /** The place of the other edition of the book, which wins over all others. */
-  start: EditionPlace? = null,
-): ReadiumBook? {
+): Publication? {
   val url = uri.toAbsoluteUrl() ?: return null
   val httpClient = DefaultHttpClient()
   val assetRetriever = AssetRetriever(context.contentResolver, httpClient)
@@ -287,7 +281,7 @@ internal suspend fun openReadiumBook(
       .open(
         asset = asset,
         allowUserInteraction = false,
-        onCreatePublication = { container = FontsContainer(context, container) },
+        onCreatePublication = { container = BookContainer(context, container) },
       )
       .getOrElse { error ->
         Logger.w("Readium could not open the book: ${error::class.simpleName}")
@@ -298,11 +292,18 @@ internal suspend fun openReadiumBook(
     publication.close()
     return null
   }
-  // without a place from the new engine, start about where the old one was
-  val positions = publication.positions()
+  return publication
+}
+
+internal suspend fun readiumBook(
+  publication: Publication,
+  positions: List<Locator>,
+  ebook: Ebook,
+  /** The place of the other edition of the book, which wins over the one saved. */
+  start: EditionPlace?,
+): ReadiumBook {
   val locator =
     start?.let { publication.locatorAt(it, positions) }
-      ?: remotePlace?.let { publication.locatorAt(it) }
       ?: ebook.readiumLocator?.toLocator()
       ?: ebook.progress.takeIf { it > 0F }?.let { publication.locateProgression(it.toDouble()) }
   return ReadiumBook(

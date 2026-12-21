@@ -78,19 +78,13 @@ import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 
-/** What's open in the reader, as not every color applies to every book. */
-internal enum class ColorsContent {
-  OldEngine,
-  NewEngine,
-  Pdf,
-}
-
 @Composable
 internal fun ColorsSheet(
   // the size of the reader's controls
   scale: Float,
   settings: ReaderSettings,
-  content: ColorsContent,
+  // a PDF only takes the page colors
+  showTextOptions: Boolean,
   themesFileFailed: Boolean,
   onThemesExport: (Uri) -> Unit,
   onThemesImport: (Uri) -> Unit,
@@ -102,7 +96,7 @@ internal fun ColorsSheet(
     ScaledControls(scale) {
       ColorSettings(
         settings = settings,
-        content = content,
+        showTextOptions = showTextOptions,
         themesFileFailed = themesFileFailed,
         onThemesExport = onThemesExport,
         onThemesImport = onThemesImport,
@@ -122,7 +116,7 @@ private enum class ColorRole {
 @Composable
 private fun ColorSettings(
   settings: ReaderSettings,
-  content: ColorsContent,
+  showTextOptions: Boolean,
   themesFileFailed: Boolean,
   onThemesExport: (Uri) -> Unit,
   onThemesImport: (Uri) -> Unit,
@@ -171,9 +165,10 @@ private fun ColorSettings(
         buildList {
           add(ColorRole.Background)
           add(ColorRole.Text)
-          // the old engine shows plain text without links
-          if (content == ColorsContent.NewEngine) add(ColorRole.Link)
-          if (content != ColorsContent.Pdf) add(ColorRole.Selection)
+          if (showTextOptions) {
+            add(ColorRole.Link)
+            add(ColorRole.Selection)
+          }
         },
       onColorChange = { role, color ->
         val hex = color?.toHex()
@@ -188,24 +183,22 @@ private fun ColorSettings(
       },
     )
     Contrast(paper = paper, ink = ink)
-    if (content != ColorsContent.OldEngine) {
-      OptionChoice(
-        label = stringResource(StringsR.string.reader_images),
-        options = ReaderImageFilter.entries,
-        selected = settings.imageFilter,
-        optionLabel = {
-          stringResource(
-            when (it) {
-              ReaderImageFilter.Original -> StringsR.string.reader_images_original
-              ReaderImageFilter.Dimmed -> StringsR.string.reader_images_dimmed
-              ReaderImageFilter.Inverted -> StringsR.string.reader_images_inverted
-            },
-          )
-        },
-        onSelect = { onSettingsChange(settings.copy(imageFilter = it)) },
-      )
-    }
-    if (content != ColorsContent.Pdf) {
+    OptionChoice(
+      label = stringResource(StringsR.string.reader_images),
+      options = ReaderImageFilter.entries,
+      selected = settings.imageFilter,
+      optionLabel = {
+        stringResource(
+          when (it) {
+            ReaderImageFilter.Original -> StringsR.string.reader_images_original
+            ReaderImageFilter.Dimmed -> StringsR.string.reader_images_dimmed
+            ReaderImageFilter.Inverted -> StringsR.string.reader_images_inverted
+          },
+        )
+      },
+      onSelect = { onSettingsChange(settings.copy(imageFilter = it)) },
+    )
+    if (showTextOptions) {
       SettingSlider(
         label = stringResource(StringsR.string.reader_paper_texture),
         value = settings.paperTexture,
@@ -215,7 +208,7 @@ private fun ColorSettings(
       )
     }
     Schedule(settings = settings, onSettingsChange = onSettingsChange)
-    if (content != ColorsContent.Pdf) {
+    if (showTextOptions) {
       HighlightPaletteSettings(
         settings = settings,
         paper = paper,
@@ -859,7 +852,7 @@ private fun ColorSettingsPreview() {
             listOf(ReaderColors(name = "Evening", background = "#2B3440", text = "#CDD3DA")),
           highlightNames = mapOf(HighlightColor.Yellow to "Important"),
         ),
-      content = ColorsContent.NewEngine,
+      showTextOptions = true,
       themesFileFailed = false,
       onThemesExport = {},
       onThemesImport = {},

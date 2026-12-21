@@ -23,12 +23,15 @@ import org.readium.r2.navigator.epub.css.FontWeight as ReadiumFontWeight
 import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.util.AbsoluteUrl
+import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.resource.InMemoryResource
 import org.readium.r2.shared.util.resource.Resource
+import org.readium.r2.shared.util.resource.map
 import voice.core.data.ReaderFont
 import voice.core.data.ReaderSettings
+import voice.core.ebook.wellFormedXhtml
 import voice.core.logging.api.Logger
 import voice.core.ui.R as UiR
 
@@ -59,7 +62,7 @@ internal fun importFont(
         ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: return null
     val extension = displayName.substringAfterLast('.', "").lowercase()
     if (extension != "ttf" && extension != "otf") return null
-    // only plain characters, so the name works as a path and in the new engine's font address
+    // only plain characters, so the name works as a path and in the font's address
     val name =
       displayName
         .substringBeforeLast('.')
@@ -108,29 +111,11 @@ private val AtkinsonHyperlegible =
 // Readium brings it along for its own font choice
 private const val OPEN_DYSLEXIC_ASSET = "readium/fonts/OpenDyslexic-Regular.otf"
 
-/**
- * The font of the old engine's pages. [opticalSize] is the size Literata is drawn for, as on the
- * rest of the app.
- */
-@Composable
-internal fun ReaderSettings.pageFontFamily(opticalSize: TextUnit): FontFamily {
-  val context = LocalContext.current
-  val customFile =
-    remember(customFont) {
-      customFont?.let { File(fontsFolder(context), it) }?.takeIf { it.isFile }
-    }
-  return if (customFile != null) {
-    remember(customFile) { FontFamily(Font(customFile)) }
-  } else {
-    font.fontFamily(opticalSize)
-  }
-}
-
 @Composable
 internal fun ReaderFont.fontFamily(opticalSize: TextUnit): FontFamily {
   val context = LocalContext.current
   return when (this) {
-    ReaderFont.Serif,
+    ReaderFont.Serif -> FontFamily.Serif
     ReaderFont.Literata ->
       remember(opticalSize) {
         FontFamily((300..800 step 100).map { literata(it, opticalSize) })
@@ -145,7 +130,7 @@ internal fun ReaderFont.fontFamily(opticalSize: TextUnit): FontFamily {
 
 /**
  * Readium serves this host from the book's files, so the fonts are added to them, see
- * [FontsContainer]. A font on the book's own host also needs no permission to load.
+ * [BookContainer]. A font on the book's own host also needs no permission to load.
  */
 private const val FONTS_URL = "https://readium_package/pageturner-fonts/"
 private const val CUSTOM_FONT = "custom/"
@@ -159,19 +144,29 @@ private val atkinsonFiles =
     "atkinson-hyperlegible-bold-italic.ttf" to R.font.atkinson_hyperlegible_bold_italic,
   )
 
+private val pageExtensions = setOf("xhtml", "html", "htm", "xml")
+
 private val LiterataFamily = ReadiumFontFamily("Literata")
 private val AtkinsonFamily = ReadiumFontFamily("Atkinson Hyperlegible")
 private val CustomFamily = ReadiumFontFamily("Pageturner custom font")
 
-/** The book's files, with the reader's fonts added for the new engine. */
-internal class FontsContainer(
+/** The book's files with the reader's fonts added and broken pages repaired. */
+internal class BookContainer(
   private val context: Context,
   private val book: Container<Resource>,
 ) : Container<Resource> by book {
 
   override operator fun get(url: Url): Resource? {
     val address = url.toString()
-    if (!address.startsWith(FONTS_URL)) return book[url]
+    if (!address.startsWith(FONTS_URL)) {
+      val resource = book[url] ?: return null
+      val extension = url.path?.substringAfterLast('.')?.lowercase()
+      return if (extension in pageExtensions) {
+        resource.map { Try.success(wellFormedXhtml(it)) }
+      } else {
+        resource
+      }
+    }
     val name = address.removePrefix(FONTS_URL)
     val bytes =
       try {
@@ -198,7 +193,7 @@ internal class FontsContainer(
 
 private fun fontUrl(name: String): AbsoluteUrl = checkNotNull(AbsoluteUrl(FONTS_URL + name))
 
-/** Tells Readium about the bundled fonts and [customFont], which [FontsContainer] serves. */
+/** Tells Readium about the bundled fonts and [customFont], which [BookContainer] serves. */
 internal fun EpubNavigatorFragment.Configuration.addReaderFonts(customFont: String?) {
   addFontFamilyDeclaration(LiterataFamily) {
     addFontFace {
@@ -222,7 +217,7 @@ internal fun EpubNavigatorFragment.Configuration.addReaderFonts(customFont: Stri
   }
 }
 
-/** The font for the new engine, or null to keep the book's own. */
+/** Readium's name of the font, or null to keep the book's own. */
 internal fun ReaderSettings.readiumFontFamily(): ReadiumFontFamily? =
   when {
     publisherStyles -> null

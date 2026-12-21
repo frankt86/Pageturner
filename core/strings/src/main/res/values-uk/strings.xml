@@ -725,7 +725,6 @@
     <string name="reader.move_down">Перемістити вниз</string>
     <string name="reader.move_up">Перемістити вгору</string>
     <string name="reader.moved_to_remote_place">Переміщено до вашого місця з Komga</string>
-    <string name="reader.new_engine">Новий рушій книг (бета)</string>
     <string name="reader.nothing">Нічого</string>
     <string name="reader.nothing_to_read_aloud">Тут немає тексту для читання вголос</string>
     <string name="reader.one_handed">Кнопки внизу</string>

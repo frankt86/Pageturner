@@ -46,46 +46,11 @@ import voice.core.ui.R as UiR
 import voice.core.ui.bookText
 
 /** A match in the book: the text around it, with the match from [matchStart] until [matchEnd]. */
-internal class SearchSnippet(
+internal data class SearchSnippet(
   val text: String,
   val matchStart: Int,
   val matchEnd: Int,
 )
-
-@Composable
-internal fun SearchSheet(
-  // the size of the reader's controls
-  scale: Float,
-  content: ReaderContent,
-  search: suspend (String) -> List<SearchResult>,
-  onResultClick: (SearchResult) -> Unit,
-  onDismiss: () -> Unit,
-) {
-  SearchSheet(
-    scale = scale,
-    search = search,
-    resultTitle = { result ->
-      when (content) {
-        is ReaderContent.Epub -> content.chapterTitle(result.match.section)
-        is ReaderContent.Pdf ->
-          stringResource(
-            StringsR.string.reader_page,
-            result.match.section + 1,
-            content.sectionCount,
-          )
-      }
-    },
-    resultSnippet = { result ->
-      SearchSnippet(
-        text = result.snippet,
-        matchStart = result.snippetMatchStart,
-        matchEnd = result.snippetMatchStart + result.match.end - result.match.start,
-      )
-    },
-    onResultClick = onResultClick,
-    onDismiss = onDismiss,
-  )
-}
 
 @Composable
 internal fun <T> SearchSheet(

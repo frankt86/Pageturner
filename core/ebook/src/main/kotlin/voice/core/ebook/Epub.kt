@@ -21,6 +21,8 @@ class EpubBook(
 class EpubChapter(
   val title: String?,
   val text: String,
+  /** The path of the chapter's file in the EPUB. */
+  val path: String,
 )
 
 /** Without [withText], only the metadata and cover are read, which is what the library needs. */
@@ -50,7 +52,7 @@ fun parseEpub(
         text(path)
           ?.let(::htmlToText)
           ?.takeIf { it.isNotBlank() }
-          ?.let { EpubChapter(title = titles[path], text = it) }
+          ?.let { EpubChapter(title = titles[path], text = it, path = path) }
       }
     } else {
       emptyList()
