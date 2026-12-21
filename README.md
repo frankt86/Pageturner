@@ -83,6 +83,9 @@ See [Ebooks and the Reader](docs/ebooks.md).
 - It goes on with the screen off, with controls in the notification, on the lock screen and on headphones, and a
   sleep timer.
 
+- Your place, bookmarks, highlights, notes, book names, series and hidden books in ebooks go to your other devices with
+  the library folder too, like those of your audiobooks.
+
 ### Catalogs and servers
 
 - Browse and search OPDS catalogs like Calibre-Web, Komga and Kavita. Download EPUB, PDF, AZW3 and MOBI books and

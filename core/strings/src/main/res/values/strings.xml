@@ -1157,6 +1157,8 @@
     <string name="reader.move_up">Move up</string>
     <!-- Snackbar in the ebook reader when the book was opened at the place here, and a newer place from the Komga server came in a moment later, so the reader jumps there. Komga is a product name. -->
     <string name="reader.moved_to_remote_place">Moved to your place from Komga</string>
+    <!-- Snackbar in the ebook reader when another device of the reader, which shares the library folder, was further in the open book, so the reader jumps to the place from there. -->
+    <string name="reader.moved_to_synced_place">Moved to your place from another device</string>
     <!-- Switch in the display sheet of the ebook reader, only for EPUB books. When it's on, books are shown with a new engine that keeps the book's own layout, images and links. It's still being tested, so bookmarks, highlights, search and reading aloud aren't there yet. -->
     <string name="reader.new_engine">New book engine (beta)</string>
     <!-- Choice in the ebook reader settings for a tap, double tap, page header or page footer that does or shows nothing. -->
