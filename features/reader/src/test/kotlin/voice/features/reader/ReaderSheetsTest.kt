@@ -82,7 +82,10 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Start reading").assertIsEnabled()
 
     assertEquals(expected = listOf(bella), actual = speakers)
-    assertEquals(expected = listOf(ReadAloudTimer.EndOfChapter, null), actual = timers)
+    assertEquals(
+      expected = listOf<ReadAloudTimer?>(ReadAloudTimer.EndOfChapter, null),
+      actual = timers,
+    )
   }
 
   @Test
@@ -165,7 +168,7 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Done").performClick()
 
     assertEquals(
-      expected = listOf(HighlightColor.Blue to "Look this up"),
+      expected = listOf<Pair<HighlightColor, String?>>(HighlightColor.Blue to "Look this up"),
       actual = done,
     )
   }
