@@ -10,6 +10,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
@@ -249,6 +250,8 @@ private fun writeEpub(file: File) {
       "OEBPS/two.xhtml" to chapter("Two"),
     )
   ZipOutputStream(file.outputStream()).use { zip ->
+    // format: Readium counts the positions of a chapter by its compressed size
+    zip.setLevel(Deflater.NO_COMPRESSION)
     files.forEach { (name, content) ->
       zip.putNextEntry(ZipEntry(name))
       zip.write(content.toByteArray())
