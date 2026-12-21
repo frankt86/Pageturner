@@ -738,6 +738,8 @@
     <string name="reader.voice.number">音声 %d</string>
     <string name="reader.voice.speed">速度</string>
     <string name="reader.voice.start">読み上げを開始</string>
+    <string name="reader.voice.update">更新</string>
+    <string name="reader.voice.update.needed">読み上げには、Google の音声アプリの最新バージョンが必要です。</string>
     <string name="reader.volume_keys">音量ボタンでページをめくる</string>
     <string name="reader.word_spacing">単語の間隔</string>
     <string name="series.continue">続きを聴く</string>

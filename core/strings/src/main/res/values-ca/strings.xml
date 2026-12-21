@@ -816,6 +816,8 @@
     <string name="reader.voice.number">Veu %d</string>
     <string name="reader.voice.speed">Velocitat</string>
     <string name="reader.voice.start">Comença a llegir</string>
+    <string name="reader.voice.update">Actualitza</string>
+    <string name="reader.voice.update.needed">La lectura en veu alta necessita l\'última versió de l\'aplicació de veu de Google.</string>
     <string name="reader.volume_keys">Passa les pàgines amb els botons de volum</string>
     <string name="reader.word_spacing">Espaiat entre paraules</string>
     <string name="series.continue">Continua</string>

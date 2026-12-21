@@ -777,6 +777,8 @@
     <string name="reader.voice.number">குரல் %d</string>
     <string name="reader.voice.speed">வேகம்</string>
     <string name="reader.voice.start">வாசிக்கத் தொடங்கு</string>
+    <string name="reader.voice.update">புதுப்பி</string>
+    <string name="reader.voice.update.needed">சத்தமாகப் படிக்க Google-இன் பேச்சு ஆப்ஸின் சமீபத்திய பதிப்பு தேவை.</string>
     <string name="reader.volume_keys">ஒலி பொத்தான்களால் பக்கங்களைப் புரட்டு</string>
     <string name="reader.word_spacing">சொல் இடைவெளி</string>
     <string name="series.continue">தொடர்க</string>

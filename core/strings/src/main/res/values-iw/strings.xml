@@ -816,6 +816,8 @@
     <string name="reader.voice.number">קול %d</string>
     <string name="reader.voice.speed">מהירות</string>
     <string name="reader.voice.start">התחלת ההקראה</string>
+    <string name="reader.voice.update">עדכון</string>
+    <string name="reader.voice.update.needed">כדי להקריא נדרשת הגרסה העדכנית ביותר של אפליקציית הדיבור של Google.</string>
     <string name="reader.volume_keys">דפדוף בלחצני עוצמת הקול</string>
     <string name="reader.word_spacing">ריווח בין מילים</string>
     <string name="series.continue">המשך</string>

@@ -777,6 +777,8 @@
     <string name="reader.voice.number">%d. hang</string>
     <string name="reader.voice.speed">Sebesség</string>
     <string name="reader.voice.start">Felolvasás indítása</string>
+    <string name="reader.voice.update">Frissítés</string>
+    <string name="reader.voice.update.needed">A felolvasáshoz a Google beszédalkalmazásának legújabb verziója szükséges.</string>
     <string name="reader.volume_keys">Lapozás a hangerőgombokkal</string>
     <string name="reader.word_spacing">Szavak közötti térköz</string>
     <string name="series.continue">Folytatás</string>

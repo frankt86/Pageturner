@@ -855,6 +855,8 @@
     <string name="reader.voice.number">Hlas %d</string>
     <string name="reader.voice.speed">Rychlost</string>
     <string name="reader.voice.start">Začít číst</string>
+    <string name="reader.voice.update">Aktualizovat</string>
+    <string name="reader.voice.update.needed">Předčítání potřebuje nejnovější verzi hlasové aplikace od Googlu.</string>
     <string name="reader.volume_keys">Otáčet stránky tlačítky hlasitosti</string>
     <string name="reader.word_spacing">Mezery mezi slovy</string>
     <string name="series.continue">Pokračovat</string>

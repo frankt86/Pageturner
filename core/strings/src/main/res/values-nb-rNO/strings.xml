@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Stemme %d</string>
     <string name="reader.voice.speed">Hastighet</string>
     <string name="reader.voice.start">Begynn å lese</string>
+    <string name="reader.voice.update">Oppdater</string>
+    <string name="reader.voice.update.needed">Opplesning krever den nyeste versjonen av taleappen fra Google.</string>
     <string name="reader.volume_keys">Bla om med volumknappene</string>
     <string name="reader.word_spacing">Ordavstand</string>
     <string name="series.continue">Fortsett å lytte</string>

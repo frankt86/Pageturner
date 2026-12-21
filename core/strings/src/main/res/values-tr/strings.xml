@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Ses %d</string>
     <string name="reader.voice.speed">Hız</string>
     <string name="reader.voice.start">Okumaya başla</string>
+    <string name="reader.voice.update">Güncelle</string>
+    <string name="reader.voice.update.needed">Sesli okuma için Google\'ın konuşma uygulamasının en yeni sürümü gerekir.</string>
     <string name="reader.volume_keys">Sayfaları ses tuşlarıyla çevir</string>
     <string name="reader.word_spacing">Sözcük aralığı</string>
     <string name="series.continue">Devam et</string>

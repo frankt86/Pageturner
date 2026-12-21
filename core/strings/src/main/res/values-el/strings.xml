@@ -777,6 +777,8 @@
     <string name="reader.voice.number">Φωνή %d</string>
     <string name="reader.voice.speed">Ταχύτητα</string>
     <string name="reader.voice.start">Έναρξη ανάγνωσης</string>
+    <string name="reader.voice.update">Ενημέρωση</string>
+    <string name="reader.voice.update.needed">Η ανάγνωση φωναχτά χρειάζεται την πιο πρόσφατη έκδοση της εφαρμογής ομιλίας της Google.</string>
     <string name="reader.volume_keys">Γύρισμα σελίδων με τα πλήκτρα έντασης</string>
     <string name="reader.word_spacing">Απόσταση λέξεων</string>
     <string name="series.continue">Συνέχεια</string>

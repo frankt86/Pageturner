@@ -4,10 +4,12 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -23,14 +25,17 @@ internal sealed interface VoiceStatus {
   data object Checking : VoiceStatus
 
   /** This phone has no natural voice for its language. */
-  data object Unavailable : VoiceStatus
+  data class Unavailable(val problem: VoiceProblem) : VoiceStatus
 
   data object NotDownloaded : VoiceStatus
 
   /** [progress] is 0 to 1, or null as long as the size isn't known. */
   data class Downloading(val progress: Float?) : VoiceStatus
 
-  data object DownloadFailed : VoiceStatus
+  data class DownloadFailed(val detail: String?) : VoiceStatus
+
+  /** The voice is on the phone, but it couldn't speak the last time. */
+  data class SpeechFailed(val detail: String?) : VoiceStatus
 
   data object Ready : VoiceStatus
 }
@@ -72,20 +77,36 @@ class ReadAloudVoice(
   /** Looks up which voices the phone has. */
   internal suspend fun refresh() {
     choosing.withLock {
-      val locale = Locale.getDefault()
-      val voices = catalog.voices(locale)
-      val name = voiceNameStore.data.first()
-      val selected = voices.firstOrNull { it.name == name } ?: voices.firstOrNull()
-      if (locale != this.locale) speaking = null
-      this.locale = locale
-      if (selected == null) {
-        choice.value = VoiceChoice(status = VoiceStatus.Unavailable)
-      } else {
-        choice.update {
-          if (it.selected == selected) it.copy(voices = voices) else VoiceChoice(voices, selected)
-        }
-        check(selected)
+      // platform: the speech service can need a moment, like after an update of it
+      for (wait in ASK_AGAIN_AFTER) {
+        lookUp()
+        val problem = (choice.value.status as? VoiceStatus.Unavailable)?.problem ?: return
+        if (problem.cause != VoiceProblem.Cause.Temporary) return
+        choice.update { it.copy(status = VoiceStatus.Checking) }
+        delay(wait)
       }
+      lookUp()
+    }
+  }
+
+  private suspend fun lookUp() {
+    // ux: a tap on try again has to show that something happens
+    choice.update {
+      if (it.status is VoiceStatus.Unavailable) it.copy(status = VoiceStatus.Checking) else it
+    }
+    val locale = Locale.getDefault()
+    val voices = catalog.voices(locale)
+    val name = voiceNameStore.data.first()
+    val selected = voices.firstOrNull { it.name == name } ?: voices.firstOrNull()
+    if (locale != this.locale) speaking = null
+    this.locale = locale
+    if (selected == null) {
+      choice.value = VoiceChoice(status = VoiceStatus.Unavailable(catalog.problem(locale)))
+    } else {
+      choice.update {
+        if (it.selected == selected) it.copy(voices = voices) else VoiceChoice(voices, selected)
+      }
+      check(selected)
     }
   }
 
@@ -101,7 +122,7 @@ class ReadAloudVoice(
     when (availability) {
       VoiceAvailability.Ready -> show(voice, VoiceStatus.Ready)
       VoiceAvailability.NotDownloaded -> show(voice, VoiceStatus.NotDownloaded)
-      VoiceAvailability.Unavailable -> show(voice, VoiceStatus.Unavailable)
+      is VoiceAvailability.Unavailable -> show(voice, VoiceStatus.Unavailable(availability.problem))
       VoiceAvailability.Downloading -> {
         if (choice.value.status !is VoiceStatus.Downloading) {
           show(voice, VoiceStatus.Downloading(progress = null))
@@ -137,6 +158,7 @@ class ReadAloudVoice(
     show(voice, VoiceStatus.Downloading(progress = null))
     var total = 0L
     var completed = false
+    var problem: String? = null
     try {
       catalog.download(voice).collect { download ->
         when (download) {
@@ -148,17 +170,21 @@ class ReadAloudVoice(
             }
           }
           VoiceDownload.Completed -> completed = true
-          VoiceDownload.Failed -> completed = false
+          is VoiceDownload.Failed -> {
+            completed = false
+            problem = download.detail
+          }
         }
       }
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
       Logger.w(e, "Could not download the voice ${voice.name}")
+      problem = e.causes()
     } finally {
       downloads.remove(voice)
     }
-    show(voice, if (completed) VoiceStatus.Ready else VoiceStatus.DownloadFailed)
+    show(voice, if (completed) VoiceStatus.Ready else VoiceStatus.DownloadFailed(problem))
     return completed
   }
 
@@ -172,9 +198,10 @@ class ReadAloudVoice(
     return when (choice.value.status) {
       VoiceStatus.Ready -> true
       VoiceStatus.Checking,
-      VoiceStatus.Unavailable -> false
+      is VoiceStatus.Unavailable,
+      is VoiceStatus.SpeechFailed -> false
       VoiceStatus.NotDownloaded,
-      VoiceStatus.DownloadFailed,
+      is VoiceStatus.DownloadFailed,
       is VoiceStatus.Downloading -> download()
     }
   }
@@ -201,6 +228,7 @@ class ReadAloudVoice(
         make(passage)
       }
     if (audio == null) {
+      show(voice, VoiceStatus.SpeechFailed(speechMaker.problem))
       speaking = null
       return false
     }
@@ -222,5 +250,9 @@ class ReadAloudVoice(
     upcoming?.second?.cancel()
     upcoming = null
     speechMaker.release()
+  }
+
+  private companion object {
+    val ASK_AGAIN_AFTER = listOf(1.seconds, 3.seconds)
   }
 }
