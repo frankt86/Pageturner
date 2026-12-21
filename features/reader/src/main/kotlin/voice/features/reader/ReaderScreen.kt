@@ -205,7 +205,7 @@ internal fun ReaderScreen(
   KeepScreenOn(
     mode = settings.screenAwake,
     idleMinutes = settings.screenAwakeMinutes,
-    busy = loaded?.readingAloud == true || autoRunning,
+    autoRunning = autoRunning,
     touches = { touches.intValue },
     place = place,
   )
@@ -634,8 +634,7 @@ internal fun ReaderScreen(
 private fun KeepScreenOn(
   mode: ScreenAwake,
   idleMinutes: Int,
-  // reading aloud or turning by itself keeps the screen on without a touch
-  busy: Boolean,
+  autoRunning: Boolean,
   touches: () -> Int,
   place: Any?,
 ) {
@@ -651,7 +650,7 @@ private fun KeepScreenOn(
     when (mode) {
       ScreenAwake.System -> false
       ScreenAwake.WhileReading -> true
-      ScreenAwake.UntilIdle -> busy || !idle
+      ScreenAwake.UntilIdle -> autoRunning || !idle
     }
   DisposableEffect(view, on) {
     view.keepScreenOn = on

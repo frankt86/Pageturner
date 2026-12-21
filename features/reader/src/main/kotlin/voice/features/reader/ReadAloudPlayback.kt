@@ -38,10 +38,6 @@ import voice.core.playback.EbookPlaybackState
 import voice.core.playback.PlayerController
 import voice.core.sleeptimer.SleepTimerEnding
 
-/**
- * What is read aloud of [book], or was when it paused, for the reader to mark on its pages.
- * [locator] is null for a PDF.
- */
 internal data class ReadAloudPassage(
   val book: Uri,
   val section: Int,
@@ -49,7 +45,6 @@ internal data class ReadAloudPassage(
   val locator: Locator?,
 )
 
-/** Reads books aloud on its own, so the reading goes on when the reader closes. */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
@@ -112,7 +107,6 @@ class ReadAloudPlayback(
   private var shakeToResumeJob: Job? = null
   private var volume = 1F
 
-  /** The book on screen, the reader records its reading time. */
   internal var shown: Uri? = null
 
   private val listener =
@@ -145,7 +139,6 @@ class ReadAloudPlayback(
     sleepTimer.value = timer
   }
 
-  /** Reads [book] aloud from [from], the place on screen, or from its saved place. */
   internal fun start(
     book: Uri,
     from: Locator? = null,
@@ -165,41 +158,38 @@ class ReadAloudPlayback(
   private suspend fun load(
     uri: Uri,
     from: Locator?,
-  ): Boolean =
-    loading.withLock {
-      val stored = store.data.first().firstOrNull { it.uri == uri } ?: return false
-      val current = loaded
-      if (current != null && current.ebook.uri == uri) {
-        if (!playing) followReader(current, stored, from)
-        return true
-      }
-      val book = books.open(stored) ?: return false
-      // order: opening a book for the first time can convert its place
-      val ebook = store.data.first().firstOrNull { it.uri == uri } ?: stored
-      val place = book.place(ebook, from)
-      // ux: a finished book starts over, but the last page of a PDF counts as finished too
-      val startsOver =
-        from == null && ebook.format != EbookFormat.Pdf && ebook.progress >= 1F
-      val start =
-        firstText(book, place.section, place.offset).takeUnless { startsOver }
-          ?: firstText(book, 0, 0)
-      if (start == null) {
-        book.close()
-        return false
-      }
-      val lastOpened = clock.now().toEpochMilliseconds()
-      store.updateData { all ->
-        all.map { if (it.uri == uri) it.copy(lastOpened = lastOpened) else it }
-      }
-      silence()
-      shakeToResumeJob?.cancel()
-      loaded = Loaded(ebook, book, start.first, start.second)
-      publish()
-      if (current != null) scope.launch { current.book.close() }
-      true
+  ): Boolean = loading.withLock {
+    val stored = store.data.first().firstOrNull { it.uri == uri } ?: return false
+    val current = loaded
+    if (current != null && current.ebook.uri == uri) {
+      if (!playing) followReader(current, stored, from)
+      return true
     }
+    val book = books.open(stored) ?: return false
+    // order: opening a book for the first time can convert its place
+    val ebook = store.data.first().firstOrNull { it.uri == uri } ?: stored
+    val place = book.place(ebook, from)
+    // ux: a finished book starts over, but the last page of a PDF counts as finished too
+    val startsOver = from == null && ebook.format != EbookFormat.Pdf && ebook.progress >= 1F
+    val start =
+      firstText(book, place.section, place.offset).takeUnless { startsOver }
+        ?: firstText(book, 0, 0)
+    if (start == null) {
+      book.close()
+      return false
+    }
+    val lastOpened = clock.now().toEpochMilliseconds()
+    store.updateData { all ->
+      all.map { if (it.uri == uri) it.copy(lastOpened = lastOpened) else it }
+    }
+    silence()
+    shakeToResumeJob?.cancel()
+    loaded = Loaded(ebook, book, start.first, start.second)
+    publish()
+    if (current != null) scope.launch { current.book.close() }
+    true
+  }
 
-  /** Goes on where the reader went since the reading paused. */
   private suspend fun followReader(
     loaded: Loaded,
     ebook: Ebook,
@@ -221,7 +211,9 @@ class ReadAloudPlayback(
     var start = offset
     for (index in section until book.sectionCount) {
       val text = book.section(index)
-      nextSentence(text.text, start)?.let { return text to it.first }
+      nextSentence(text.text, start)?.let {
+        return text to it.first
+      }
       start = 0
     }
     return null
@@ -328,12 +320,12 @@ class ReadAloudPlayback(
     }
   }
 
-  /** Sentences for the natural voice, so it starts speaking soon, longer chunks for the phone's. */
   private fun nextPassage(
     text: String,
     from: Int,
   ): IntRange? =
-    // the phone's voice takes a new volume with each passage, so short ones fade out smoothly
+    // platform: the phone's voice takes a new volume with each passage, so short ones fade out
+    // smoothly
     if (voice.usesNatural || volume < 1F) nextSentence(text, from) else nextChunk(text, from)
 
   private suspend fun save(
@@ -448,34 +440,28 @@ class ReadAloudPlayback(
 
   private fun publish() {
     val loaded = loaded
-    state.value =
-      loaded?.run {
-        EbookPlaybackState(
-          book = ebook.uri,
-          title = ebook.title,
-          author = ebook.shownAuthor,
-          cover = ebook.shownCover,
-          section = section.index,
-          chapter = section.title,
-          playing = playing,
-          position = offset.charactersToTime(),
-          duration = section.text.length.charactersToTime(),
-        )
-      }
-    this.passage.value =
-      loaded?.run {
-        passage?.let { ReadAloudPassage(ebook.uri, section.index, it, section.locate(it)) }
-      }
+    state.value = loaded?.run {
+      EbookPlaybackState(
+        book = ebook.uri,
+        title = ebook.title,
+        author = ebook.shownAuthor,
+        cover = ebook.shownCover,
+        section = section.index,
+        chapter = section.title,
+        playing = playing,
+        position = offset.charactersToTime(),
+        duration = section.text.length.charactersToTime(),
+      )
+    }
+    this.passage.value = loaded?.run {
+      passage?.let { ReadAloudPassage(ebook.uri, section.index, it, section.locate(it)) }
+    }
   }
 
   private fun send(message: ReaderMessage) {
     val _ = messages.tryEmit(message)
   }
 
-  /**
-   * Like the audiobook sleep timer, the voice fades out before it stops. A shake while it fades
-   * starts the timer again, and a shake soon after it stopped reads on.
-   */
   private suspend fun sleepAfter(timer: ReadAloudTimer.Minutes) {
     val duration = timer.minutes.minutes
     val fadeOut = sleepTimerEnding.fadeOut().coerceIn(Duration.ZERO, duration)
@@ -516,7 +502,7 @@ class ReadAloudPlayback(
   }
 
   private companion object {
-    // about 160 words a minute, which both voices speak at normal speed
+    // platform: about 160 words a minute, which both voices speak at normal speed
     const val CHARACTERS_PER_SECOND = 15
 
     val FADE_STEP = 200.milliseconds

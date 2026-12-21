@@ -26,12 +26,15 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.launch
+import voice.app.misc.stayOnWhileReadingAloud
 import voice.app.navigation.BottomSheetSceneStrategy
 import voice.app.navigation.NavEntryResolver
 import voice.app.navigation.OverlaySceneStrategy
@@ -39,6 +42,7 @@ import voice.app.navigation.StartDestinationProvider
 import voice.core.analytics.api.Analytics
 import voice.core.common.rootGraphAs
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.CoverSeedColors
 import voice.core.ui.LocalCoverSeedColors
@@ -83,6 +87,8 @@ class MainActivity : AppCompatActivity() {
 
   @Inject private lateinit var coverSeedColors: CoverSeedColors
 
+  @Inject private lateinit var ebookPlayback: EbookPlayback
+
   private val splashScreenHolds = SplashScreenHolds()
   private var contentComposed = false
 
@@ -94,6 +100,7 @@ class MainActivity : AppCompatActivity() {
     super.onCreate(savedInstanceState)
 
     enableEdgeToEdge()
+    lifecycleScope.launch { window.stayOnWhileReadingAloud(ebookPlayback) }
 
     setContent {
       // guard: only used initially, and computing them has side effects like starting playback

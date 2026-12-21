@@ -14,12 +14,10 @@ import androidx.core.content.getSystemService
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration.Companion.minutes
 
-/** Shares the speaker with other apps and keeps the phone awake while a book is read aloud. */
 @Inject
 class ReadAloudAudio(private val application: Application) {
 
   internal interface Listener {
-    /** Another app needs the speaker, only for a while when [transient], or it was unplugged. */
     fun onInterrupted(transient: Boolean)
 
     fun onInterruptionEnd()
@@ -35,7 +33,6 @@ class ReadAloudAudio(private val application: Application) {
   private var request: AudioFocusRequest? = null
   private var unplugged: BroadcastReceiver? = null
 
-  /** Returns false while another app, like a phone call, doesn't share the speaker. */
   internal fun start(listener: Listener): Boolean {
     stop()
     val request =
@@ -81,7 +78,6 @@ class ReadAloudAudio(private val application: Application) {
     return true
   }
 
-  /** Called for each passage, so a reading that hangs lets the phone sleep. */
   internal fun keepAwake() {
     wakeLock.acquire(5.minutes.inWholeMilliseconds)
   }

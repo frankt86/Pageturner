@@ -1365,9 +1365,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(ebooks = listOf(ebook), ebookPlayback = playing)
 
     val state =
-      backgroundScope
-        .launchStartedMolecule { viewModel.state() }
-        .first { it.readAloud != null }
+      backgroundScope.launchStartedMolecule { viewModel.state() }.first { it.readAloud != null }
     assertEquals(expected = ebook.bookId, actual = state.heroBookId)
     assertEquals(ReadAloudViewState(ebook.bookId, playing = true), state.readAloud)
 

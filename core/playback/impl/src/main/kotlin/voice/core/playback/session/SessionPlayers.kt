@@ -13,10 +13,6 @@ import voice.core.playback.di.PlaybackScope
 import voice.core.playback.notification.MainActivityIntentProvider
 import voice.core.playback.player.VoicePlayer
 
-/**
- * The session plays audiobooks with [VoicePlayer], and with [EbookPlayer] while an ebook is read
- * aloud, so both have one notification and one place in the car.
- */
 @SingleIn(PlaybackScope::class)
 @Inject
 class SessionPlayers(
@@ -44,7 +40,6 @@ class SessionPlayers(
     }
   }
 
-  /** Returns false when the book has no text to read aloud. */
   internal suspend fun load(ebook: MediaId.Ebook): Boolean {
     if (!ebookPlayback.load(ebook.uri)) return false
     update()

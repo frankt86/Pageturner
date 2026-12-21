@@ -152,7 +152,9 @@ class MediaItemProvider(
         val books =
           libraryBooks()
             .filter { it.category == mediaId.category }
-            .map { LibraryItem(it.name, it.content.lastPlayedAt.toEpochMilliseconds(), mediaItem(it)) }
+            .map {
+              LibraryItem(it.name, it.content.lastPlayedAt.toEpochMilliseconds(), mediaItem(it))
+            }
         val ebooks =
           libraryEbooks()
             .filter { it.category == mediaId.category }

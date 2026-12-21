@@ -15,20 +15,17 @@ import voice.core.data.EbookPosition
 import voice.core.ebook.openPdf
 import voice.core.logging.api.Logger
 
-/** The text of a book to read aloud, in sections like chapters or pages. */
 internal interface ReadAloudBook {
 
   val sectionCount: Int
 
   suspend fun section(index: Int): ReadAloudSection
 
-  /** Where to read on: at [from], the place on screen, or else at the place saved in [ebook]. */
   suspend fun place(
     ebook: Ebook,
     from: Locator?,
   ): EbookPosition
 
-  /** [ebook] with its place at [range] in [section]. */
   fun save(
     ebook: Ebook,
     section: ReadAloudSection,
@@ -42,7 +39,6 @@ internal class ReadAloudSection(
   val index: Int,
   val title: String?,
   val text: String,
-  /** Finds a part of the text on the pages, null for a PDF. */
   val locate: (IntRange) -> Locator? = { null },
 )
 
@@ -112,7 +108,11 @@ internal class ReadiumReadAloudBook(
   override suspend fun section(index: Int): ReadAloudSection = read(index).first
 
   private suspend fun read(index: Int): Pair<ReadAloudSection, List<Paragraph>> {
-    latest?.takeIf { it.first.index == index }?.let { return it }
+    latest
+      ?.takeIf { it.first.index == index }
+      ?.let {
+        return it
+      }
     val paragraphs = withContext(dispatcherProvider.default) { paragraphs(index) }
     val text = paragraphs.joinToString("\n") { it.text }
     val title =
@@ -206,13 +206,20 @@ internal class ReadiumReadAloudBook(
     paragraphs: List<Paragraph>,
   ): Int {
     val atPage = ((locator.locations.progression ?: 0.0) * section.text.length).toInt()
-    val paragraph =
-      paragraphAt(locator, paragraphs) ?: return sentenceStart(section.text, atPage)
+    val paragraph = paragraphAt(locator, paragraphs)
+    if (paragraph == null) {
+      // compat: a place of the old plain text reader has its words but no paragraph
+      val words = locator.text.highlight?.let { section.text.indexOf(it, atPage - WORDS_BEFORE) }
+      return words?.takeIf { it >= 0 } ?: sentenceStart(section.text, atPage)
+    }
     val spoken =
       locator.text.highlight?.let { highlight ->
-        paragraph.text.indexOf(locator.text.before.orEmpty() + highlight).takeIf { it >= 0 }?.let {
-          it + locator.text.before.orEmpty().length
-        }
+        paragraph.text
+          .indexOf(locator.text.before.orEmpty() + highlight)
+          .takeIf { it >= 0 }
+          ?.let {
+            it + locator.text.before.orEmpty().length
+          }
       }
     return when {
       spoken != null && spoken > 0 -> paragraph.start + spoken
@@ -228,7 +235,11 @@ internal class ReadiumReadAloudBook(
     paragraphs: List<Paragraph>,
   ): Paragraph? {
     val selector = locator.selector ?: return null
-    paragraphs.firstOrNull { it.locator.selector == selector }?.let { return it }
+    paragraphs
+      .firstOrNull { it.locator.selector == selector }
+      ?.let {
+        return it
+      }
     // platform: the pages write another selector for the same paragraph than the text does
     val iterator = publication.content(locator)?.iterator() ?: return null
     while (iterator.hasNext()) {
@@ -262,9 +273,12 @@ internal class ReadiumReadAloudBook(
     val start: Int,
     val locator: Locator,
   )
+
+  private companion object {
+    const val WORDS_BEFORE = 1_000
+  }
 }
 
-/** The start of the sentence at [offset]. */
 internal fun sentenceStart(
   text: String,
   offset: Int,

@@ -45,8 +45,7 @@ class ReadAloudPlaybackTest {
   private val scope = TestScope(dispatcher)
   private val emma = ebook("emma")
   private val persuasion = ebook("persuasion")
-  private val store =
-    EbooksStore(MemoryDataStore(listOf(emma, persuasion, ebook("pictures"))))
+  private val store = EbooksStore(MemoryDataStore(listOf(emma, persuasion, ebook("pictures"))))
   private val emmaText =
     FakeBook(
       "The first sentence is here. The second sentence is here. The third sentence is here.",
@@ -80,8 +79,7 @@ class ReadAloudPlaybackTest {
   private val listener = slot<ReadAloudAudio.Listener>()
   private val audio =
     mockk<ReadAloudAudio>(relaxed = true) { every { start(capture(listener)) } returns true }
-  private val playerController =
-    mockk<PlayerController> { every { showEbook() } just runs }
+  private val playerController = mockk<PlayerController> { every { showEbook() } just runs }
   private val sleepTimerEnding =
     object : SleepTimerEnding {
       override suspend fun fadeOut(): Duration = 10.seconds
@@ -212,19 +210,18 @@ class ReadAloudPlaybackTest {
   }
 
   @Test
-  fun `unplugged headphones or a pause by hand don't start again on their own`() =
-    scope.runTest {
-      start()
-      listener.captured.onInterrupted(transient = false)
-      listener.captured.onInterruptionEnd()
-      assertFalse(playback.state.value!!.playing)
+  fun `unplugged headphones or a pause by hand don't start again on their own`() = scope.runTest {
+    start()
+    listener.captured.onInterrupted(transient = false)
+    listener.captured.onInterruptionEnd()
+    assertFalse(playback.state.value!!.playing)
 
-      playback.play()
-      listener.captured.onInterrupted(transient = true)
-      playback.pause()
-      listener.captured.onInterruptionEnd()
-      assertFalse(playback.state.value!!.playing)
-    }
+    playback.play()
+    listener.captured.onInterrupted(transient = true)
+    playback.pause()
+    listener.captured.onInterruptionEnd()
+    assertFalse(playback.state.value!!.playing)
+  }
 
   @Test
   fun `the sleep timer pauses at the end of the chapter`() = scope.runTest {
@@ -339,8 +336,7 @@ class ReadAloudPlaybackTest {
       ebook: Ebook,
       section: ReadAloudSection,
       range: IntRange,
-    ): Ebook =
-      ebook.copy(position = EbookPosition(section.index, range.first), progress = 0.5F)
+    ): Ebook = ebook.copy(position = EbookPosition(section.index, range.first), progress = 0.5F)
 
     override suspend fun close() {
       closed = true

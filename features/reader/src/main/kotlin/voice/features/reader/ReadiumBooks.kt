@@ -16,14 +16,12 @@ import voice.core.ebook.bookTextFolder
 import voice.core.ebook.parseEpub
 import voice.core.logging.api.Logger
 
-/** Opens EPUB and Kindle books, for the pages and for reading them aloud. */
 @Inject
 class ReadiumBooks(
   private val application: Application,
   private val store: EbooksStore,
 ) {
 
-  /** [epubUri] is the EPUB to read, for a Kindle or a damaged book the one made from it. */
   internal class Opened(
     val book: ReadiumBook,
     val epubUri: Uri,
@@ -42,8 +40,7 @@ class ReadiumBooks(
         }
         ?: throw IOException("Readium can't open the book")
     val positions = publication.positions()
-    val converted =
-      if (ebook.hasOldPlaces) convertOldPlaces(ebook, epubUri, positions) else ebook
+    val converted = if (ebook.hasOldPlaces) convertOldPlaces(ebook, epubUri, positions) else ebook
     return Opened(readiumBook(publication, positions, converted, start), epubUri)
   }
 
@@ -68,7 +65,6 @@ class ReadiumBooks(
     return ebook.withoutOldPlaces(text, positions)
   }
 
-  /** The text of the EPUB, from the cache when the file is the same as when it was read last. */
   internal fun text(
     uri: Uri,
     epubUri: Uri,
@@ -85,7 +81,8 @@ class ReadiumBooks(
         )
         return cached
       }
-    // keyed by the book's own file, which also decides when a Kindle book is converted again
+    // mirror: keyed by the book's own file like [kindleEpub], which also decides when a Kindle book
+    // is converted again
     val epub = application.contentResolver.openInputStream(epubUri)!!.use { parseEpub(it) }
     val text =
       BookText(

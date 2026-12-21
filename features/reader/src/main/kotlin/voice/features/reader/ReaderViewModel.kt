@@ -90,7 +90,6 @@ internal sealed interface ReaderState {
     /** The place in a PDF. */
     val position: EbookPosition,
     val readingAloud: Boolean,
-    /** This book is read aloud or paused, so the reader shows the controls for it. */
     val readAloudOpen: Boolean = false,
     val settings: ReaderSettings,
     val voice: VoiceState,
@@ -214,7 +213,9 @@ class ReaderViewModel(
   internal val readiumJumps: Flow<Locator> = readiumJumpChannel.receiveAsFlow()
 
   private val readAloudJob = scope.launch {
-    launch { readAloud.state.collect { state -> readAloudState = state?.takeIf { it.book == uri } } }
+    launch {
+      readAloud.state.collect { state -> readAloudState = state?.takeIf { it.book == uri } }
+    }
     launch { readAloud.passage.collect { passage -> show(passage?.takeIf { it.book == uri }) } }
     launch { readAloud.sleepTimer.collect { sleepTimer = it } }
     launch { readAloud.messages.collect { messageChannel.trySend(it) } }
@@ -820,7 +821,6 @@ class ReaderViewModel(
     scope.launch { readAloud.start(uri, from = readium?.topOfPage()) }
   }
 
-  /** The voice moves the pages while it reads, and for a moment after it was moved. */
   internal val readAloudTurnsPages: Boolean
     get() {
       val shownAt = passageShownAt
@@ -839,7 +839,6 @@ class ReaderViewModel(
     }
   }
 
-  /** For moves in the book by hand, which the reading aloud follows when it goes on. */
   private fun stopReadingAloud() {
     if (readAloudState != null) readAloud.pause()
     show(null)

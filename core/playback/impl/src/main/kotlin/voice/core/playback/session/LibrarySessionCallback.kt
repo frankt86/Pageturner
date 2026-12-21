@@ -143,10 +143,13 @@ class LibrarySessionCallback(
     extras: Bundle?,
   ): MediaId? {
     val search = bookSearchParser.parse(query, extras)
-    bookSearchHandler.match(search)?.let { return MediaId.Book(it.id) }
-    val ebook = bookSearch.search(query).firstNotNullOfOrNull { result ->
-      (result as? BookSearchResult.Ebook)?.ebook?.takeIf { it.canBeReadAloud }
+    bookSearchHandler.match(search)?.let {
+      return MediaId.Book(it.id)
     }
+    val ebook =
+      bookSearch.search(query).firstNotNullOfOrNull { result ->
+        (result as? BookSearchResult.Ebook)?.ebook?.takeIf { it.canBeReadAloud }
+      }
     if (ebook != null) return MediaId.Ebook(ebook.uri)
     return bookSearchHandler.currentBook()?.let { MediaId.Book(it.id) }
   }

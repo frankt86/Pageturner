@@ -313,7 +313,7 @@ internal fun BookOverview(
     floatingActionButton = {
       val playButtonState = viewState.playButtonState
       val readAloud = viewState.readAloud
-      // an ebook in the Continue card only has a play button while it's read aloud
+      // ux: an ebook in the Continue card only has a play button while it's read aloud
       val heroPlayButtonVisible =
         gridState.heroPlayButtonVisible() &&
           viewState.hero?.value?.let { !it.isEbook || it.id == readAloud?.id } == true

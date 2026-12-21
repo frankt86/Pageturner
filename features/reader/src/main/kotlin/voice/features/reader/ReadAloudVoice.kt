@@ -9,7 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/** Speaks with the voice the reader picked. */
 @SingleIn(AppScope::class)
 @Inject
 class ReadAloudVoice(
@@ -24,16 +23,11 @@ class ReadAloudVoice(
   internal var usesNatural = false
     private set
 
-  /** Picks the voice, again for each start, so a voice that failed gets another chance. */
   internal suspend fun prepare() {
     usesNatural =
       naturalVoiceStore.data.first() && withContext(Dispatchers.IO) { natural.isDownloaded }
   }
 
-  /**
-   * Returns once [text] was spoken, or false when the phone can't speak. The phone's voice takes
-   * over with [onNaturalFailed] when the natural one fails.
-   */
   internal suspend fun speak(
     text: String,
     next: String?,
@@ -53,7 +47,6 @@ class ReadAloudVoice(
     return phone.speak(text, speed, volume())
   }
 
-  /** Frees the memory of the voices. */
   internal fun release() {
     phone?.shutdown()
     phone = null

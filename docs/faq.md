@@ -17,7 +17,8 @@ Yes. Android Auto shows only apps from a trusted source. Pageturner comes from G
 [the steps of Google to allow unknown sources](https://developer.android.com/training/cars/testing#unknown-sources) in
 Android Auto.
 
-Android Auto shows your audiobooks. Ebooks are not in Android Auto.
+Android Auto shows your audiobooks and your ebooks. Pageturner reads the ebooks aloud, see
+[Reading aloud](ebooks.md#reading-aloud).
 
 ### Why doesn't Pageturner play my audio format?
 

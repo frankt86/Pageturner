@@ -15,7 +15,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -23,6 +25,7 @@ import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -69,7 +72,6 @@ class ReaderScreenTest {
               start: EditionPlace?,
             ): ReaderViewModel = environment.viewModel(uri, start)
           }
-        override val readAloudSession = environment.readAloudSession
       }
     compose.setContent {
       VoiceTheme {
@@ -160,6 +162,29 @@ class ReaderScreenTest {
     compose.onNodeWithText("Start reading").performScrollTo().assertIsNotEnabled()
     compose.onNodeWithText("Phone voice").performScrollTo().performClick()
     compose.onNodeWithText("Start reading").performScrollTo().assertIsEnabled()
+  }
+
+  @Test
+  fun `the controls of a book read aloud pause it, play it and close it`() {
+    mockkConstructor(ReadAloud::class)
+    coEvery { anyConstructed<ReadAloud>().speak(any(), any(), any()) } coAnswers
+      {
+        awaitCancellation()
+      }
+    val environment = showPdf()
+    compose.onNodeWithContentDescription("Stop reading aloud").assertDoesNotExist()
+
+    environment.readAloud.start(pdf.uri)
+    waitForDescription("Pause")
+    compose.onNodeWithContentDescription("Pause").performClick()
+    waitForDescription("Play")
+    assertEquals(expected = false, actual = environment.readAloud.state.value?.playing)
+    compose.onNodeWithContentDescription("Play").performClick()
+    waitForDescription("Pause")
+
+    compose.runOnIdle { environment.readAloud.stop() }
+    compose.waitForIdle()
+    compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
   }
 
   @Test

@@ -202,7 +202,7 @@ minutes and jumps, and keeps an average of your last hour of reading across all 
   book's text.
 - **Keep the screen on:** **System** turns the screen off like the rest of your phone. **While reading** keeps it on as
   long as the book is open. **Until idle** keeps it on until you haven't touched the screen for 5, 10 or 30 minutes, and
-  always while the book is read aloud or turns by itself.
+  always while the pages turn by themselves. While a book is read aloud, the screen stays on with each choice.
 - **Accidental touches:** **Shortest swipe to turn a page** lets shorter swipes fall back, unless the pages slide. **Ignore touches at the edges**
   leaves out touches that start close to the left or right edge, like a palm holding the phone. **Ask before jumping over
   more than** 10, 50 or 100 pages on the page bar asks "Go to page 120?" first.
@@ -271,11 +271,18 @@ Tap the speaker button and pick a voice:
 - **Phone voice** is your phone's text-to-speech voice. It's used for other languages.
 
 Set the speed, then tap **Start reading**. Pageturner reads a sentence or two at a time, turns the pages as it reads and
-highlights the passage it's reading. Turning a page yourself, jumping elsewhere, tapping the button again or leaving the book
-stops it. While it reads, the volume keys change the volume instead of turning pages.
+highlights the passage it's reading. Tapping the button again or jumping elsewhere in the book pauses it. While it reads,
+the volume keys change the volume instead of turning pages.
 
-Reading aloud goes on when the screen turns off or you switch to another app. The notification, the lock screen and the
-buttons on headphones pause and continue it.
+The controls above the page bar skip back and forward, pause and play, and stop reading aloud. A skip moves by about the
+time you set for audiobooks, and always to the start of a sentence.
+
+Reading aloud goes on when you leave the book, turn the screen off or switch to another app. The notification, the lock
+screen, the buttons on headphones and the widget control it, and so does the play button in the library. The screen stays
+on while Pageturner is open and reads aloud. It turns off as usual once the reading pauses.
+
+In Android Auto, your ebooks have their own lists. Pick one to have it read aloud from your place. The search finds
+ebooks too. The times shown are estimates from the length of the text.
 
 To stop after a time, pick a **Sleep timer** before you tap **Start reading**: 15, 30, 45 or 60 minutes, or the end of the
 chapter. Tap the chip again to turn it off. The timer starts with each start of reading aloud.
@@ -293,7 +300,7 @@ timer again. Shake it in the 30 seconds after it stopped to read on.
 - Kindle books with DRM, and Topaz and KFX books, can't be opened.
 - The natural voice needs a 64-bit phone, which nearly every phone from the last years is. On older phones it may pause briefly
   between sentences.
-- Reading aloud stops when you leave the book.
+- After Pageturner was closed by the phone, the play button of headphones continues your audiobook, not the ebook.
 
 ## Not yet
 

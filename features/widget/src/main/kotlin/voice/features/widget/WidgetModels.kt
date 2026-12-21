@@ -76,7 +76,6 @@ internal data class NowPlayingBook(
   val ebook: String? = null,
   val readAloud: Boolean = false,
 ) {
-  /** An ebook that isn't read aloud has nothing to play, so its button opens the reader. */
   val opensReader: Boolean
     get() = ebook != null && !readAloud
 }
