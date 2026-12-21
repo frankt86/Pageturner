@@ -1,6 +1,7 @@
 package voice.features.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -42,6 +43,18 @@ class ReaderSheetsTest {
       speaker = heart,
     )
 
+  private val highlight =
+    LocatedHighlight(
+      locator =
+        Locator(
+          href = Url("two.xhtml")!!,
+          mediaType = MediaType.XHTML,
+          text = Locator.Text(highlight = "The harbor"),
+        ),
+      color = HighlightColor.Yellow,
+      note = null,
+    )
+
   private fun setContent(content: @Composable () -> Unit) {
     compose.setContent { VoiceTheme { content() } }
   }
@@ -51,6 +64,7 @@ class ReaderSheetsTest {
     onSpeakerSelect: (NaturalSpeaker) -> Unit = {},
     onSleepTimerSelect: (ReadAloudTimer?) -> Unit = {},
     onVoiceSelect: (Boolean) -> Unit = {},
+    onStartClick: () -> Unit = {},
   ) = setContent {
     ReadAloudSheet(
       scale = 1F,
@@ -59,7 +73,7 @@ class ReaderSheetsTest {
       onSpeakerSelect = onSpeakerSelect,
       onSpeechRateChange = {},
       onSleepTimerSelect = onSleepTimerSelect,
-      onStartClick = {},
+      onStartClick = onStartClick,
       onDismiss = {},
     )
   }
@@ -82,7 +96,10 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Start reading").assertIsEnabled()
 
     assertEquals(expected = listOf(bella), actual = speakers)
-    assertEquals(expected = listOf(ReadAloudTimer.EndOfChapter, null), actual = timers)
+    assertEquals(
+      expected = listOf<ReadAloudTimer?>(ReadAloudTimer.EndOfChapter, null),
+      actual = timers,
+    )
   }
 
   @Test
@@ -136,17 +153,6 @@ class ReaderSheetsTest {
   @Test
   fun `change the color of a highlight and add a note, done keeps both`() {
     val done = mutableListOf<Pair<HighlightColor, String?>>()
-    val highlight =
-      LocatedHighlight(
-        locator =
-          Locator(
-            href = Url("two.xhtml")!!,
-            mediaType = MediaType.XHTML,
-            text = Locator.Text(highlight = "The harbor"),
-          ),
-        color = HighlightColor.Yellow,
-        note = null,
-      )
     setContent {
       HighlightSheet(
         scale = 1F,
@@ -165,7 +171,7 @@ class ReaderSheetsTest {
     compose.onNodeWithText("Done").performClick()
 
     assertEquals(
-      expected = listOf(HighlightColor.Blue to "Look this up"),
+      expected = listOf<Pair<HighlightColor, String?>>(HighlightColor.Blue to "Look this up"),
       actual = done,
     )
   }
@@ -188,5 +194,36 @@ class ReaderSheetsTest {
       expected = listOf(ReaderSettings(volumeKeysTurnPages = false)),
       actual = changes,
     )
+  }
+
+  @Test
+  @Config(qualifiers = "w800dp-h360dp-land")
+  fun `a phone on its side, scroll to start reading aloud`() {
+    var starts = 0
+    setReadAloudSheet(voice, onStartClick = { starts++ })
+
+    compose.onNodeWithText("Start reading").performScrollTo().assertIsDisplayed().performClick()
+
+    assertEquals(expected = 1, actual = starts)
+  }
+
+  @Test
+  @Config(qualifiers = "w800dp-h360dp-land")
+  fun `a phone on its side, scroll to delete the highlight`() {
+    var deletions = 0
+    setContent {
+      HighlightSheet(
+        scale = 1F,
+        highlight = highlight,
+        highlightNames = emptyMap(),
+        highlightOpacity = 0.4F,
+        onDone = { _, _ -> },
+        onDelete = { deletions++ },
+      )
+    }
+
+    compose.onNodeWithText("Delete highlight").performScrollTo().assertIsDisplayed().performClick()
+
+    assertEquals(expected = 1, actual = deletions)
   }
 }
