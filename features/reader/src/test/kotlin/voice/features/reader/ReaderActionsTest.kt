@@ -484,6 +484,7 @@ class ReaderActionsTest {
     speakWith { awaitCancellation() }
     val environment = environment(epub)
     val viewModel = environment.open(epub.uri)
+    viewModel.onLocatorChange(viewModel.book.start(chapter = 0))
     viewModel.onStartReadingClick()
     waitUntil { viewModel.loaded.readingAloud && spoken.isNotEmpty() }
 
