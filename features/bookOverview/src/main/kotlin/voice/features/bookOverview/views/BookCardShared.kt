@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,11 +53,14 @@ internal fun BookCover(
   selected: Boolean? = null,
 ) {
   Box(modifier = modifier) {
+    val colors = MaterialTheme.colorScheme
     AsyncImage(
-      modifier = Modifier.fillMaxSize().sharedCoverElementModifier(bookId).clip(shape),
+      modifier =
+        Modifier.fillMaxSize()
+          .sharedCoverElementModifier(bookId)
+          .clip(shape)
+          .background(colors.surfaceContainerHighest),
       model = rememberCoverThumbnailRequest(cover),
-      // ux: a soft fill the cover fades in on, instead of the dark default art flashing up
-      placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
       error = painterResource(id = UiR.drawable.album_art),
       contentScale = ContentScale.Crop,
       contentDescription = null,
@@ -76,7 +78,6 @@ internal fun BookCover(
     )
     // one badge per cover, being finished matters least
     val badgeModifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp)
-    val colors = MaterialTheme.colorScheme
     when {
       hidden ->
         CoverBadge(

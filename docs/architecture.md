@@ -25,6 +25,8 @@ At a high level:
 feature flags, localized strings, and shared Compose UI and theming. Pageturner adds `:core:ebook`, which reads EPUB, PDF and Kindle
 files, and `:core:opds`, which talks to OPDS catalogs and Komga.
 
+See [Playback and sync](playback.md) for command rules, live state and progress from other devices.
+
 ### Features
 
 `:features:*` modules are screen- or flow-based. Pageturner adds `:features:reader`, the ebook reader with reading aloud, and

@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -34,11 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import voice.core.data.BookId
-import voice.core.strings.R
 import voice.core.ui.NowPlayingBars
 import voice.core.ui.VoiceTheme
 import voice.core.ui.bookText
 import voice.features.bookOverview.overview.BookOverviewItemViewState
+import voice.features.bookOverview.overview.BookTime
 
 @Composable
 internal fun ListBookRow(
@@ -142,15 +141,7 @@ internal fun ListBookRow(
               )
             }
             Text(
-              text =
-                if (book.isEbook) {
-                  book.remainingTime
-                } else {
-                  stringResource(
-                    R.string.playback_book_progress_remaining,
-                    book.remainingTime,
-                  )
-                },
+              text = book.time.label,
               style = MaterialTheme.typography.labelMedium,
               color = secondaryColor,
               maxLines = 1,
@@ -215,7 +206,7 @@ private fun ListBookRowPreviewEbook() {
       ListBookRow(
         BookOverviewPreviewParameterProvider()
           .book()
-          .copy(progress = 0.4f, remainingTime = "EPUB · 40%", isEbook = true),
+          .copy(progress = 0.4f, time = BookTime.Ebook("EPUB · 40%"), isEbook = true),
         {},
         {},
       )

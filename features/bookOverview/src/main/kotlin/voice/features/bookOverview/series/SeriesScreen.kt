@@ -69,6 +69,7 @@ import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.core.ui.bookText
 import voice.core.ui.segmentedShape
+import voice.features.bookOverview.overview.BookTime
 import voice.features.bookOverview.views.BookOverviewPreviewParameterProvider
 import voice.features.bookOverview.views.ListBookRow
 import voice.features.bookOverview.views.SeriesCover
@@ -354,7 +355,7 @@ private fun SeriesScreenPreview() {
                   name = "Interference",
                   author = null,
                   progress = 0F,
-                  remainingTime = "EPUB · 0%",
+                  time = BookTime.Ebook("EPUB · 0%"),
                   isEbook = true,
                 ),
                 "3",

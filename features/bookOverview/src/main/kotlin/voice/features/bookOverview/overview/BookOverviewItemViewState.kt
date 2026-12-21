@@ -1,13 +1,18 @@
 package voice.features.bookOverview.overview
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.res.stringResource
 import java.io.File
 import java.text.NumberFormat
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.category
 import voice.core.data.seriesLine
 import voice.core.logging.api.Logger
+import voice.core.strings.R
 import voice.core.ui.formatTime
 
 @Immutable
@@ -17,11 +22,30 @@ data class BookOverviewItemViewState(
   val cover: String?,
   val progress: Float,
   val id: BookId,
-  val remainingTime: String,
+  val time: BookTime,
   val series: String? = null,
   val hidden: Boolean = false,
   val isEbook: Boolean = false,
 )
+
+@Immutable
+sealed interface BookTime {
+  data class Duration(val text: String) : BookTime
+
+  data class Remaining(val text: String) : BookTime
+
+  /** The format and how much is read, like "EPUB · 40%". */
+  data class Ebook(val text: String) : BookTime
+
+  val label: String
+    @Composable
+    get() =
+      when (this) {
+        is Duration -> text
+        is Remaining -> stringResource(R.string.playback_book_progress_remaining, text)
+        is Ebook -> text
+      }
+}
 
 internal fun Book.toItemViewState() =
   BookOverviewItemViewState(
@@ -30,7 +54,9 @@ internal fun Book.toItemViewState() =
     cover = coverUrl,
     id = id,
     progress = progress(),
-    remainingTime = formatTime(duration - position),
+    time =
+      if (category == BookCategory.NOT_STARTED) BookTime.Duration(formatTime(duration))
+      else BookTime.Remaining(formatTime(duration - position)),
     series = seriesLine,
     hidden = custom.hidden,
   )
@@ -46,8 +72,10 @@ internal fun Ebook.toItemViewState() =
     cover = shownCover?.let { File(it).toURI().toString() },
     id = bookId,
     progress = progress,
-    remainingTime =
-      "${format.name.uppercase()} · ${NumberFormat.getPercentInstance().format(progress)}",
+    time =
+      BookTime.Ebook(
+        "${format.name.uppercase()} · ${NumberFormat.getPercentInstance().format(progress)}",
+      ),
     series = seriesLine,
     hidden = hidden,
     isEbook = true,
