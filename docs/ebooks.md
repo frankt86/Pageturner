@@ -71,7 +71,8 @@ under their authors and series too. Tap a result to read the book.
 
 ## Reading
 
-Tap an ebook to open it where you left off.
+Tap an ebook to open it where you left off. EPUB and Kindle books show the way they were made: with their pictures,
+headings, bold and italic text, tables, links and footnotes. [Readium](https://readium.org) draws their pages.
 
 - **Turning pages:** drag from the right edge and the page corner curls over like paper, following your finger. Drag from the
   left to bring the previous page back. A tap on the outer third of the screen, the volume keys, the page and arrow keys
@@ -82,7 +83,10 @@ Tap an ebook to open it where you left off.
 - **Page bar:** drag the slider at the bottom to jump anywhere in the book. It shows the chapter and page while you drag, and how
   far you are: the page of the chapter, the chapter and the book in percent, the pages left in each, and about how long they
   take you to read. It also shows the book's length in standard pages of 1,024 characters, an estimate that's the same on
-  every screen.
+  every screen. The pages of an EPUB or Kindle book are counted by its text, so they stay the same whatever the screen or
+  text size. When the book lists the pages of its printed edition, the bar shows the **Print page** you're on too, which
+  can be off by a screen.
+- **Links:** a link to another part of the book goes there. A link to a website opens in your browser.
 - **Contents:** jump to any chapter, and see your bookmarks and highlights in their own tabs.
 
 ![Two pages side by side on an unfolded foldable](images/reader-unfolded.png)
@@ -93,12 +97,16 @@ The **Display** button holds:
 
 - **Theme:** Auto, Day, Sepia, Night, Black, Soft paper, Slate, Custom or By time.
 - **Colors and themes**, see below.
-- **Font:** Serif, Sans, Mono, Atkinson Hyperlegible (made for easy reading) or OpenDyslexic. **Add font** picks a .ttf or
+- **Font:** Literata (the serif the app uses for the books' words), Serif, Sans, Mono, Atkinson Hyperlegible (made for easy reading) or OpenDyslexic. **Add font** picks a .ttf or
   .otf file from your phone; Pageturner keeps a copy, and the font is listed with the others from then on.
 - **Text size:** the slider, or minus and plus for one step at a time.
-- **Line spacing**, **Font weight**, **Letter spacing**, **Space between paragraphs** and **First-line indent**.
+- **Line spacing**, **Font weight**, **Letter spacing**, **Word spacing**, **Space between paragraphs** and
+  **First-line indent**.
 - **Alignment:** Left, Center, Right or Justified.
-- **Hyphenate words** splits long words at the end of a line, by your phone's language.
+- **Hyphenate words** splits long words at the end of a line, by the book's language.
+- **Book's own style** keeps the fonts and formatting the book came with, like its headings, drop caps and spacing. Only
+  the text size and colors still change. Until you change them, alignment, hyphenation and the spacing settings leave
+  the book's own too.
 - **Ligatures** joins letter pairs like fi as in printed books; turn it off to keep every letter apart.
 - **Reset text settings** puts all of these back to how they were at first.
 - **Brightness**, just for the reader, or the system setting.
@@ -107,7 +115,6 @@ The **Display** button holds:
 - **Page turn:** the page curls over like paper, slides sideways, or the next one shows at once. Only for pages.
 - **Time per page**, for turning pages by themselves, from 10 seconds to 2 minutes.
 - **Scrolling** and **Scrolling speed**, in the scroll mode, see below.
-- **New book engine (beta)** turns on the Readium engine for EPUB books, see below.
 
 Under **Layout**:
 
@@ -125,6 +132,9 @@ Under **Progress**:
 - **Progress bar:** a thin **Line**, a **Bar**, or **Chapters**, which splits the bar into one part per chapter.
 - **Page footer:** what the bottom of each page shows next to the chapter: the **Page** of the book, the page of the
   **Chapter**, the **Percent** read, the **Time left** or the **Pages left** in the chapter, or **Nothing**.
+- **Count only the main text** leaves the front and back matter, like the title page or the index, out of the book's
+  percentage, pages left and time left. It uses the landmarks the book marks itself, so it changes nothing for books
+  without them.
 - **Show the time** and **Show the battery** add the clock and the battery level to the bottom of the page.
 - **Page header:** a line at the top of each page with the book's **Title** or the **Chapter**, or **Nothing**.
 - **Show chapters, bookmarks and highlights on the bar** draws small marks where each chapter starts and where your bookmarks
@@ -132,15 +142,16 @@ Under **Progress**:
 
 ### Scrolling and reading hands-free
 
-With **Reading mode** set to **Scroll**, the book is one long text you scroll up and down, chapter after chapter, and a PDF
-is one long column of its pages. The page bar, the page footer, bookmarks, highlights, search, contents and reading aloud
+With **Reading mode** set to **Scroll**, each chapter is one long text you scroll up and down. At its end, swipe sideways,
+tap the side or press a volume key to go on to the next chapter. A PDF is one long column of its pages, and books with
+fixed pages keep turning them. The page bar, the page footer, bookmarks, highlights, search, contents and reading aloud
 work as with pages; reading aloud scrolls along when the passage it reads leaves the screen.
 
 - **Scrolling:** **Smooth** glides, **Instant** moves at once, and **By screen** ends every swipe on the next or previous
   screen, like a page. A tap on the left or right third of the screen or the volume keys move one screen less a line, so
   the last line you read stays in sight.
-- **Scroll automatically**, the button in the top bar, scrolls the text slowly by itself at the **Scrolling speed**. It
-  waits while your finger is on the screen, while text is selected, a sheet or the bars are open, or the book is read
+- **Scroll automatically**, the button in the top bar, scrolls the text slowly by itself at the **Scrolling speed**, and
+  goes on to the next chapter. It waits while your finger is on the screen, while text is selected, a sheet or the bars are open, or the book is read
   aloud, and goes on once they're gone. Tap the button again to stop.
 - With pages, the same button is **Turn pages automatically**: the next page comes after the **Time per page**. It waits
   while the bars or a sheet are open or the book is read aloud, and turning a page yourself starts the time anew.
@@ -149,18 +160,19 @@ work as with pages; reading aloud scrolls along when the passage it reads leaves
 
 **Colors and themes**, under the themes in **Display**, holds:
 
-- **Custom:** pick the **Background**, **Text** and **Selection** colors, and in the Readium engine the **Links** color.
+- **Custom:** pick the **Background**, **Text**, **Selection** and **Links** colors.
   Tap a color to pick from a few to start with, with **Hue**, **Saturation** and **Brightness** sliders, or type its
   **HEX code**. Changing a color switches to the Custom theme, starting from the colors on screen. Links and selection can
   stay **Auto**, the theme's own.
 - **Text contrast** shows how well the text stands out from the page, like 12.6:1, and warns below 4.5:1.
-- **Images on dark pages:** **Original**, **Dimmed** or **Inverted**, for pictures in the Readium engine and for PDF pages.
+- **Images on dark pages:** **Original**, **Dimmed** or **Inverted**, for the pictures in a book and for PDF pages.
   Light pages always show them as they are.
 - **Paper texture** lays a fine grain like paper under the text, from none to strong.
 - **Day and night:** **Switch themes by the time of day** uses one theme **By day** and another **At night**, from **Night
   starts** to **Night ends** in steps of half an hour. The **By time** theme in **Display** turns it on too.
 - **Highlights:** give the four highlight colors your own names, like Important, Question or Quote. The names show in the
-  selection menu and the highlight sheet. **Highlight strength** makes them lighter or stronger.
+  selection menu and the highlight sheet. **Highlight strength** makes them lighter or stronger. It, and the link and
+  selection colors, take a moment to show, as the pages are made anew.
 - **Saved themes:** **Save these colors** keeps the colors on screen as a theme. Tap a saved theme to use it, or open its
   menu to **Rename**, **Duplicate** or **Delete** it. **Export** writes all saved themes to a file, and **Import** adds the
   themes from such a file.
@@ -191,13 +203,13 @@ minutes and jumps, and keeps an average of your last hour of reading across all 
 - **Keep the screen on:** **System** turns the screen off like the rest of your phone. **While reading** keeps it on as
   long as the book is open. **Until idle** keeps it on until you haven't touched the screen for 5, 10 or 30 minutes, and
   always while the book is read aloud or turns by itself.
-- **Accidental touches:** **Shortest swipe to turn a page** lets shorter swipes fall back. **Ignore touches at the edges**
+- **Accidental touches:** **Shortest swipe to turn a page** lets shorter swipes fall back, unless the pages slide. **Ignore touches at the edges**
   leaves out touches that start close to the left or right edge, like a palm holding the phone. **Ask before jumping over
   more than** 10, 50 or 100 pages on the page bar asks "Go to page 120?" first.
 
 ### Kindle books
 
-Kindle books, MOBI and AZW3 files and the older AZW and PRC, open like EPUB books, in both engines, with search, reading
+Kindle books, MOBI and AZW3 files and the older AZW and PRC, open like EPUB books, with search, reading
 aloud, bookmarks, highlights and series. The first time you open one, Pageturner turns it into an EPUB, which takes a
 moment, and keeps that copy in its own storage. The book in your library stays the Kindle file, so your place and
 highlights stay with it. When the file changes, the copy is made again, and once the book leaves your library, the copy is
@@ -225,6 +237,8 @@ needs to be chosen again under **Settings > Library > Book folders**.
 - Long-press a word to select it and drag to select more. Pick one of four highlight colors, add a **Note**, or **Look up** the
   word in your dictionary or translation app.
 - Tap a highlight to change its color, edit its note or delete it.
+- Older versions of Pageturner had a second, plain text reader with its own place, bookmarks and highlights. The first
+  time you open a book, Pageturner moves them over to the right spots.
 - **Share highlights**, at the top of the highlights tab, sends all highlights and notes of the book to another app,
   like a notes app. They go as Markdown, with a heading for each chapter.
 
@@ -269,47 +283,9 @@ chapter. Tap the chip again to turn it off. The timer starts with each start of 
 Before a timed sleep timer stops, the voice fades out, like an audiobook does. Shake the phone while it fades to start the
 timer again. Shake it in the 30 seconds after it stopped to read on.
 
-## The Readium engine
-
-Pageturner has two engines for EPUB books. The built-in engine shows the text of the book with a page curl. The
-Readium engine, a beta built on [Readium](https://readium.org), shows EPUB books the way they were made: with their
-pictures, headings, bold and italic text, tables, links and footnotes. To use it, turn on **New book engine (beta)**
-under **Display**.
-
-- Your theme, font, text size, spacing and margins carry over. Hyphenation follows the book's language.
-- Link and selection colors and **Highlight strength** take a moment to show, as the pages are made anew. Readium has no
-  separate heading color, so headings keep the book's own or the text color.
-- **Book's own style** keeps the fonts and formatting the book came with, like its headings, drop caps and spacing. Only the
-  text size and colors still change.
-- **Word spacing** is only here. Alignment has no **Center**, and **Ligatures** only changes Arabic script.
-- The font list also has **Literata**, the serif the app uses for the books' words.
-- Until you change them, alignment, hyphenation and the spacing settings leave the book's own.
-- Tap the left or right side, swipe or use the volume keys to turn the page, and tap the middle to show or hide the bars.
-  The taps, keys, mouse wheel and the rest of **Controls** work the same. **Shortest swipe** only applies with the curl or
-  no animation, as Readium slides the pages itself.
-- The page bar counts the book in pages that stay the same whatever the screen or text size, and jumps anywhere.
-- When the book lists the pages of its printed edition, the page bar shows the **Print page** you're on. Where a printed page
-  starts is placed by the book's text, so it can be off by a screen.
-- **Count only the main text**, under **Progress**, leaves the front and back matter, like the title page or the index, out
-  of the book's percentage, pages left and time left. It uses the landmarks the book marks itself, so it changes nothing for
-  books without them.
-- With **Show progress** set to **Always**, the bottom of the page shows the chapter, the **Page footer** and the thin line.
-- Contents, bookmarks and search work as usual. Links to websites open in your browser.
-- Long-press a word and drag to select more, then pick a highlight color, **Note** or **Look up** from the menu. Tap a
-  highlight to change its color, edit its note or delete it.
-- Reading aloud works with the natural voice and the phone voice, and highlights the passage it's reading.
-- The pages curl, slide or turn at once, as set under **Page turn**. On two pages side by side, the whole spread curls over
-  as one page.
-- In the scroll mode, each chapter scrolls on its own: at its end, swipe sideways, tap the side or press a volume key to
-  go on to the next one. Scrolling automatically goes on to the next chapter by itself. **By screen** isn't there, so a
-  swipe scrolls freely. Books with fixed pages keep turning their pages.
-- Bookmarks and highlights made with one engine don't show in the other.
-- The Readium engine keeps its own place in the book. When you first turn it on, it opens about where you were.
-
 ## Good to know
 
-- In the built-in engine, EPUB books show their text only. Pictures and text styling, like bold or headings, are left
-  out, and so are links, print page numbers and **Count only the main text**.
+- An EPUB too damaged to show as it was made opens as plain text, without its pictures and styling.
 - PDF books show their pages without chapters or reading time.
 - PDF pages show exactly as they're printed. Searching or reading a PDF aloud needs Android 15 or newer, except for the
   PDFs that open with PDFium, and a PDF made of scanned pages has no text. Highlights work in EPUB and Kindle books only.

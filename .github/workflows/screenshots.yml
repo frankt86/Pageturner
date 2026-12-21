@@ -1,6 +1,6 @@
 name: Screenshots
 
-# Renders the screenshot previews of the library, player and reader into docs/images and commits them.
+# Renders the screenshot previews of the library and player into docs/images and commits them.
 on:
   workflow_dispatch:
   push:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build_setup
       - name: Render
-        run: ./gradlew :features:bookOverview:snapshot :features:playbackScreen:snapshot :features:reader:snapshot
+        run: ./gradlew :features:bookOverview:snapshot :features:playbackScreen:snapshot
       - name: Commit
         run: |
           mkdir -p docs/images

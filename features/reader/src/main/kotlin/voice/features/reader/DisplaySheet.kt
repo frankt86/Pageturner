@@ -88,7 +88,6 @@ internal fun DisplaySheet(
   scale: Float,
   settings: ReaderSettings,
   showTextOptions: Boolean,
-  newEngine: Boolean,
   fonts: List<String>,
   fontImportFailed: Boolean,
   onFontImport: (Uri) -> Unit,
@@ -103,7 +102,6 @@ internal fun DisplaySheet(
       DisplaySettings(
         settings = settings,
         showTextOptions = showTextOptions,
-        newEngine = newEngine,
         fonts = fonts,
         fontImportFailed = fontImportFailed,
         onFontImport = onFontImport,
@@ -119,7 +117,6 @@ internal fun DisplaySheet(
 private fun DisplaySettings(
   settings: ReaderSettings,
   showTextOptions: Boolean,
-  newEngine: Boolean,
   fonts: List<String>,
   fontImportFailed: Boolean,
   onFontImport: (Uri) -> Unit,
@@ -166,13 +163,11 @@ private fun DisplaySettings(
     }
     ReadingModeSettings(
       settings = settings,
-      newEngine = newEngine,
       onSettingsChange = onSettingsChange,
     )
     if (showTextOptions) {
       TextSettings(
         settings = settings,
-        newEngine = newEngine,
         fonts = fonts,
         fontImportFailed = fontImportFailed,
         onFontImport = onFontImport,
@@ -188,46 +183,35 @@ private fun DisplaySettings(
     ProgressSettings(
       settings = settings,
       showFooter = showTextOptions,
-      showProgressScope = newEngine,
+      showProgressScope = showTextOptions,
       onSettingsChange = onSettingsChange,
     )
     Brightness(
       brightness = settings.brightness,
       onBrightnessChange = { onSettingsChange(settings.copy(brightness = it)) },
     )
-    if (showTextOptions) {
-      SwitchRow(
-        label = stringResource(StringsR.string.reader_new_engine),
-        checked = settings.newBookEngine,
-        onCheckedChange = { onSettingsChange(settings.copy(newBookEngine = it)) },
-      )
-    }
   }
 }
 
 @Composable
 private fun TextSettings(
   settings: ReaderSettings,
-  newEngine: Boolean,
   fonts: List<String>,
   fontImportFailed: Boolean,
   onFontImport: (Uri) -> Unit,
   onSettingsChange: (ReaderSettings) -> Unit,
 ) {
   // the book's own style leaves only the text size to change
-  val styled = !(newEngine && settings.publisherStyles)
+  val styled = !settings.publisherStyles
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    if (newEngine) {
-      SwitchRow(
-        label = stringResource(StringsR.string.reader_publisher_styles),
-        summary = stringResource(StringsR.string.reader_publisher_styles_summary),
-        checked = settings.publisherStyles,
-        onCheckedChange = { onSettingsChange(settings.copy(publisherStyles = it)) },
-      )
-    }
+    SwitchRow(
+      label = stringResource(StringsR.string.reader_publisher_styles),
+      summary = stringResource(StringsR.string.reader_publisher_styles_summary),
+      checked = settings.publisherStyles,
+      onCheckedChange = { onSettingsChange(settings.copy(publisherStyles = it)) },
+    )
     FontChoice(
       settings = settings,
-      newEngine = newEngine,
       fonts = fonts,
       enabled = styled,
       onFontImport = onFontImport,
@@ -271,18 +255,15 @@ private fun TextSettings(
       enabled = styled,
       onValueChange = { onSettingsChange(settings.copy(letterSpacing = it)) },
     )
-    // Compose text has no word spacing, so the old engine can't do it
-    if (newEngine) {
-      SettingSlider(
-        label = stringResource(StringsR.string.reader_word_spacing),
-        value = settings.wordSpacing ?: 0F,
-        range = 0F..1F,
-        steps = 9,
-        snap = { (it * 10).roundToInt() / 10F },
-        enabled = styled,
-        onValueChange = { onSettingsChange(settings.copy(wordSpacing = it)) },
-      )
-    }
+    SettingSlider(
+      label = stringResource(StringsR.string.reader_word_spacing),
+      value = settings.wordSpacing ?: 0F,
+      range = 0F..1F,
+      steps = 9,
+      snap = { (it * 10).roundToInt() / 10F },
+      enabled = styled,
+      onValueChange = { onSettingsChange(settings.copy(wordSpacing = it)) },
+    )
     SettingSlider(
       label = stringResource(StringsR.string.reader_paragraph_spacing),
       value = settings.paragraphSpacing ?: 1F,
@@ -303,15 +284,8 @@ private fun TextSettings(
     )
     OptionChoice(
       label = stringResource(StringsR.string.reader_text_align),
-      // Readium can't center the text
-      options =
-        if (newEngine) {
-          listOf(ReaderTextAlign.Left, ReaderTextAlign.Right, ReaderTextAlign.Justify)
-        } else {
-          ReaderTextAlign.entries
-        },
-      // the old engine starts the lines on the left without a choice, the new one keeps the book's
-      selected = settings.textAlign ?: ReaderTextAlign.Left.takeUnless { newEngine },
+      options = ReaderTextAlign.entries,
+      selected = settings.textAlign,
       enabled = styled,
       optionLabel = {
         stringResource(
@@ -355,7 +329,6 @@ private fun TextSettings(
 @Composable
 private fun ReadingModeSettings(
   settings: ReaderSettings,
-  newEngine: Boolean,
   onSettingsChange: (ReaderSettings) -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -410,14 +383,10 @@ private fun ReadingModeSettings(
         }
       }
       ReadingMode.Scroll -> {
-        // the web view of the new engine can't snap
-        val behaviors =
-          if (newEngine) listOf(ScrollBehavior.Smooth, ScrollBehavior.Stepped)
-          else ScrollBehavior.entries
         OptionChoice(
           label = stringResource(StringsR.string.reader_scrolling),
-          options = behaviors,
-          selected = settings.scrollBehavior.takeIf { it in behaviors } ?: ScrollBehavior.Smooth,
+          options = ScrollBehavior.entries,
+          selected = settings.scrollBehavior,
           optionLabel = {
             stringResource(
               when (it) {
@@ -617,7 +586,6 @@ internal fun ReaderTheme.label(): Int =
 @Composable
 private fun FontChoice(
   settings: ReaderSettings,
-  newEngine: Boolean,
   fonts: List<String>,
   enabled: Boolean,
   onFontImport: (Uri) -> Unit,
@@ -636,12 +604,9 @@ private fun FontChoice(
       modifier = Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      // the old engine's serif is Literata already
-      val options = ReaderFont.entries.filter { newEngine || it != ReaderFont.Literata }
-      val selectedFont = settings.font.takeIf { it in options } ?: ReaderFont.Serif
-      options.forEach { option ->
+      ReaderFont.entries.forEach { option ->
         FilterChip(
-          selected = settings.customFont == null && option == selectedFont,
+          selected = settings.customFont == null && option == settings.font,
           onClick = { onSettingsChange(settings.copy(font = option, customFont = null)) },
           enabled = enabled,
           label = {
@@ -1048,7 +1013,6 @@ private fun DisplaySettingsPreview() {
     DisplaySettings(
       settings = ReaderSettings(theme = ReaderTheme.Sepia),
       showTextOptions = true,
-      newEngine = true,
       fonts = listOf("My_font.ttf"),
       fontImportFailed = false,
       onFontImport = {},

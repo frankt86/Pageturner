@@ -4,7 +4,7 @@ import android.content.Context
 import java.io.File
 import java.security.MessageDigest
 
-/** Where the old engine keeps the text it took from an EPUB, so the book opens faster. */
+/** Where the reader keeps the text it took from an EPUB, so it only reads the book once. */
 fun bookTextFolder(context: Context): File = File(context.cacheDir, "book_text")
 
 fun bookTextFile(

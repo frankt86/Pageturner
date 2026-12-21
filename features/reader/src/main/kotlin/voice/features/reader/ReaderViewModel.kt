@@ -42,6 +42,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.services.content.Content
 import org.readium.r2.shared.publication.services.content.content
 import org.readium.r2.shared.publication.services.locateProgression
+import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.search
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -50,13 +51,12 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.EditionPlace
-import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.data.ReaderSettings
+import voice.core.data.ReadingMode
 import voice.core.data.ReadingPace
 import voice.core.data.ReadiumHighlight
 import voice.core.data.audiobookOf
-import voice.core.data.chapterIn
 import voice.core.data.positionAt
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -78,26 +78,17 @@ import voice.navigation.Navigator
 
 internal sealed interface ReaderContent {
   val title: String
-  val sectionCount: Int
 
   class Epub(
     override val title: String,
-    val chapters: List<String>,
-    val chapterTitles: List<String?>,
-  ) : ReaderContent {
-    override val sectionCount: Int
-      get() = chapters.size
-
-    val totalLength: Int = chapters.sumOf { it.length }
-  }
+    /** How long the text is, 0 until it's read. */
+    val characters: Int,
+  ) : ReaderContent
 
   class Pdf(
     override val title: String,
     val pdf: PdfFile,
-  ) : ReaderContent {
-    override val sectionCount: Int
-      get() = pdf.pageCount
-  }
+  ) : ReaderContent
 }
 
 internal sealed interface ReaderState {
@@ -110,17 +101,14 @@ internal sealed interface ReaderState {
 
   data class Loaded(
     val content: ReaderContent,
+    /** The place in a PDF. */
     val position: EbookPosition,
     val readingAloud: Boolean,
-    /** The part of the text read aloud right now, in the section of [position]. */
-    val readingRange: IntRange?,
     val settings: ReaderSettings,
     val voice: VoiceState,
+    /** The bookmarks of a PDF. */
     val bookmarks: List<EbookPosition> = emptyList(),
-    val highlights: List<Highlight> = emptyList(),
-    /** Shown for a moment after jumping to a search result. */
-    val searchMatch: BookRange? = null,
-    /** The book in the new book engine, while it's on. */
+    /** The book itself, unless it's a PDF. */
     val readium: ReadiumBook? = null,
     val pace: ReadingPace = ReadingPace(),
     /** The file names of the fonts the reader added. */
@@ -190,13 +178,10 @@ class ReaderViewModel(
   private val scope = MainScope(dispatcherProvider)
   private var content by mutableStateOf<ReaderContent?>(null)
 
-  /** Shown with the new engine while the old one's text is read. */
-  private var textPending by mutableStateOf<ReaderContent.Epub?>(null)
-  private var textFailed by mutableStateOf(false)
   private var failure by mutableStateOf<ReaderFailure?>(null)
   private var locked by mutableStateOf<ReaderState.Locked?>(null)
 
-  /** The EPUB to read, which for a Kindle book is the one converted from it. */
+  /** The EPUB to read, which for a Kindle or a damaged book is the one made from it. */
   private var epubUri = uri
   private var position by mutableStateOf(EbookPosition())
   private var readAloudJob by mutableStateOf<Job?>(null)
@@ -208,7 +193,6 @@ class ReaderViewModel(
   /** Goes down while the sleep timer fades out. */
   @Volatile private var readAloudVolume = 1F
   private var opened: Ebook? = null
-  private var readingRange by mutableStateOf<IntRange?>(null)
   private var settings by mutableStateOf(ReaderSettings())
   private var fonts by mutableStateOf(emptyList<String>())
   private var fontImportFailed by mutableStateOf(false)
@@ -226,8 +210,6 @@ class ReaderViewModel(
     get() = speakers.firstOrNull { it.id == speakerId } ?: speakers.firstOrNull()
 
   private var bookmarks by mutableStateOf(emptyList<EbookPosition>())
-  private var highlights by mutableStateOf(emptyList<Highlight>())
-  private var searchMatch by mutableStateOf<BookRange?>(null)
   private var searchMatchJob: Job? = null
   private var readium by mutableStateOf<ReadiumBook?>(null)
   private var useNaturalVoice = false
@@ -240,9 +222,6 @@ class ReaderViewModel(
    * doesn't take them away.
    */
   private var turnedPage = false
-
-  /** The place from the server the book went to, for the new engine when it's switched on later. */
-  private var remotePlace: RemotePlace? = null
 
   private val messageChannel = Channel<ReaderMessage>(Channel.CONFLATED)
   internal val messages: Flow<ReaderMessage> = messageChannel.receiveAsFlow()
@@ -309,64 +288,52 @@ class ReaderViewModel(
     // the book shows at the place here right away, a newer one from the server follows when it
     // comes
     val newerPlace = scope.async { komgaSync.newerPlace(stored) }
-    val epub = stored.format != EbookFormat.Pdf
-    if (stored.format.isKindle) {
-      // both engines read the EPUB converted from it, made once and kept
-      epubUri =
-        try {
-          withContext(dispatcherProvider.io) { kindleEpubUri(application, uri) }
-        } catch (e: Exception) {
-          Logger.w(e, "Could not convert a ${stored.format}")
-          newerPlace.cancel()
-          failure = readerFailure(e)
-          return
-        }
-    }
-    val newEngine = epub && settingsStore.data.first().newBookEngine
-    val book = if (newEngine) openReadium(stored, start = start) else null
-    val loaded =
-      if (book == null) {
-        try {
-          withContext(dispatcherProvider.io) { load(stored, password) }
-        } catch (e: PdfOpenException) {
-          newerPlace.cancel()
-          if (e.problem == PdfProblem.Password || e.problem == PdfProblem.WrongPassword) {
-            // a kept password that stopped working isn't one the reader just got wrong
-            locked = ReaderState.Locked(wrongPassword = typed)
-          } else {
-            Logger.w(e, "Could not open a ${stored.format}")
-            failure = readerFailure(e)
-          }
-          return
-        } catch (e: Exception) {
-          Logger.w(e, "Could not open a ${stored.format}")
-          newerPlace.cancel()
-          failure = readerFailure(e)
-          return
-        }
+    val book: ReadiumBook?
+    val loaded: ReaderContent
+    try {
+      if (stored.format == EbookFormat.Pdf) {
+        book = null
+        loaded =
+          ReaderContent.Pdf(
+            title = stored.title,
+            pdf =
+              withContext(dispatcherProvider.io) { PdfFile(openPdf(application, uri, password)) },
+          )
       } else {
-        null
+        book = withContext(dispatcherProvider.io) { openEpub(stored) }
+        loaded =
+          ReaderContent.Epub(
+            title = stored.customName ?: book.publication.metadata.title ?: stored.name,
+            characters = 0,
+          )
       }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      newerPlace.cancel()
+      if (
+        e is PdfOpenException &&
+          (e.problem == PdfProblem.Password || e.problem == PdfProblem.WrongPassword)
+      ) {
+        // a kept password that stopped working isn't one the reader just got wrong
+        locked = ReaderState.Locked(wrongPassword = typed)
+      } else {
+        Logger.w(e, "Could not open a ${stored.format}")
+        failure = readerFailure(e)
+      }
+      return
+    }
     opened = stored
-    position = stored.position
+    if (book == null) {
+      position = stored.position
+      bookmarks = stored.bookmarks
+    }
     readProgress = stored.progress
     if (resumed) readingTime.opened(bookId, stored.progress)
-    bookmarks = stored.bookmarks
-    highlights = stored.highlights
-    if (book != null) {
-      textPending =
-        ReaderContent.Epub(
-          title = stored.customName ?: book.publication.metadata.title ?: stored.name,
-          chapters = emptyList(),
-          chapterTitles = emptyList(),
-        )
-    }
     readium = book
     content = loaded
-    if (start != null && loaded != null) moveTo(positionAt(loaded, start))
-    Logger.d(
-      "Showing the ${stored.format} after ${SystemClock.elapsedRealtime() - started} ms, in the new engine: ${book != null}",
-    )
+    if (start != null && loaded is ReaderContent.Pdf) moveTo(positionAt(loaded, start.fraction))
+    Logger.d("Showing the ${stored.format} after ${SystemClock.elapsedRealtime() - started} ms")
     scope.launch {
       store.updateData { ebooks ->
         ebooks.map {
@@ -390,107 +357,71 @@ class ReaderViewModel(
       if (place != null) takeRemotePlace(stored, place)
     }
     if (book != null) {
-      // the new engine shows the book, the text of the old one is for the time left and when
-      // switching back
-      content =
+      scope.launch {
+        book.printPages = withContext(dispatcherProvider.io) { book.publication.printPages() }
+      }
+      scope.launch {
         try {
-          withContext(dispatcherProvider.io) { load(stored, password) }
+          val text = withContext(dispatcherProvider.io) { bookText() }
+          content = ReaderContent.Epub(loaded.title, text.chapters.sumOf { it.length })
+        } catch (e: CancellationException) {
+          throw e
         } catch (e: Exception) {
           Logger.w(e, "Could not read the text of an EPUB")
-          textFailed = true
-          null
         }
-    }
-    if (epub && !newEngine) {
-      val _ = settingsStore.data.first { it.newBookEngine }
-      val latest = store.data.first().firstOrNull { it.uri == uri } ?: stored
-      readium = openReadium(latest, remotePlace, start)
+      }
     }
   }
 
-  private suspend fun openReadium(
-    ebook: Ebook,
-    place: RemotePlace? = null,
-    start: EditionPlace? = null,
-  ): ReadiumBook? {
-    val started = SystemClock.elapsedRealtime()
-    val book =
-      withContext(dispatcherProvider.io) {
-        openReadiumBook(application, epubUri, ebook, place, start)
-      }
-    Logger.d(
-      "The new engine took ${SystemClock.elapsedRealtime() - started} ms to open the book, opened: ${book != null}",
-    )
-    if (book != null) {
-      scope.launch {
-        val pages = withContext(dispatcherProvider.io) { book.publication.printPages() }
-        book.printPages = pages
-      }
-    }
-    return book
+  private suspend fun openEpub(stored: Ebook): ReadiumBook {
+    epubUri = if (stored.format.isKindle) kindleEpubUri(application, uri) else uri
+    val publication =
+      openPublication(application, epubUri)
+        ?: run {
+          epubUri = plainEpubUri(application, epubUri)
+          openPublication(application, epubUri)
+        }
+        ?: throw IOException("Readium can't open the book")
+    val positions = publication.positions()
+    val ebook = if (stored.hasOldPlaces) convertOldPlaces(stored, positions) else stored
+    return readiumBook(publication, positions, ebook, start)
   }
 
-  /** The chapter of [place] by its title, else the same part of the whole book. */
+  private suspend fun convertOldPlaces(
+    stored: Ebook,
+    positions: List<Locator>,
+  ): Ebook {
+    val text =
+      try {
+        bookText()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Logger.w(e, "Could not read the text of an EPUB to convert its places")
+        return stored
+      }
+    Logger.d("Converting ${stored.bookmarks.size} bookmarks, ${stored.highlights.size} highlights")
+    store.updateData { ebooks ->
+      ebooks.map { if (it.uri == uri) it.withoutOldPlaces(text, positions) else it }
+    }
+    return stored.withoutOldPlaces(text, positions)
+  }
+
   private fun positionAt(
-    content: ReaderContent,
-    place: EditionPlace,
-  ): EbookPosition =
-    when (content) {
-      is ReaderContent.Epub -> {
-        val total = content.totalLength.coerceAtLeast(1)
-        val starts = content.chapters.runningFold(0) { start, chapter -> start + chapter.length }
-        val section =
-          place.chapterIn(
-            titles = content.chapterTitles,
-            starts = starts.map { it.toFloat() / total },
-          )
-        if (section != null) {
-          val length = content.chapters[section].length
-          EbookPosition(section, (length * place.inChapter.coerceIn(0F, 1F)).toInt())
-        } else {
-          positionAtFraction(content, place.fraction)
-        }
-      }
-      is ReaderContent.Pdf -> positionAtFraction(content, place.fraction)
-    }
-
-  private fun positionAtFraction(
-    content: ReaderContent,
+    content: ReaderContent.Pdf,
     fraction: Float,
   ): EbookPosition =
-    when (content) {
-      is ReaderContent.Epub -> {
-        var left = (content.totalLength * fraction.coerceIn(0F, 1F)).toInt()
-        val section =
-          content.chapters.indexOfFirst { chapter ->
-            (left < chapter.length).also { inside -> if (!inside) left -= chapter.length }
-          }
-        if (section == -1) EbookPosition(content.sectionCount - 1, 0)
-        else EbookPosition(section, left)
-      }
-      is ReaderContent.Pdf ->
-        EbookPosition((fraction * (content.sectionCount - 1)).roundToInt().coerceAtLeast(0), 0)
-    }
+    EbookPosition((fraction * (content.pdf.pageCount - 1)).roundToInt().coerceAtLeast(0), 0)
 
   /** Where the reader is, for the audiobook to find: the chapter and the place in it. */
   private fun editionPlace(): EditionPlace {
     val fraction = readProgress ?: 0F
-    val book = readium?.takeIf { settings.newBookEngine }
-    if (book != null) {
-      val locator = book.locator ?: return EditionPlace(fraction)
-      return EditionPlace(
-        fraction = fraction,
-        chapter = book.chapterTitle(locator),
-        inChapter = locator.locations.progression?.toFloat() ?: 0F,
-      )
-    }
-    val content = content as? ReaderContent.Epub ?: return EditionPlace(fraction)
-    val section = position.section
-    val length = content.chapters.getOrNull(section)?.length ?: return EditionPlace(fraction)
+    val book = readium ?: return EditionPlace(fraction)
+    val locator = book.locator ?: return EditionPlace(fraction)
     return EditionPlace(
       fraction = fraction,
-      chapter = content.chapterTitles.getOrNull(section),
-      inChapter = position.offset.toFloat() / length.coerceAtLeast(1),
+      chapter = book.chapterTitle(locator),
+      inChapter = locator.locations.progression?.toFloat() ?: 0F,
     )
   }
 
@@ -530,12 +461,11 @@ class ReaderViewModel(
       RemotePlaceAction.Ignore -> Unit
       RemotePlaceAction.Note,
       RemotePlaceAction.KeepForNextTime -> {
-        val _ = takePlace(stored, place, content)
+        val _ = takePlace(stored, place)
       }
       RemotePlaceAction.Jump -> {
-        val ebook = takePlace(stored, place, content)
-        remotePlace = place
-        position = ebook.position
+        val ebook = takePlace(stored, place)
+        if (content is ReaderContent.Pdf) position = ebook.position
         readium?.let { book ->
           val locator =
             book.publication.locatorAt(place)
@@ -571,44 +501,23 @@ class ReaderViewModel(
   private suspend fun takePlace(
     ebook: Ebook,
     place: RemotePlace,
-    content: ReaderContent?,
   ): Ebook {
     val moved = !place.isSamePlaceAs(ebook.progress)
-    // while the text isn't read yet, the new engine shows the book and the old one's place stays
-    val newPosition = if (moved && content != null) place.position(content) else ebook.position
+    val pdf = content as? ReaderContent.Pdf
+    val newPosition =
+      if (moved && pdf != null) place.pdfPosition(pdf.pdf.pageCount) else ebook.position
     val progress = if (moved) place.totalProgression.toFloat() else ebook.progress
     fun Ebook.withPlace() =
       copy(
         position = newPosition,
         progress = progress,
-        // the new book engine finds the place from the server or the progress
+        // the reader finds the place from the progress
         readiumLocator = if (moved) null else readiumLocator,
         positionModified = place.modified,
         opdsSource = opdsSource?.copy(syncedPosition = place.modified),
       )
     store.updateData { ebooks -> ebooks.map { if (it.uri == uri) it.withPlace() else it } }
     return ebook.withPlace()
-  }
-
-  private fun load(
-    ebook: Ebook,
-    password: String?,
-  ): ReaderContent {
-    return when (ebook.format) {
-      EbookFormat.Epub,
-      EbookFormat.Mobi,
-      EbookFormat.Azw3 -> {
-        val text = bookText()
-        ReaderContent.Epub(
-          title = ebook.customName ?: text.title ?: ebook.name,
-          chapters = text.chapters,
-          chapterTitles = text.chapterTitles,
-        )
-      }
-      EbookFormat.Pdf -> {
-        ReaderContent.Pdf(title = ebook.title, pdf = PdfFile(openPdf(application, uri, password)))
-      }
-    }
   }
 
   /** The text of the EPUB, from the cache when the file is the same as when it was read last. */
@@ -627,7 +536,13 @@ class ReaderViewModel(
       }
     // keyed by the book's own file, which also decides when a Kindle book is converted again
     val epub = application.contentResolver.openInputStream(epubUri)!!.use { parseEpub(it) }
-    val text = BookText(epub.title, epub.chapters.map { it.text }, epub.chapters.map { it.title })
+    val text =
+      BookText(
+        title = epub.title,
+        chapters = epub.chapters.map { it.text },
+        chapterTitles = epub.chapters.map { it.title },
+        paths = epub.chapters.map { it.path },
+      )
     Logger.d(
       "Read the text of ${text.chapters.size} chapters from the book in ${SystemClock.elapsedRealtime() - started} ms",
     )
@@ -643,10 +558,8 @@ class ReaderViewModel(
   }
 
   internal fun state(): ReaderState {
-    // when the new engine can't open the book, the old one shows it
-    val readium = readium?.takeIf { settings.newBookEngine }
-    val content = content ?: textPending?.takeIf { readium != null }
-    val failure = failure ?: ReaderFailure.Unknown.takeIf { readium == null && textFailed }
+    val content = content
+    val failure = failure
     val locked = locked
     return when {
       failure != null -> ReaderState.Failed(failure)
@@ -657,7 +570,6 @@ class ReaderViewModel(
           content = content,
           position = position,
           readingAloud = readAloudJob != null,
-          readingRange = readingRange,
           settings = settings,
           voice =
             VoiceState(
@@ -671,8 +583,6 @@ class ReaderViewModel(
               sleepTimer = sleepTimer,
             ),
           bookmarks = bookmarks,
-          highlights = highlights,
-          searchMatch = searchMatch,
           readium = readium,
           pace = pace,
           fonts = fonts,
@@ -797,7 +707,11 @@ class ReaderViewModel(
     book.locator = locator
     val json = locator.toJsonString()
     val progress = locator.locations.totalProgression?.toFloat()
-    locator.locations.totalProgression?.let { measurePace(it) }
+    // scrolling moves a few lines at a time, the pace is measured over longer stretches
+    val measured =
+      settings.readingMode != ReadingMode.Scroll ||
+        SystemClock.elapsedRealtime() - lastProgressAt >= SCROLL_PACE_STEP.inWholeMilliseconds
+    if (measured) locator.locations.totalProgression?.let { measurePace(it) }
     progress?.let { read(it) }
     val now = System.currentTimeMillis()
     scope.launch {
@@ -817,28 +731,23 @@ class ReaderViewModel(
     }
   }
 
+  /** A page of a PDF was turned to. */
   internal fun onPageTurned(
-    page: Page,
+    page: Int,
     pageProgress: Float,
   ) {
     turnedPage = true
     stopReadingAloud()
-    val newPosition = EbookPosition(page.section, page.start)
-    measurePace(progress(newPosition).toDouble())
-    moveTo(newPosition, pageProgress)
+    moveTo(EbookPosition(page), pageProgress)
   }
 
   /**
-   * The scrolled book shows [newPosition] at the top. Reading aloud moves the text itself, so it
-   * keeps its place.
+   * The scrolled PDF shows [page] in the middle. Reading aloud moves the pages itself, so it keeps
+   * its place.
    */
-  internal fun onScrolled(newPosition: EbookPosition) {
-    if (readAloudJob != null) return
-    // scrolling moves a few lines at a time, the pace is measured over longer stretches
-    if (SystemClock.elapsedRealtime() - lastProgressAt >= SCROLL_PACE_STEP.inWholeMilliseconds) {
-      measurePace(progress(newPosition).toDouble())
-    }
-    moveTo(newPosition)
+  internal fun onScrolled(page: Int) {
+    if (readAloudJob != null || page == position.section) return
+    moveTo(EbookPosition(page))
   }
 
   /** Learns how fast the reader reads from the turns forward, leaving out jumps and breaks. */
@@ -850,7 +759,7 @@ class ReaderViewModel(
     lastProgress = progress
     lastProgressAt = now
     if (previous == null || readAloudJob != null) return
-    val characters = (progress - previous) * content.totalLength
+    val characters = (progress - previous) * content.characters
     if (
       characters <= 0 ||
         characters > MAX_CHARACTERS_PER_TURN ||
@@ -861,85 +770,46 @@ class ReaderViewModel(
     scope.launch { paceStore.updateData { it.plus(characters, millis) } }
   }
 
-  internal fun onChapterClick(section: Int) {
-    turnedPage = true
-    stopReadingAloud()
-    moveTo(EbookPosition(section, 0))
-  }
-
-  internal fun onBookmarkClick(visiblePages: List<Page>) {
+  /** Bookmarks the first of the [visiblePages] of a PDF, or takes their bookmarks away. */
+  internal fun onBookmarkClick(visiblePages: List<Int>) {
     val page = visiblePages.firstOrNull() ?: return
-    val onPage = bookmarks.filter { bookmark -> visiblePages.any { it.contains(bookmark) } }
+    val onPage = bookmarks.filter { it.section in visiblePages }
     bookmarks =
       if (onPage.isEmpty()) {
-        (bookmarks + EbookPosition(page.section, page.start)).sortedWith(positionOrder)
+        (bookmarks + EbookPosition(page)).sortedWith(positionOrder)
       } else {
         bookmarks - onPage.toSet()
       }
-    saveMarks()
+    saveBookmarks()
   }
 
   internal fun onBookmarkDelete(bookmark: EbookPosition) {
     bookmarks = bookmarks - bookmark
-    saveMarks()
+    saveBookmarks()
   }
 
-  internal fun onMarkClick(position: EbookPosition) {
+  internal fun onBookmarkOpen(position: EbookPosition) {
     turnedPage = true
     stopReadingAloud()
     moveTo(position)
   }
 
-  internal fun onHighlightAdd(
-    range: BookRange,
-    color: HighlightColor,
-  ): Highlight {
-    val highlight =
-      Highlight(section = range.section, start = range.start, end = range.end, color = color)
-    highlights =
-      (highlights + highlight).sortedWith(compareBy<Highlight>({ it.section }, { it.start }))
-    saveMarks()
-    return highlight
-  }
-
-  internal fun onHighlightChange(
-    old: Highlight,
-    new: Highlight,
-  ) {
-    highlights = highlights.map { if (it == old) new else it }
-    saveMarks()
-  }
-
-  internal fun onHighlightDelete(highlight: Highlight) {
-    highlights = highlights - highlight
-    saveMarks()
-  }
-
   internal suspend fun search(query: String): List<SearchResult> {
-    val content = content ?: return emptyList()
-    return searchBook(content, query)
+    val content = content as? ReaderContent.Pdf ?: return emptyList()
+    return searchPdf(content.pdf.pageCount, query) { content.pdf.text(it) }
   }
 
   internal fun onSearchResultClick(result: SearchResult) {
     turnedPage = true
     stopReadingAloud()
-    moveTo(EbookPosition(result.match.section, result.match.start))
-    searchMatchJob?.cancel()
-    searchMatch = result.match
-    searchMatchJob = scope.launch {
-      delay(3.seconds)
-      searchMatch = null
-    }
+    moveTo(EbookPosition(result.page, result.matchStart))
   }
 
-  private fun saveMarks() {
+  private fun saveBookmarks() {
     val bookmarks = bookmarks
-    val highlights = highlights
     scope.launch {
       store.updateData { ebooks ->
-        ebooks.map {
-          if (it.uri == uri) it.copy(bookmarks = bookmarks, highlights = highlights) else it
-        }
+        ebooks.map { if (it.uri == uri) it.copy(bookmarks = bookmarks) else it }
       }
     }
   }
@@ -1019,8 +889,8 @@ class ReaderViewModel(
   internal fun onStartReadingClick() {
     if (readAloudJob != null) return
     val content = content
-    val book = readium?.takeIf { settings.newBookEngine }
-    if (book == null && content == null) return
+    val book = readium
+    if (content == null) return
     turnedPage = true
     val speaker = readAloud ?: ReadAloud(application).also { readAloud = it }
     useNaturalVoice = naturalVoice && naturalReady
@@ -1034,7 +904,7 @@ class ReaderViewModel(
     readAloudSession.update(
       ReadAloudNow(
         book = uri,
-        title = content?.title ?: textPending?.title ?: ebook?.title.orEmpty(),
+        title = content.title,
         author = ebook?.shownAuthor,
         cover = ebook?.shownCover?.let(::coverUri),
         playing = true,
@@ -1045,13 +915,12 @@ class ReaderViewModel(
       try {
         if (book != null) {
           readAloudFrom(book, speaker)
-        } else if (content != null) {
+        } else if (content is ReaderContent.Pdf) {
           readAloudFrom(content, speaker)
         }
       } finally {
         if (readAloudJob == coroutineContext[Job]) {
           readAloudJob = null
-          readingRange = null
           book?.readingAloud = null
           sleepJob?.cancel()
           readAloudSession.paused(uri)
@@ -1193,21 +1062,17 @@ class ReaderViewModel(
   }
 
   private suspend fun readAloudFrom(
-    content: ReaderContent,
+    content: ReaderContent.Pdf,
     speaker: ReadAloud,
   ) {
     val passages = flow {
       var section = position.section
       var offset = position.offset
-      while (section < content.sectionCount) {
-        val text =
-          when (content) {
-            is ReaderContent.Epub -> content.chapters[section]
-            is ReaderContent.Pdf -> content.pdf.text(section)
-          }
+      while (section < content.pdf.pageCount) {
+        val text = content.pdf.text(section)
         while (true) {
           val chunk = nextPassage(text, offset) ?: break
-          emit(Passage(text.substring(chunk), EbookPosition(section, chunk.first) to chunk))
+          emit(Passage(text.substring(chunk), EbookPosition(section, chunk.first)))
           offset = chunk.last + 1
         }
         section++
@@ -1217,14 +1082,10 @@ class ReaderViewModel(
     val firstChapter = position.section
     val hadText =
       speakInTurn(passages) { passage, next ->
-        val (place, range) = passage.place
+        val place = passage.place
         if (sleepsBefore(place.section, firstChapter)) return@speakInTurn false
         moveTo(place)
-        readingRange = range
-        readAloudSession.chapter(
-          uri,
-          (content as? ReaderContent.Epub)?.chapterTitles?.getOrNull(place.section),
-        )
+        readAloudSession.chapter(uri, null)
         speak(passage.text, next, speaker)
       }
     if (!hadText) {
@@ -1235,7 +1096,6 @@ class ReaderViewModel(
   private fun stopReadingAloud() {
     readAloudJob?.cancel()
     readAloudJob = null
-    readingRange = null
     readium?.readingAloud = null
     sleepJob?.cancel()
     readAloudSession.paused(uri)
@@ -1260,18 +1120,10 @@ class ReaderViewModel(
     }
   }
 
+  /** The progress at a place in a PDF. */
   private fun progress(position: EbookPosition): Float {
-    val progress =
-      when (val content = content) {
-        null -> 0F
-        is ReaderContent.Epub -> {
-          val read = content.chapters.take(position.section).sumOf { it.length } + position.offset
-          read.toFloat() / content.totalLength.coerceAtLeast(1)
-        }
-        is ReaderContent.Pdf ->
-          position.section.toFloat() / (content.sectionCount - 1).coerceAtLeast(1)
-      }
-    return progress.coerceIn(0F, 1F)
+    val content = content as? ReaderContent.Pdf ?: return 0F
+    return fractionOf(position.section, content.pdf.pageCount).coerceIn(0F, 1F)
   }
 
   internal fun onResume() {

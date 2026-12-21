@@ -89,45 +89,27 @@ internal fun fractionOf(
   count: Int,
 ): Float = index.toFloat() / (count - 1).coerceAtLeast(1)
 
-internal fun List<Page>.chapterStarts(): List<Int> = indices.filter {
-  it == 0 || this[it].section != this[it - 1].section
-}
-
-/** The progress of the old engine's [index], with [pagesPerSpread] pages on screen. */
-internal fun ReaderContent.readingProgress(
-  pages: List<Page>,
+/** The progress at the page [index] of a PDF, with [pagesPerSpread] pages on screen. */
+internal fun pdfProgress(
   index: Int,
+  pageCount: Int,
   pagesPerSpread: Int,
-  pace: ReadingPace,
 ): ReadingProgress {
-  val lastShown = ((index / pagesPerSpread + 1) * pagesPerSpread - 1).coerceAtMost(pages.lastIndex)
-  val bookProgress =
-    ReadingProgress(
-      page = index + 1,
-      pageCount = pages.size,
-      bookFraction = pages.progressAt(index, pagesPerSpread),
-      pagesLeftInBook = pages.lastIndex - lastShown,
-    )
-  if (this !is ReaderContent.Epub) return bookProgress
-  val section = pages[index].section
-  val chapterFirst = pages.indexOfFirst { it.section == section }
-  val chapterLast = pages.indexOfLast { it.section == section }
-  val shownEnd = pages[lastShown]
-  val leftInSection = chapters[shownEnd.section].length - shownEnd.end
-  val leftInChapter = if (shownEnd.section == section) leftInSection else 0
-  val leftInBook = leftInSection + chapters.drop(shownEnd.section + 1).sumOf { it.length }
-  return bookProgress.copy(
-    chapterPage = index - chapterFirst + 1,
-    chapterPageCount = chapterLast - chapterFirst + 1,
-    chapterFraction =
-      (lastShown.coerceAtMost(chapterLast) - chapterFirst + 1).toFloat() /
-        (chapterLast - chapterFirst + 1),
-    pagesLeftInChapter = pages.pagesLeftInChapter(index, pagesPerSpread),
-    chapterTimeLeft = timeToRead(leftInChapter.toDouble(), pace),
-    bookTimeLeft = timeToRead(leftInBook.toDouble(), pace),
-    standardPages = standardPages(totalLength),
+  val pagesSeen = pagesSeen(index, pageCount, pagesPerSpread)
+  return ReadingProgress(
+    page = index + 1,
+    pageCount = pageCount,
+    bookFraction = pagesSeen.toFloat() / pageCount,
+    pagesLeftInBook = pageCount - pagesSeen,
   )
 }
+
+/** How many pages were read once the spread holding [index] is. */
+private fun pagesSeen(
+  index: Int,
+  pageCount: Int,
+  pagesPerSpread: Int,
+): Int = ((index / pagesPerSpread + 1) * pagesPerSpread).coerceAtMost(pageCount)
 
 @Composable
 internal fun formatPercent(fraction: Float): String {

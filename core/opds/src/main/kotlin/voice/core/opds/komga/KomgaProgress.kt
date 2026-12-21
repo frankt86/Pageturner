@@ -102,7 +102,7 @@ internal sealed interface KomgaUpdate {
 
 /**
  * What to tell the server about the place in a book. [readiumLocator] only counts while it's where
- * the reader is, as the old book engine doesn't move it.
+ * the reader is, as marking the book as completed in the library doesn't move it.
  */
 internal fun komgaUpdate(
   format: EbookFormat,

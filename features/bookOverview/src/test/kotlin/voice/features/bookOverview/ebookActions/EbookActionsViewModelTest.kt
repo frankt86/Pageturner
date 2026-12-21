@@ -56,6 +56,7 @@ class EbookActionsViewModelTest {
       name = "Book",
       format = EbookFormat.Epub,
       position = EbookPosition(section = 3, offset = 120),
+      readiumLocator = "{}",
       progress = 0.4F,
       lastOpened = 1_000,
     )
@@ -94,6 +95,7 @@ class EbookActionsViewModelTest {
     val updated = stored()
     assertEquals(BookCategory.NOT_STARTED, updated.category)
     assertEquals(EbookPosition(), updated.position)
+    assertNull(updated.readiumLocator)
   }
 
   @Test

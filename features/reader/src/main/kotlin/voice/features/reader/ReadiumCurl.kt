@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PixelCopy
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.Window
@@ -51,8 +52,8 @@ import org.readium.r2.shared.publication.Locator
 import voice.core.data.PageTransition
 
 /**
- * A page turn of the new book engine shown with the curl: pictures of the page before the turn and,
- * going back, after it.
+ * A page turn of an EPUB shown with the curl: pictures of the page before the turn and, going back,
+ * after it.
  */
 internal class CurlTurn(
   val before: Bitmap,
@@ -63,8 +64,8 @@ internal class CurlTurn(
 )
 
 /**
- * Turns the pages of the new book engine. Readium can only slide them, so for the curl the page is
- * captured as a picture, Readium turns at once underneath, and the picture curls away above it.
+ * Turns the pages of an EPUB. Readium can only slide them, so for the curl the page is captured as
+ * a picture, Readium turns at once underneath, and the picture curls away above it.
  */
 @Stable
 internal class ReadiumTurns(private val scope: CoroutineScope) {
@@ -311,6 +312,13 @@ internal class NavigatorContainer(context: Context) : FrameLayout(context) {
 
   /** Called once per touch when the finger moves. */
   var onFingerMove: () -> Unit = {}
+
+  /**
+   * Called without a velocity when a touch starts. When it ends after moving the text up or down,
+   * called with the velocity in dp per second, positive down the book, and the web view doesn't
+   * fling. Null lets the web view scroll freely.
+   */
+  var onSnap: ((velocity: Float?) -> Unit)? = null
   var fingerDown by mutableStateOf(false)
     private set
 
@@ -323,6 +331,8 @@ internal class NavigatorContainer(context: Context) : FrameLayout(context) {
   private var fingerMoved = false
   private var ignoredTouch = false
   private var lastWheelTurn = 0L
+  private var velocityTracker: VelocityTracker? = null
+  private var scrollsText = false
 
   init {
     addView(fragments)
@@ -338,14 +348,40 @@ internal class NavigatorContainer(context: Context) : FrameLayout(context) {
         fingerDown = true
         fingerMoved = false
         touchStart = Offset(event.x, event.y)
+        scrollsText = false
+        velocityTracker?.recycle()
+        velocityTracker = if (onSnap == null) null else VelocityTracker.obtain()
+        onSnap?.invoke(null)
       }
       MotionEvent.ACTION_MOVE ->
         if (!fingerMoved && (Offset(event.x, event.y) - touchStart).getDistance() > touchSlop) {
           fingerMoved = true
+          // a drag after a long press selects text
+          scrollsText =
+            abs(event.y - touchStart.y) > abs(event.x - touchStart.x) &&
+              event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()
           onFingerMove()
         }
       MotionEvent.ACTION_UP,
       MotionEvent.ACTION_CANCEL -> fingerDown = false
+    }
+    val tracker = velocityTracker ?: return super.dispatchTouchEvent(event)
+    tracker.addMovement(event)
+    val lifted = event.actionMasked == MotionEvent.ACTION_UP
+    if (lifted || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+      tracker.computeCurrentVelocity(1_000)
+      val velocity = -tracker.yVelocity / resources.displayMetrics.density
+      tracker.recycle()
+      velocityTracker = null
+      val onSnap = onSnap
+      if (lifted && scrollsText && onSnap != null) {
+        // platform: a canceled touch leaves the text where it is, a lifted finger would fling it
+        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+        val handled = super.dispatchTouchEvent(cancel)
+        cancel.recycle()
+        onSnap(velocity)
+        return handled
+      }
     }
     return super.dispatchTouchEvent(event)
   }
