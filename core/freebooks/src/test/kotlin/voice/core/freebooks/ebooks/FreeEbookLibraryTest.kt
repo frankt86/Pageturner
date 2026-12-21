@@ -203,6 +203,55 @@ class FreeEbookLibraryTest {
   }
 
   @Test
+  fun `a restore without the files, the ebook downloads again and keeps its place`() = runTest {
+    server.enqueue(epub())
+    server.enqueue(cover())
+    val uri = library.add(detail())
+    val place = EbookPosition(section = 7, offset = 1)
+    store.updateData { ebooks -> ebooks.map { it.copy(position = place, available = false) } }
+    File(uri.path!!).delete()
+    server.enqueue(epub())
+
+    assertTrue(library.downloadMissing())
+
+    assertEquals(expected = "epub", actual = File(uri.path!!).readText())
+    assertEquals(expected = place, actual = stored().single().position)
+    assertTrue(stored().single().available)
+    assertFalse(library.downloadMissing())
+    assertEquals(expected = 3, actual = server.requestCount)
+  }
+
+  @Test
+  fun `a restore while offline, the ebook stays and downloads on a later start`() = runTest {
+    server.enqueue(epub())
+    server.enqueue(cover())
+    val uri = library.add(detail())
+    File(uri.path!!).delete()
+    server.enqueue(MockResponse(code = 500))
+    server.enqueue(epub())
+
+    assertFalse(library.downloadMissing())
+    assertEquals(expected = 1, actual = stored().size)
+
+    assertTrue(library.downloadMissing())
+    assertTrue(File(uri.path!!).exists())
+  }
+
+  @Test
+  fun `an ebook in the library whose file is gone downloads again from the free books`() = runTest {
+    server.enqueue(epub())
+    server.enqueue(cover())
+    val uri = library.add(detail())
+    File(uri.path!!).delete()
+    server.enqueue(epub())
+
+    assertEquals(expected = uri, actual = library.add(detail()))
+
+    assertTrue(File(uri.path!!).exists())
+    assertEquals(expected = 1, actual = stored().size)
+  }
+
+  @Test
   fun `a book of the listener is no free ebook and remove leaves it alone`() = runTest {
     val own =
       Ebook(uri = File(folder.root, "own.epub").toUri(), name = "Own", format = EbookFormat.Epub)

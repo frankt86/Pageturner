@@ -28,6 +28,7 @@ internal class EbookScanner(
 ) {
 
   suspend fun scan(folders: List<CachedDocumentFile>) {
+    keepCustomCovers()
     val found =
       folders
         .asSequence()
@@ -55,6 +56,7 @@ internal class EbookScanner(
         known?.copy(name = if (keepName) known.name else ebook.name, available = true) ?: ebook
       } + gone + downloaded.map { it.copy(available = it.uri.path?.let(::File)?.exists() == true) }
     }
+    store.updateData { ebooks -> ebooks.map { it.withoutMissingCover() } }
     store.data
       .first()
       .filter {
@@ -71,6 +73,40 @@ internal class EbookScanner(
     val kindleBooks =
       store.data.first().filter { it.format.isKindle && it.available && !it.hidden }.map { it.uri }
     deleteStaleKindleEpubs(context, keep = kindleBooks)
+  }
+
+  // compat: covers picked in test 118 or earlier are in the folder that stays out of the backup
+  private suspend fun keepCustomCovers() {
+    store.data.first().forEach { ebook ->
+      val old = ebook.customCover?.let(::File) ?: return@forEach
+      val kept =
+        when {
+          !old.exists() -> null
+          old.parentFile?.name == EXTRACTED_EBOOK_COVERS ->
+            try {
+              old.copyTo(File(customEbookCoversFolder(context), old.name), overwrite = true)
+            } catch (e: IOException) {
+              Logger.w(e, "Can't move a picked cover")
+              return@forEach
+            }
+          else -> return@forEach
+        }
+      store.updateData { ebooks ->
+        ebooks.map {
+          if (it.uri == ebook.uri && it.customCover == ebook.customCover) {
+            it.copy(customCover = kept?.absolutePath)
+          } else {
+            it
+          }
+        }
+      }
+      old.delete()
+    }
+  }
+
+  private fun Ebook.withoutMissingCover(): Ebook {
+    val missing = available && cover?.let { File(it).exists() } == false
+    return if (missing) copy(cover = null, metadataRead = false) else this
   }
 
   private data class Metadata(
@@ -96,17 +132,20 @@ internal class EbookScanner(
         )
       } ?: copy(seriesRead = true, chaptersRead = true)
     }
+    if (metadata == null) {
+      return copy(metadataRead = true, seriesRead = true, chaptersRead = true)
+    }
     // like a name the listener gave, what the catalog said wins over the file
     val fromCatalog = opdsSource != null
     return copy(
-      name = if (fromCatalog) name else metadata?.title ?: name,
-      author = if (fromCatalog && author != null) author else metadata?.author,
-      cover = metadata?.cover,
-      series = metadata?.series,
-      seriesPart = metadata?.seriesPart,
-      chapterNames = metadata?.chapterNames.orEmpty(),
+      name = if (fromCatalog) name else metadata.title ?: name,
+      author = if (fromCatalog && author != null) author else metadata.author,
+      cover = metadata.cover,
+      series = metadata.series,
+      seriesPart = metadata.seriesPart,
+      chapterNames = metadata.chapterNames,
       // a cover that couldn't be saved, like on a full phone, is tried again on a later scan
-      metadataRead = metadata?.coverFailed != true,
+      metadataRead = !metadata.coverFailed,
       seriesRead = true,
       chaptersRead = true,
     )
@@ -178,7 +217,7 @@ internal class EbookScanner(
   }
 
   private fun newCoverFile(): File {
-    return File(context.filesDir, "ebookCovers")
+    return File(context.filesDir, EXTRACTED_EBOOK_COVERS)
       .apply { mkdirs() }
       .resolve(Uuid.random().toString())
   }

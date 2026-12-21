@@ -10,6 +10,7 @@ dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.initializer)
   implementation(projects.core.opds)
+  implementation(projects.core.scanner)
   implementation(projects.core.strings)
 
   implementation(libs.bundles.retrofit)

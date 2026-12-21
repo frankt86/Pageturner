@@ -40,6 +40,7 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.logging.api.Logger
+import voice.core.scanner.customEbookCoversFolder
 import voice.core.strings.R as StringsR
 import voice.features.cover.api.CoverApi
 import voice.features.cover.api.ImageSearchPagingSource
@@ -182,7 +183,7 @@ class SelectCoverFromInternetViewModel(
     uri: Uri,
     downloaded: File,
   ): Boolean {
-    val coversDir = File(context.filesDir, "ebookCovers")
+    val coversDir = customEbookCoversFolder(context)
     val cover =
       withContext(dispatcherProvider.io) {
         try {

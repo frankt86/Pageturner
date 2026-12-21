@@ -55,10 +55,23 @@ class ReadLogTest {
     val log =
       ReadLog()
         .withLibrary(listOf(libraryBook("ebook:a")))
-        .let { it.save(it.books.single().copy(rating = 4, cover = "file:/mine.jpg")) }
-        .withLibrary(listOf(libraryBook("ebook:a")))
+        .let {
+          it.save(it.books.single().copy(rating = 4, cover = "file:/files/readLogCovers/mine.jpg"))
+        }
+        .withLibrary(listOf(libraryBook("ebook:a").copy(cover = "file:/files/ebookCovers/a")))
     assertEquals(4, log.books.single().rating)
-    assertEquals("file:/mine.jpg", log.books.single().cover)
+    assertEquals("file:/files/readLogCovers/mine.jpg", log.books.single().cover)
+  }
+
+  @Test
+  fun `a library cover with a new path moves along, and stays while the library has none`() {
+    fun library(cover: String?) = listOf(libraryBook("ebook:a").copy(cover = cover))
+    val log = ReadLog().withLibrary(library("file:/files/ebookCovers/a"))
+
+    val moved = log.withLibrary(library("file:/files/customEbookCovers/a"))
+
+    assertEquals("file:/files/customEbookCovers/a", moved.books.single().cover)
+    assertEquals(moved, moved.withLibrary(library(cover = null)))
   }
 
   @Test
