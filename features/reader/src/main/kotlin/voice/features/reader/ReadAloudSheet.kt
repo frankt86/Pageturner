@@ -173,7 +173,8 @@ private fun VoicePicker(
   selected: NaturalVoice?,
   onSelect: (NaturalVoice) -> Unit,
 ) {
-  val genders = voices.withIndex().groupBy { (_, voice) -> voice.gender }.toSortedMap()
+  val genders =
+    voices.withIndex().groupBy { (_, voice) -> voice.gender }.toList().sortedBy { it.first }
   Column(Modifier.padding(bottom = 8.dp)) {
     genders.forEach { (gender, voicesOfGender) ->
       val title =
