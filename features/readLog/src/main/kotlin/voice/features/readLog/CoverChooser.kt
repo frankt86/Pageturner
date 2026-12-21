@@ -23,6 +23,9 @@ internal sealed interface CoverChoices {
   data class Found(val covers: List<String>) : CoverChoices
 }
 
+// mirror: [CoverSaver]
+internal const val READ_LOG_COVERS = "readLogCovers"
+
 /** Keeps a copy of a picked photo, as the access to the picked file ends with the app. */
 @Inject
 internal class ReadLogCovers(
@@ -32,7 +35,7 @@ internal class ReadLogCovers(
 
   suspend fun copy(uri: Uri): String? =
     withContext(dispatcherProvider.io) {
-      val folder = File(context.filesDir, "readLogCovers").apply { mkdirs() }
+      val folder = File(context.filesDir, READ_LOG_COVERS).apply { mkdirs() }
       val file = File(folder, "${Uuid.random()}.jpg")
       try {
         val input = context.contentResolver.openInputStream(uri) ?: return@withContext null

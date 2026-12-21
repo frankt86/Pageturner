@@ -25,7 +25,12 @@ private const val EXTRACTED_COVERS = "bookCovers"
 
 private const val CUSTOM_COVERS = "customCovers"
 
+// mirror: [ReadLogCovers]
+private const val READ_LOG_COVERS = "readLogCovers"
+
 private const val MAX_COVER_SIZE = 1200
+
+private const val MAX_PICKED_COVER_BYTES = 300_000
 
 @Inject
 public class CoverSaver
@@ -61,6 +66,22 @@ internal constructor(
   internal suspend fun rememberNoEmbeddedCover(bookId: BookId) {
     repo.updateBook(bookId) {
       it.copy(metadata = it.metadata.copy(noEmbeddedCover = true))
+    }
+  }
+
+  /** A photo from the camera is several MB, and a cloud backup holds only 25 MB. */
+  internal suspend fun shrinkPickedCovers() {
+    withContext(Dispatchers.IO) {
+      listOf(CUSTOM_EBOOK_COVERS, READ_LOG_COVERS)
+        .flatMap { File(context.filesDir, it).listFiles().orEmpty().toList() }
+        .filter { it.isFile && it.length() > MAX_PICKED_COVER_BYTES }
+        .forEach { cover ->
+          val smaller = newTemporaryFile()
+          val saved = decode(cover)?.saveAsWebp(smaller) == true
+          if (!saved || smaller.length() >= cover.length() || !smaller.renameTo(cover)) {
+            smaller.delete()
+          }
+        }
     }
   }
 
@@ -102,6 +123,11 @@ internal constructor(
   }
 
   private fun Bitmap.saveAsWebp(folder: String): File? {
+    val file = File(coversFolder(folder), "${Uuid.random()}.webp")
+    return file.takeIf { saveAsWebp(it) }
+  }
+
+  private fun Bitmap.saveAsWebp(file: File): Boolean {
     val longestSide = max(width, height)
     val scaled =
       if (longestSide > MAX_COVER_SIZE) {
@@ -118,7 +144,6 @@ internal constructor(
       } else {
         @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
       }
-    val file = File(coversFolder(folder), "${Uuid.random()}.webp")
     val saved =
       try {
         file.outputStream().use { scaled.compress(format, 75, it) }
@@ -127,7 +152,7 @@ internal constructor(
         false
       }
     if (!saved) file.delete()
-    return file.takeIf { saved }
+    return saved
   }
 
   private fun coversFolder(name: String): File = File(context.filesDir, name).also { it.mkdirs() }

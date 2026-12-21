@@ -117,8 +117,8 @@ class OpdsCatalogsViewModel(
             syncProgress = state.syncProgress,
           ),
         )
-      // closed while the catalog was checked
-      val current = editor ?: return@launch
+      // guard: the editor was closed during the check, and may show another catalog by now
+      val current = editor?.takeIf { it.busy } ?: return@launch
       editor =
         when (result) {
           is FeedResult.Success -> null

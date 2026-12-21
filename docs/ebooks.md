@@ -22,7 +22,7 @@ Long-press an ebook to:
 - **Edit** its title, author, series and part. Only what you change stops following the book's file. Clearing the author,
   series or part, or typing the one from the file again, brings back the one from the file. While you type a series, the
   sheet suggests series your library already has, from audiobooks and ebooks. Rescanning your folders or downloading the
-  book again from a catalog keeps your title, author, cover, series and part,
+  book again from a catalog keeps your place, bookmarks, highlights, title, author, cover, series and part,
 - set a **Cover from the Internet** (searched by title and author) or a **Cover from the file system**,
 - **Hide from library**, like an audiobook. The file stays on your phone. The library offers **Undo**, and a small badge
   marks the book when **Hidden books** is on in the library filter. Search still finds it, and **Show in library** brings

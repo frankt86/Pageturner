@@ -91,6 +91,17 @@ open Pageturner on the other device, it continues where you stopped.
 Do you share a folder with your family, and want to keep your places, names, hidden books and bookmarks apart? Then let
 your sync tool ignore `.voice`. In Syncthing, add `.voice` to the ignore patterns of the folder.
 
+### What does the Android backup keep?
+
+If the Google backup of your phone is on, it keeps your places, bookmarks, highlights, shelves, settings and the covers
+you picked. It leaves out files that can be large, as Android skips the backup of an app over 25 MB:
+
+- Your audiobooks and ebooks. After a restore, add your folders again. Free ebooks download again on their own.
+- The natural voice. Download it again when you read aloud.
+- Fonts you added. Add them again.
+
+A move from phone to phone with a cable or Wi-Fi takes these files along on Android 12 or newer.
+
 ### Where do I report a bug?
 
 [Open an issue](https://github.com/frankt86/Pageturner/issues/new) on GitHub.
