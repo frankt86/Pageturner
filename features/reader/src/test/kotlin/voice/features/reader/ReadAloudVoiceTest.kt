@@ -1,5 +1,6 @@
 package voice.features.reader
 
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,6 +141,21 @@ class ReadAloudVoiceTest {
     assertEquals(expected = 1, actual = catalog.asked)
     assertFalse(speak("Hello there."))
     assertEquals(expected = emptyList(), actual = speechMaker.made)
+  }
+
+  @Test
+  fun `the regional preferences of the phone don't matter for the voice`() = scope.runTest {
+    val before = Locale.getDefault()
+    Locale.setDefault(Locale.forLanguageTag("en-US-u-fw-mon-ms-ussystem-mu-fahrenhe"))
+    try {
+      assertTrue(voice.prepare())
+      assertTrue(voice.prepare())
+    } finally {
+      Locale.setDefault(before)
+    }
+
+    assertEquals(expected = Locale.US, actual = catalog.locale)
+    assertEquals(expected = 1, actual = catalog.asked)
   }
 
   @Test

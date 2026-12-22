@@ -12,6 +12,7 @@ internal class FakeVoiceCatalog : VoiceCatalog {
   var voices = listOf(FIRST, SECOND)
   var problem = VoiceProblem(VoiceProblem.Cause.Unsupported, detail = "Reason 4")
   var asked = 0
+  var locale: Locale? = null
   val availability = mutableMapOf<NaturalVoice, VoiceAvailability>()
   val downloaded = mutableListOf<NaturalVoice>()
   var download: Flow<VoiceDownload> = flow {
@@ -22,6 +23,7 @@ internal class FakeVoiceCatalog : VoiceCatalog {
 
   override suspend fun voices(locale: Locale): List<NaturalVoice> {
     asked++
+    this.locale = locale
     return voices
   }
 
