@@ -21,7 +21,7 @@ class GoogleVoiceCatalogTest {
   private val catalog = GoogleVoiceCatalog(application, DispatcherProvider())
 
   @Test
-  fun `a phone without the speech service can install it`() = runBlocking {
+  fun `a phone without the speech service can install it`() = traced {
     assertEquals(expected = emptyList(), actual = catalog.voices(Locale.US))
 
     val problem = catalog.problem(Locale.US)
@@ -32,7 +32,7 @@ class GoogleVoiceCatalogTest {
   }
 
   @Test
-  fun `a phone with an old speech service can update it`() = runBlocking {
+  fun `a phone with an old speech service can update it`() = traced {
     shadowOf(application.packageManager)
       .installPackage(
         PackageInfo().apply {
@@ -47,5 +47,13 @@ class GoogleVoiceCatalogTest {
     assertEquals(expected = VoiceProblem.Cause.SpeechServiceTooOld, actual = problem.cause)
     assertContains(problem.detail, "Reason 7")
     assertContains(problem.detail, "Google speech 210600000 (20260316)")
+  }
+
+  private fun traced(block: suspend () -> Unit) = runBlocking {
+    try {
+      block()
+    } catch (e: Throwable) {
+      error(e.stackTraceToString().lines().take(40).joinToString(" < ") { it.trim() })
+    }
   }
 }
