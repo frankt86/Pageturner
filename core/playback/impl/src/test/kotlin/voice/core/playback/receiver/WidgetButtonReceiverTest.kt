@@ -38,7 +38,6 @@ import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.CommandEffect
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
 import voice.core.playback.MediaControllerConnection
@@ -162,13 +161,13 @@ class WidgetButtonReceiverTest {
     send(automation("Play"))
     send(intents.playBook(book.id))
     val other = BookId("other")
-    assertTrue(coordinator.hasCommand(book.id, CommandEffect.Position))
-    assertFalse(coordinator.hasCommand(other, CommandEffect.Position))
+    assertTrue(coordinator.hasPositionChange(book.id))
+    assertFalse(coordinator.hasPositionChange(other))
     selection.updateData { other }
     every { controller.currentMediaItem } returns item(other)
     pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
-    assertFalse(coordinator.hasCommand(book.id, CommandEffect.Position))
+    assertFalse(coordinator.hasPositionChange(book.id))
     verify(exactly = 0) {
       controller.seekTo(any(), any())
       controller.seekForward()
@@ -255,8 +254,8 @@ class WidgetButtonReceiverTest {
     pending = CompletableDeferred()
 
     send(intents.playBook(book.id))
-    assertTrue(coordinator.hasCommand(book.id, CommandEffect.Position))
-    assertFalse(coordinator.hasCommand(other, CommandEffect.Position))
+    assertTrue(coordinator.hasPositionChange(book.id))
+    assertFalse(coordinator.hasPositionChange(other))
     pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
 
