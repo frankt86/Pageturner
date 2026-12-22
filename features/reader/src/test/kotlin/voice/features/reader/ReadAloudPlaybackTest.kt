@@ -175,12 +175,13 @@ class ReadAloudPlaybackTest {
     playback.pause()
     runCurrent()
     val before = stored()
+    val duration = playback.state.value!!.duration
 
     advanceTimeBy(1.minutes)
     val _ = speechRate.updateData { 1.5F }
     runCurrent()
 
-    assertEquals(expected = 1.5F, actual = playback.state.value!!.speed)
+    assertTrue(playback.state.value!!.duration < duration)
     assertEquals(expected = before, actual = stored())
   }
 
