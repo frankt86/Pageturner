@@ -94,7 +94,7 @@ class ReadAloudVoice(
     choice.update {
       if (it.status is VoiceStatus.Unavailable) it.copy(status = VoiceStatus.Checking) else it
     }
-    val locale = Locale.getDefault()
+    val locale = phoneLocale()
     val voices = catalog.voices(locale)
     val name = voiceNameStore.data.first()
     val selected = voices.firstOrNull { it.name == name } ?: voices.firstOrNull()
@@ -193,7 +193,7 @@ class ReadAloudVoice(
    * library, the notification and the car, where there is nothing to download it with.
    */
   internal suspend fun prepare(): Boolean {
-    if (speaking != null && locale == Locale.getDefault()) return true
+    if (speaking != null && locale == phoneLocale()) return true
     refresh()
     return when (choice.value.status) {
       VoiceStatus.Ready -> true
@@ -251,6 +251,11 @@ class ReadAloudVoice(
     upcoming = null
     speechMaker.release()
   }
+
+  // platform: the phone adds its regional preferences, like the first day of the week, to the
+  // locale.
+  // The speech service gets the whole tag, and only the language and the country name a voice.
+  private fun phoneLocale(): Locale = Locale.getDefault().stripExtensions()
 
   private companion object {
     val ASK_AGAIN_AFTER = listOf(1.seconds, 3.seconds)
