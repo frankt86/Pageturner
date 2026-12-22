@@ -1635,12 +1635,14 @@ class VoicePlayerTest {
   fun `widget play after a reset starts at chapter one`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()
+      val moves = recordMoves()
       app.resetBook(book.id, 1F)
 
       app.play(ListeningEvent.Source.Widget)
       runControllerCommands()
 
-      player.shouldHavePosition(0, 0)
+      advanceUntilIdle()
+      assertEquals(expected = 0 to 0L, actual = moves.last())
       assertEquals(0L, currentBook.position)
       assertTrue(player.playWhenReady)
     }
@@ -1983,10 +1985,9 @@ class VoicePlayerTest {
   fun `play from a headset restarts a finished book and counts once`() =
     restartBook(ListeningEvent.Source.Headset)
 
-  private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
-    finishBook()
-    // guard: the player runs on its own thread, so the restarted book can play on before a check of
-    // where it is now
+  // guard: the player runs on its own thread, so a book that starts can play on before a check of
+  // where it is now
+  private fun recordMoves(): List<Pair<Int, Long>> {
     val moves = mutableListOf<Pair<Int, Long>>()
     player.addListener(
       object : Player.Listener {
@@ -1999,6 +2000,12 @@ class VoicePlayerTest {
         }
       },
     )
+    return moves
+  }
+
+  private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
+    finishBook()
+    val moves = recordMoves()
     withAppController { app ->
       if (source == ListeningEvent.Source.Widget) {
         app.play(source)
