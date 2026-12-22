@@ -261,7 +261,7 @@ class PlayerControllerImpl(
   }
 
   override fun setSpeed(speed: Float) =
-    executeAfterPrepare(CommandEffect.Speed) { controller ->
+    executeAfterPrepare(CommandEffect.Settings) { controller ->
       controller.setPlaybackSpeed(speed)
     }
 

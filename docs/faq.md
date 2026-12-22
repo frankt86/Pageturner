@@ -74,10 +74,12 @@ you have two options:
 
 ### How do I continue a book on another device?
 
-Pageturner keeps your place, your playback speed, your bookmarks, the titles, authors, series and parts you gave your
+Pageturner keeps your place, your bookmarks, the titles, authors, series and parts you gave your
 books, and the books you hid from your library in a hidden `.voice` folder. For ebooks it also keeps your highlights,
 your notes and the audiobook you paired with them. Each folder you added has one. Sync these folders between your devices with a tool of your own, like [Syncthing](https://syncthing.net). When you
 open Pageturner on the other device, it continues where you stopped.
+
+Each device keeps its own playback speed for each audiobook, and its own speed for reading aloud.
 
 - Add the same folder on every device, in the same way. For example, add it as "Every folder is a book" on both. Where
   the folder is on each device is not important.

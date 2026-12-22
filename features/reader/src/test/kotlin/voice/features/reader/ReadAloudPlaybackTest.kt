@@ -88,13 +88,14 @@ class ReadAloudPlaybackTest {
 
       override suspend fun awaitShake() = awaitCancellation()
     }
+  private val speechRate = ReaderSpeechRateStore(MemoryDataStore(1F))
   private val playback =
     ReadAloudPlayback(
       store = store,
       books = books,
       voice = voice,
       audio = audio,
-      speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F)),
+      speechRateStore = speechRate,
       sleepTimerEnding = sleepTimerEnding,
       readingTime = mockk(relaxed = true),
       komgaSync = mockk(relaxed = true),
@@ -166,6 +167,22 @@ class ReadAloudPlaybackTest {
     assertEquals(expected = listOf(FIRST), actual = spoken)
     assertEquals(expected = EbookPosition(0, 28), actual = stored().position)
     assertEquals(expected = 28..55, actual = playback.passage.value?.range)
+  }
+
+  @Test
+  fun `a new speed doesn't make the place newer for the sync`() = scope.runTest {
+    start()
+    playback.pause()
+    runCurrent()
+    val before = stored()
+    val duration = playback.state.value!!.duration
+
+    advanceTimeBy(1.minutes)
+    val _ = speechRate.updateData { 1.5F }
+    runCurrent()
+
+    assertTrue(playback.state.value!!.duration < duration)
+    assertEquals(expected = before, actual = stored())
   }
 
   @Test
