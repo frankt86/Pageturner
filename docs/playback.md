@@ -117,6 +117,9 @@ A failed save leaves the player, history and queued readings intact. After succe
 If the player still holds the marked book, pause and reload at the saved position. Only a reset can record a jump.
 Marks keep the selection and start no service. Marking another book leaves playback alone.
 
+An ebook read aloud follows the same rules. `EbookPlayback.pauseForMark` stops the voice before the mark is saved,
+so it can't write its own place over it. A finished ebook starts over on the next Play.
+
 ## Reading and saving progress
 
 [`LivePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LivePlayback.kt)
@@ -222,6 +225,9 @@ Resolve delayed headset commands against the replacement.
   A merge keeps the newest matching position. Custom metadata follows the same book.
   Appending files reopens a finished book at the start of the first new file.
   A duration change alone keeps the book finished.
+- The [ebook scanner](https://github.com/frankt86/Pageturner/blob/main/core/scanner/src/main/kotlin/voice/core/scanner/EbookScanner.kt)
+  matches documents or a file name and size too. The place, marks, edits and reading time follow the file.
+  A book that is read aloud moves with a later scan. A pair with an audiobook follows the audiobook.
 - [Audio series](https://github.com/frankt86/Pageturner/blob/main/core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
   match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
   New episodes reopen a finished series at the first new episode.

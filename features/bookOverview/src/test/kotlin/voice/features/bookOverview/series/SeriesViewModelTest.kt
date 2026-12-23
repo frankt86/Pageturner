@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
@@ -53,6 +54,9 @@ class SeriesViewModelTest {
     Dispatchers.resetMain()
   }
 
+  private val testDispatcher = UnconfinedTestDispatcher()
+  private val dispatcherProvider =
+    DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
   private val navigator = mockk<Navigator>(relaxed = true)
   private val playerController =
     mockk<PlayerController>(relaxUnitFun = true) {
@@ -363,7 +367,7 @@ class SeriesViewModelTest {
 
     verify(exactly = 2) { navigator.goTo(Destination.Reader(ebook.uri)) }
     verify { navigator.goTo(Destination.EbookActions(ebook.uri)) }
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 0) { playerController.playPause(any()) }
   }
 
   @Test

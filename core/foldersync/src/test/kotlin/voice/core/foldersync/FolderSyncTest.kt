@@ -1212,7 +1212,7 @@ class FolderSyncTest {
       .sync()
 
     val file = written.single()
-    assertEquals(mapOf(book.key() to SyncedBook(place = book.content.place())), file.books)
+    assertEquals(mapOf(book.key() to SyncedBook(place = book.place())), file.books)
     assertEquals(setOf(ebook.key()), file.ebooks?.keys)
   }
 

@@ -606,7 +606,7 @@ class BookSearchViewModelTest {
 
     verify(exactly = 2) { navigator.goTo(Destination.Reader(misery.uri)) }
     verify { navigator.goTo(Destination.EbookActions(misery.uri)) }
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 0) { playerController.playPause(any()) }
   }
 
   @Test
