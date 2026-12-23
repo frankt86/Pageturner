@@ -25,6 +25,12 @@ public interface ListeningStatsRepo {
   ): Flow<Duration?>
 
   public suspend fun add(tally: ListeningTally)
+
+  /** Moves the reading time of an ebook whose file moved. Audiobooks move with their files. */
+  public suspend fun moveEbook(
+    from: BookId,
+    to: BookId,
+  )
 }
 
 public data class ListeningSummary(

@@ -4,6 +4,7 @@ import java.time.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
 import voice.core.data.repo.ListeningStatsRepo
@@ -36,4 +37,9 @@ class MemoryListeningStatsRepo : ListeningStatsRepo {
   override suspend fun add(tally: ListeningTally) {
     tallies += tally
   }
+
+  override suspend fun moveEbook(
+    from: BookId,
+    to: BookId,
+  ) = error("Not used")
 }

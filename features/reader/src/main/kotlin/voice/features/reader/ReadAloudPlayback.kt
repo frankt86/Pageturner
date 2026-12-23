@@ -28,9 +28,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.EbookPosition
 import voice.core.data.store.EbooksStore
 import voice.core.opds.komga.KomgaSync
 import voice.core.playback.EbookPlayback
@@ -104,6 +106,8 @@ class ReadAloudPlayback(
     field = MutableStateFlow<ReadAloudTimer?>(null)
 
   private var sleepJob: Job? = null
+  private var sleepLeft: Duration? = null
+  private var speaking = false
   private var shakeToResumeJob: Job? = null
   private var volume = 1F
 
@@ -141,7 +145,16 @@ class ReadAloudPlayback(
   internal fun savedAt(book: Uri): Long = lastSaved?.takeIf { it.first == book }?.second ?: 0
 
   internal fun setSleepTimer(timer: ReadAloudTimer?) {
+    sleepJob?.cancel()
+    sleepLeft = null
+    volume = 1F
     sleepTimer.value = timer
+    if (playing) startSleepTimer()
+  }
+
+  private fun startSleepTimer() {
+    val timer = sleepTimer.value as? ReadAloudTimer.Minutes ?: return
+    sleepJob = scope.launch { sleepAfter(timer) }
   }
 
   internal fun start(
@@ -174,10 +187,8 @@ class ReadAloudPlayback(
     // order: opening a book for the first time can convert its place
     val ebook = store.data.first().firstOrNull { it.uri == uri } ?: stored
     val place = book.place(ebook, from)
-    // ux: a finished book starts over, but the last page of a PDF counts as finished too
-    val startsOver = from == null && ebook.format != EbookFormat.Pdf && ebook.progress >= 1F
     val start =
-      firstText(book, place.section, place.offset).takeUnless { startsOver }
+      firstText(book, place.section, place.offset).takeUnless { from == null && ebook.startsOver() }
         ?: firstText(book, 0, 0)
     if (start == null) {
       book.close()
@@ -201,12 +212,16 @@ class ReadAloudPlayback(
     from: Locator?,
   ) {
     if (from == null && ebook.positionModified == loaded.ebook.positionModified) return
-    val place = loaded.book.place(ebook, from)
+    val place =
+      if (from == null && ebook.startsOver()) EbookPosition() else loaded.book.place(ebook, from)
     val (section, offset) = firstText(loaded.book, place.section, place.offset) ?: return
     loaded.ebook = ebook
     loaded.moveTo(section, offset)
     publish()
   }
+
+  // ux: a finished book starts over, but the last page of a PDF counts as finished too
+  private fun Ebook.startsOver(): Boolean = format != EbookFormat.Pdf && progress >= 1F
 
   private suspend fun firstText(
     book: ReadAloudBook,
@@ -232,10 +247,7 @@ class ReadAloudPlayback(
     playing = true
     volume = 1F
     shakeToResumeJob?.cancel()
-    val timer = sleepTimer.value
-    if (timer is ReadAloudTimer.Minutes) {
-      sleepJob = scope.launch { sleepAfter(timer) }
-    }
+    startSleepTimer()
     publish()
     read(loaded)
   }
@@ -248,6 +260,7 @@ class ReadAloudPlayback(
   private fun silence() {
     reading?.cancel()
     interrupted = false
+    speaking = false
     if (!playing) return
     playing = false
     sleepJob?.cancel()
@@ -255,6 +268,20 @@ class ReadAloudPlayback(
     if (shown == null) readingTime.paused()
     publish()
     komgaSync.flush()
+  }
+
+  override fun pauseForMark(
+    book: Uri,
+    category: BookCategory,
+  ) {
+    if (loaded?.ebook?.uri != book) return
+    pause()
+    shakeToResumeJob?.cancel()
+    if (category == BookCategory.FINISHED) endChapterTimer()
+  }
+
+  private fun endChapterTimer() {
+    if (sleepTimer.value == ReadAloudTimer.EndOfChapter) sleepTimer.value = null
   }
 
   override fun stop() {
@@ -269,6 +296,7 @@ class ReadAloudPlayback(
 
   private fun read(loaded: Loaded) {
     reading?.cancel()
+    speaking = false
     reading = scope.launch {
       loading.withLock { catchUp(loaded) }
       audio.keepAwake()
@@ -278,13 +306,14 @@ class ReadAloudPlayback(
   }
 
   private suspend fun catchUp(loaded: Loaded) {
-    if (loaded.finished) {
+    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri }
+    val moved = ebook != null && ebook.positionModified != loaded.ebook.positionModified
+    if (loaded.finished && !moved) {
       val (section, offset) = firstText(loaded.book, 0, 0) ?: return
       loaded.moveTo(section, offset)
       return
     }
-    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri } ?: return
-    followReader(loaded, ebook, from = null)
+    if (ebook != null) followReader(loaded, ebook, from = null)
   }
 
   private suspend fun readOn(loaded: Loaded) {
@@ -309,6 +338,7 @@ class ReadAloudPlayback(
       audio.keepAwake()
       publish()
       save(loaded, range)
+      speaking = true
       val spoken =
         voice.speak(
           text = section.text.substring(range),
@@ -328,10 +358,7 @@ class ReadAloudPlayback(
     loaded: Loaded,
     range: IntRange,
   ) {
-    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri }
-    // guard: a place synced from a device with a clock ahead would win over each new one
-    val now = maxOf(clock.now().toEpochMilliseconds(), (ebook?.positionModified ?: 0) + 1)
-    lastSaved = loaded.ebook.uri to now
+    val now = moveTime(loaded)
     val moved = loaded.book.save(loaded.ebook, loaded.section, range).copy(positionModified = now)
     loaded.ebook = moved
     if (shown == null || shown == moved.uri) {
@@ -354,11 +381,25 @@ class ReadAloudPlayback(
     }
   }
 
+  private suspend fun moveTime(loaded: Loaded): Long {
+    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri }
+    // guard: a place synced from a device with a clock ahead would win over each new one
+    val now = maxOf(clock.now().toEpochMilliseconds(), (ebook?.positionModified ?: 0) + 1)
+    lastSaved = loaded.ebook.uri to now
+    return now
+  }
+
   private suspend fun finish(loaded: Loaded) {
+    endChapterTimer()
+    // order: with a time of its own, so the end reaches the other devices
+    val now = moveTime(loaded)
     loaded.finished = true
+    loaded.ebook = loaded.ebook.copy(progress = 1F, positionModified = now)
     readingTime.moved(BookId(loaded.ebook.uri), 1F)
     store.updateData { all ->
-      all.map { if (it.uri == loaded.ebook.uri) it.copy(progress = 1F) else it }
+      all.map {
+        if (it.uri == loaded.ebook.uri) it.copy(progress = 1F, positionModified = now) else it
+      }
     }
   }
 
@@ -466,15 +507,23 @@ class ReadAloudPlayback(
     val fadeOut = sleepTimerEnding.fadeOut().coerceIn(Duration.ZERO, duration)
     while (true) {
       volume = 1F
-      delay(duration - fadeOut)
+      var left = sleepLeft ?: duration
+      // product: like for audiobooks, only the time the voice speaks counts, and a pause keeps the
+      // rest
+      while (left > fadeOut) {
+        val step = minOf(left - fadeOut, SLEEP_STEP)
+        delay(step)
+        if (speaking) left -= step
+        sleepLeft = left
+      }
       val shaken = coroutineScope {
         val shake = async { sleepTimerEnding.awaitShake() }
         val fading = launch {
-          var left = fadeOut
           while (left > Duration.ZERO) {
             volume = fadeVolume(left = left, fadeOut = fadeOut)
             delay(FADE_STEP)
-            left -= FADE_STEP
+            if (speaking) left -= FADE_STEP
+            sleepLeft = left
           }
         }
         select {
@@ -486,6 +535,7 @@ class ReadAloudPlayback(
             shake.cancel()
           }
       }
+      sleepLeft = null
       if (!shaken) break
     }
     sleepTimer.value = null
@@ -505,5 +555,6 @@ class ReadAloudPlayback(
     const val CHARACTERS_PER_SECOND = 15
 
     val FADE_STEP = 200.milliseconds
+    val SLEEP_STEP = 500.milliseconds
   }
 }

@@ -49,6 +49,7 @@ import voice.core.data.repo.ScannedBookRepo
 import voice.core.data.repo.ScannedBookRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFactory
@@ -1899,6 +1900,7 @@ class MediaScannerTest {
                   else -> FileChangeResult.Rejected
                 }
               },
+            ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
           ),
         chapterRepo = chapterRepo,
         bookFinder = BookFinder(folderContents),

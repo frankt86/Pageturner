@@ -170,7 +170,9 @@ internal fun SyncedEbook.with(other: SyncedEbook): SyncedEbook =
         },
   )
 
+/** [before] is the book as the sync read it. What the listener changed since then stays. */
 internal fun Ebook.takeOver(
+  before: Ebook,
   mine: SyncedEbook,
   newest: SyncedEbook,
   audiobook: String?,
@@ -189,34 +191,42 @@ internal fun Ebook.takeOver(
         positionModified = place.movedAt,
       )
   }
-  newest.name.changeFrom(mine.name) { value ->
+  newest.name.changeFrom(mine.name, customName == before.customName) { value ->
     ebook = ebook.copy(customName = value.takeIf { it != name })
   }
-  newest.author.changeFrom(mine.author) { value ->
+  newest.author.changeFrom(mine.author, customAuthor == before.customAuthor) { value ->
     ebook = ebook.copy(customAuthor = value.takeIf { it != author })
   }
-  newest.series.changeFrom(mine.series) { value ->
+  newest.series.changeFrom(mine.series, customSeries == before.customSeries) { value ->
     ebook = ebook.copy(customSeries = value.takeIf { it != series })
   }
-  newest.part.changeFrom(mine.part) { value ->
+  newest.part.changeFrom(mine.part, customPart == before.customPart) { value ->
     ebook = ebook.copy(customPart = value.takeIf { it != seriesPart })
   }
   val hidden = newest.hidden
-  if (hidden != null && hidden != mine.hidden) ebook = ebook.copy(hidden = hidden.value)
+  if (hidden != null && hidden != mine.hidden && this.hidden == before.hidden) {
+    ebook = ebook.copy(hidden = hidden.value)
+  }
   val pair = newest.audiobook
-  if (pair != null && pair != mine.audiobook) {
+  val samePair = pairedAudiobook == before.pairedAudiobook && unpaired == before.unpaired
+  if (pair != null && pair != mine.audiobook && samePair) {
     ebook = ebook.copy(pairedAudiobook = audiobook, unpaired = pair.unpaired)
   }
+  val marks = marks().toMap()
+  val marksBefore = before.marks().toMap()
   return ebook.takeOverMarks(
-    newest.marks.filter { (id, mark) -> mine.marks[id]?.sameAs(mark) != true },
+    newest.marks.filter { (id, mark) ->
+      mine.marks[id]?.sameAs(mark) != true && marks[id] == marksBefore[id]
+    },
   )
 }
 
 private inline fun SyncedText?.changeFrom(
   mine: SyncedText?,
+  unchanged: Boolean,
   action: (String?) -> Unit,
 ) {
-  if (this != null && this != mine) action(value)
+  if (this != null && this != mine && unchanged) action(value)
 }
 
 private fun Ebook.takeOverMarks(changed: Map<String, SyncedMark>): Ebook {

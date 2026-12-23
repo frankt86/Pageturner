@@ -19,6 +19,7 @@ import voice.core.data.repo.BookMove
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.ScannedBookRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 
@@ -31,6 +32,7 @@ internal class ProgressCarryOver(
   private val scannedBooks: ScannedBookRepo,
   private val currentBookStore: CurrentBookStore,
   private val playback: FileChangePlayback,
+  private val ebooksStore: EbooksStore,
 ) {
   suspend fun save(
     stored: BookContent?,
@@ -69,6 +71,18 @@ internal class ProgressCarryOver(
       return
     }
     currentBookStore.followMove(moved.orEmpty(), content.id)
+    followPairs(moved.orEmpty() + setOfNotNull(move?.sameBook), content.id)
+  }
+
+  private suspend fun followPairs(
+    from: Set<BookId>,
+    to: BookId,
+  ) {
+    val old = from.mapTo(mutableSetOf()) { it.value }
+    if (ebooksStore.data.first().none { it.pairedAudiobook in old }) return
+    ebooksStore.updateData { ebooks ->
+      ebooks.map { if (it.pairedAudiobook in old) it.copy(pairedAudiobook = to.value) else it }
+    }
   }
 
   // order: the process can stop after Room commits and before DataStore saves the new selection

@@ -107,7 +107,32 @@ class EbookSyncTest {
 
     val turned = before.copy(progress = 0.2F, positionModified = 3000)
 
-    assertEquals(turned, turned.takeOver(mine, remote, audiobook = null))
+    assertEquals(turned, turned.takeOver(before, mine, remote, audiobook = null))
+  }
+
+  @Test
+  fun `a name, a mark and hiding changed while the sync runs are kept, the rest arrives`() {
+    val before = ebook().copy(bookmarks = listOf(EbookPosition(1)))
+    val mine = listOf(before).toSyncedEbook(own = null, synced = true, now = 1000) { null }
+    val remote =
+      mine.copy(
+        name = SyncedText("Theirs", changedAt = 2000),
+        author = SyncedText("Quill", changedAt = 2000),
+        hidden = SyncedFlag(false, changedAt = 2000),
+        marks =
+          mapOf(
+            "bookmark/1/0" to SyncedMark(bookmark = EbookPosition(1), changedAt = 2000),
+            "bookmark/4/0" to SyncedMark(bookmark = EbookPosition(4), changedAt = 2000),
+          ),
+      )
+    val edited = before.copy(customName = "Mine", hidden = true, bookmarks = emptyList())
+
+    val synced = edited.takeOver(before, mine, remote, audiobook = null)
+
+    assertEquals("Mine", synced.customName)
+    assertEquals("Quill", synced.customAuthor)
+    assertTrue(synced.hidden)
+    assertEquals(listOf(EbookPosition(4)), synced.bookmarks)
   }
 
   @Test

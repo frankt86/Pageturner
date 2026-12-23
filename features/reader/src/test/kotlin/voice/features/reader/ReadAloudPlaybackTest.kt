@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.DispatcherProvider
+import voice.core.data.BookCategory
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
@@ -267,6 +268,123 @@ class ReadAloudPlaybackTest {
     advanceTimeBy(1.minutes + 1.seconds)
 
     assertFalse(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `the sleep timer keeps its rest while the reading is paused`() = scope.runTest {
+    playback.setSleepTimer(ReadAloudTimer.Minutes(15))
+    start()
+    advanceTimeBy(10.minutes)
+    playback.pause()
+    advanceTimeBy(30.minutes)
+
+    playback.play()
+    advanceTimeBy(4.minutes)
+    assertTrue(playback.state.value!!.playing)
+    advanceTimeBy(1.minutes + 2.seconds)
+
+    assertFalse(playback.state.value!!.playing)
+    assertNull(playback.sleepTimer.value)
+  }
+
+  @Test
+  fun `the sleep timer only counts once the voice speaks`() = scope.runTest {
+    val downloaded = CompletableDeferred<Boolean>()
+    coEvery { voice.prepare() } coAnswers { downloaded.await() }
+    playback.setSleepTimer(ReadAloudTimer.Minutes(5))
+    start()
+    advanceTimeBy(10.minutes)
+    assertTrue(playback.state.value!!.playing)
+
+    val _ = downloaded.complete(true)
+    advanceTimeBy(4.minutes)
+    assertTrue(playback.state.value!!.playing)
+    advanceTimeBy(1.minutes + 2.seconds)
+
+    assertFalse(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `the sleep timer picked while reading starts then, and turned off it doesn't pause`() =
+    scope.runTest {
+      start()
+      advanceTimeBy(10.minutes)
+      playback.setSleepTimer(ReadAloudTimer.Minutes(5))
+      advanceTimeBy(4.minutes)
+      playback.setSleepTimer(null)
+      advanceTimeBy(4.minutes)
+      assertTrue(playback.state.value!!.playing)
+
+      playback.setSleepTimer(ReadAloudTimer.Minutes(5))
+      advanceTimeBy(5.minutes + 2.seconds)
+
+      assertFalse(playback.state.value!!.playing)
+    }
+
+  @Test
+  fun `the end of the book turns the chapter timer off and is news for the sync`() = scope.runTest {
+    start()
+    repeat(4) { finishSentence() }
+    playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+    val before = stored().positionModified
+
+    finishSentence()
+
+    assertNull(playback.sleepTimer.value)
+    assertTrue(stored().positionModified > before)
+    assertEquals(expected = stored().positionModified, actual = playback.savedAt(emma.uri))
+  }
+
+  @Test
+  fun `a book marked as finished while it is read pauses, and playing starts it over`() =
+    scope.runTest {
+      playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+      start()
+      finishSentence()
+
+      playback.pauseForMark(emma.uri, BookCategory.FINISHED)
+      val _ = store.updateData { all ->
+        all.map {
+          if (it.uri == emma.uri) it.copy(progress = 1F, positionModified = 2_000_000) else it
+        }
+      }
+      runCurrent()
+      assertFalse(playback.state.value!!.playing)
+      assertNull(playback.sleepTimer.value)
+      assertEquals(expected = 1F, actual = stored().progress)
+
+      playback.play()
+      runCurrent()
+      assertEquals(expected = listOf(FIRST, SECOND, FIRST), actual = spoken)
+    }
+
+  @Test
+  fun `another book is marked, the reading goes on`() = scope.runTest {
+    start()
+
+    playback.pauseForMark(persuasion.uri, BookCategory.FINISHED)
+
+    assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `the reader turned back after the end, playing goes on there`() = scope.runTest {
+    start()
+    repeat(5) { finishSentence() }
+    val _ = store.updateData { all ->
+      all.map {
+        if (it.uri == emma.uri) {
+          it.copy(position = EbookPosition(0, 56), progress = 0.4F, positionModified = 2_000_000)
+        } else {
+          it
+        }
+      }
+    }
+
+    playback.play()
+    runCurrent()
+
+    assertEquals(expected = THIRD, actual = spoken.last())
   }
 
   @Test

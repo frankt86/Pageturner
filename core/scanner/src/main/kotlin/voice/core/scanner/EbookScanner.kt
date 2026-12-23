@@ -3,15 +3,19 @@ package voice.core.scanner
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import dev.zacsweers.metro.Inject
 import java.io.File
 import java.io.IOException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.ebookFormat
+import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.EbooksStore
+import voice.core.data.syncKey
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.documentfile.walk
@@ -20,16 +24,19 @@ import voice.core.ebook.mobi.readKindleMetadata
 import voice.core.ebook.parseEpub
 import voice.core.ebook.renderPdfCover
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 
 @Inject
 internal class EbookScanner(
   private val store: EbooksStore,
   private val context: Context,
+  private val stats: ListeningStatsRepo,
+  private val ebookPlayback: EbookPlayback,
 ) {
 
   suspend fun scan(folders: List<CachedDocumentFile>) {
     keepCustomCovers()
-    val found =
+    val files =
       folders
         .asSequence()
         .flatMap { it.walk() }
@@ -45,20 +52,33 @@ internal class EbookScanner(
         }
         .distinctBy { it.uri }
         .toList()
+    val (deferred, moves) =
+      movedBooks(store.data.first(), files)
+        .entries
+        // guard: the voice still writes its place to the old file, so a later scan moves the book
+        .partition { it.value == ebookPlayback.state.value?.book }
+        .let { (deferred, moves) -> deferred.map { it.key } to moves.associate { it.toPair() } }
+    val found = files.filter { it.uri !in deferred }
+    // order: the reading time first, a scan that is cut short here finds the move again
+    moves.forEach { (to, from) -> stats.moveEbook(from = BookId(from), to = BookId(to)) }
     store.updateData { all ->
       // older downloads from a catalog live in the app's storage, outside of every folder. Newer
       // ones are in a folder
       // of the library and found there.
-      val (downloaded, previous) =
-        all.partition { it.opdsSource != null && it.uri.scheme == ContentResolver.SCHEME_FILE }
+      val (downloaded, previous) = all.partition { it.isInAppStorage() }
       val previousByUri = previous.associateBy { it.uri }
       val foundUris = found.mapTo(mutableSetOf()) { it.uri }
-      val gone = previous.filter { it.uri !in foundUris }.map { it.copy(available = false) }
+      val moved = moves.values.toSet()
+      val gone =
+        previous
+          .filter { it.uri !in foundUris && it.uri !in moved }
+          .map { it.copy(available = false) }
       found.map { ebook ->
-        val known = previousByUri[ebook.uri]
+        val known = previousByUri[ebook.uri] ?: moves[ebook.uri]?.let(previousByUri::get)
         // once read from the book or taken from a catalog, its own title wins over the file name
         val keepName = known != null && (known.metadataRead || known.opdsSource != null)
         known?.copy(
+          uri = ebook.uri,
           name = if (keepName) known.name else ebook.name,
           available = true,
           fileSize = ebook.fileSize,
@@ -83,6 +103,38 @@ internal class EbookScanner(
       store.data.first().filter { it.format.isKindle && it.available && !it.hidden }.map { it.uri }
     deleteStaleKindleEpubs(context, keep = kindleBooks)
   }
+
+  /** The old uri by the new one, for the books whose file is found elsewhere now. */
+  // platform: like for audiobooks, documents stay the same across folders, files across moves
+  private fun movedBooks(
+    stored: List<Ebook>,
+    found: List<Ebook>,
+  ): Map<Uri, Uri> {
+    val foundUris = found.mapTo(mutableSetOf()) { it.uri }
+    val storedUris = stored.mapTo(mutableSetOf()) { it.uri }
+    // product: of copies with the same file, the one read last wins
+    val gone =
+      stored
+        .filter { it.uri !in foundUris && !it.isInAppStorage() }
+        .sortedBy { maxOf(it.positionModified, it.lastOpened) }
+    if (gone.isEmpty()) return emptyMap()
+    val byDocument = gone.associate { it.uri.documentKey() to it.uri }
+    val byFile = gone.mapNotNull { book -> book.syncKey()?.let { it to book.uri } }.toMap()
+    val new = found.filter { it.uri !in storedUris }
+    val moves = mutableMapOf<Uri, Uri>()
+    fun claim(source: (Ebook) -> Uri?) {
+      new.forEach { book ->
+        val from = source(book)
+        if (book.uri !in moves && from != null && from !in moves.values) moves[book.uri] = from
+      }
+    }
+    claim { byDocument[it.uri.documentKey()] }
+    claim { byFile[it.syncKey() ?: return@claim null] }
+    return moves
+  }
+
+  private fun Ebook.isInAppStorage(): Boolean =
+    opdsSource != null && uri.scheme == ContentResolver.SCHEME_FILE
 
   // compat: covers picked in test 118 or earlier are in the folder that stays out of the backup
   private suspend fun keepCustomCovers() {

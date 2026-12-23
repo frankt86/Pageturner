@@ -55,6 +55,14 @@ internal constructor(
   override suspend fun add(tally: ListeningTally) {
     tallyDao.add(tally.day, tally.bookId, tally.name, tally.number)
   }
+
+  override suspend fun moveEbook(
+    from: BookId,
+    to: BookId,
+  ) {
+    dao.moveToBook(from = listOf(from), to = to)
+    tallyDao.moveToBook(from = listOf(from), to = to)
+  }
 }
 
 internal suspend fun AppDb.moveStats(from: List<BookId>, to: BookId) {

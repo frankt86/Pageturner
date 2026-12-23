@@ -65,8 +65,10 @@ internal fun Book.toItemViewState() =
 internal val Ebook.bookId: BookId
   get() = BookId(uri.toString())
 
-internal fun Ebook.toItemViewState() =
-  BookOverviewItemViewState(
+internal fun Ebook.toItemViewState(): BookOverviewItemViewState {
+  // ux: like an audiobook, a finished book shows its end
+  val progress = if (category == BookCategory.FINISHED) 1F else progress
+  return BookOverviewItemViewState(
     name = title,
     author = shownAuthor,
     cover = shownCover?.let { File(it).toURI().toString() },
@@ -80,6 +82,7 @@ internal fun Ebook.toItemViewState() =
     hidden = hidden,
     isEbook = true,
   )
+}
 
 internal fun LibraryBook.toItemViewState() =
   when (this) {

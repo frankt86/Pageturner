@@ -149,6 +149,21 @@ class ListeningStatsRepoImplTest {
   }
 
   @Test
+  fun `the reading time and tally of an ebook follow its file`() = runTest {
+    insert(session("2026-10-07T10:00:00Z", listened = 1.hours, reachedEnd = true))
+    repo.add(ListeningTally(day, dune, "sleep_timer_night", 1))
+    val moved = BookId("moved")
+
+    repo.moveEbook(from = dune, to = moved)
+
+    assertEquals(expected = listOf(moved), actual = repo.summary().finishedBooks.map { it.bookId })
+    assertEquals(
+      expected = setOf(ListeningTally(day, moved, "sleep_timer_night", 1)),
+      actual = tallies(dune, moved),
+    )
+  }
+
+  @Test
   fun `a tally adds up for each day, book and name`() = runTest {
     repo.add(ListeningTally(day, dune, "listened_on_speaker", 10))
     repo.add(ListeningTally(day, dune, "listened_on_speaker", 5))

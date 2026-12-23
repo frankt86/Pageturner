@@ -32,6 +32,7 @@ import voice.core.data.CustomMetadata
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
+import voice.core.playback.EbookPlayback
 import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
@@ -67,6 +68,7 @@ class SeriesActionsViewModelTest {
   private val ebooks = EbooksStore(MemoryDataStore(emptyList()))
   private val bookHider = BookHider(repo, ebooks)
   private val player = mockk<PlayerController>(relaxUnitFun = true)
+  private val ebookPlayback = mockk<EbookPlayback>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
   private val foundBookLocator =
     mockk<FoundBookLocator> {
@@ -78,6 +80,7 @@ class SeriesActionsViewModelTest {
       ebooks,
       bookHider,
       player,
+      ebookPlayback,
       navigator,
       bookSelectionRequests,
       foundBookLocator,
@@ -297,7 +300,8 @@ class SeriesActionsViewModelTest {
       )
     }
     assertEquals(expected = listOf(true, true), actual = ebooks.data.first().map { it.hidden })
-    coVerify(exactly = 0) { bookCategoryChanger.change(any(), any()) }
+    coVerify(exactly = 0) { player.markBook(any(), any()) }
+    verify { ebookPlayback.pauseForMark(reading.uri, BookCategory.FINISHED) }
   }
 
   private fun seriesActions(name: String) =
@@ -305,7 +309,8 @@ class SeriesActionsViewModelTest {
       repo,
       ebooks,
       bookHider,
-      bookCategoryChanger,
+      player,
+      ebookPlayback,
       navigator,
       bookSelectionRequests,
       foundBookLocator,

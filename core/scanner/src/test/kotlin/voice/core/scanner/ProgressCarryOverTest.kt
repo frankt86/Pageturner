@@ -23,6 +23,8 @@ import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.Ebook
+import voice.core.data.EbookFormat
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningSession
 import voice.core.data.repo.BookContentRepoImpl
@@ -32,6 +34,7 @@ import voice.core.data.repo.CustomMetadataRepoImpl
 import voice.core.data.repo.ScannedBookRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.store.EbooksStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 
@@ -45,6 +48,7 @@ class ProgressCarryOverTest {
   private val contents = BookContentRepoImpl(db.bookContentDao())
   private val customs = CustomMetadataRepoImpl(db.customMetadataDao())
   private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val ebooksStore = EbooksStore(MemoryDataStore(emptyList()))
   private val progressCarryOver =
     ProgressCarryOver(
       ScannedBookRepoImpl(db, contents, customs, ChapterRepoImpl(db.chapterDao())),
@@ -52,6 +56,7 @@ class ProgressCarryOverTest {
       FileChangePlayback { _, save ->
         if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
       },
+      ebooksStore,
     )
 
   @After
@@ -137,6 +142,8 @@ class ProgressCarryOverTest {
       )
     db.bookmarkDao().addBookmark(bookmark)
     currentBookStore.updateData { old.id }
+    val ebook = Ebook("content://books/book.epub".toUri(), "Book", EbookFormat.Epub)
+    ebooksStore.updateData { listOf(ebook.copy(pairedAudiobook = old.id.value)) }
 
     val newChapters =
       listOf("1.mp3", "2.mp3").map {
@@ -173,6 +180,7 @@ class ProgressCarryOverTest {
       listOf(bookmark.copy(bookId = new.id, chapterId = newChapters[1])),
       db.bookmarkDao().all(),
     )
+    assertEquals(new.id.value, ebooksStore.data.first().single().pairedAudiobook)
     assertEquals(expected = new.id, actual = currentBookStore.data.first())
   }
 
@@ -432,6 +440,8 @@ class ProgressCarryOverTest {
       )
     db.bookmarkDao().addBookmark(bookmark)
     currentBookStore.updateData { old.id }
+    val ebook = Ebook("content://books/book.epub".toUri(), "Book", EbookFormat.Epub)
+    ebooksStore.updateData { listOf(ebook.copy(pairedAudiobook = old.id.value)) }
 
     val newChapters = listOf("1.mp3", "2.mp3").map { file("primary:Audiobooks/Book (2020)/$it") }
     val new =
@@ -464,6 +474,7 @@ class ProgressCarryOverTest {
       listOf(bookmark.copy(bookId = new.id, chapterId = newChapters[1])),
       db.bookmarkDao().all(),
     )
+    assertEquals(new.id.value, ebooksStore.data.first().single().pairedAudiobook)
     val moved = db.listeningEventDao().events(new.id).first().single()
     assertEquals(newChapters[0], moved.chapterId)
     assertEquals(newChapters[1], moved.toChapterId)

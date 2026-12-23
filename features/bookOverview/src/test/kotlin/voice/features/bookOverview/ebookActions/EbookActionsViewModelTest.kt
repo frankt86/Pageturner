@@ -32,6 +32,7 @@ import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
+import voice.core.playback.EbookPlayback
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BookSource
@@ -70,6 +71,7 @@ class EbookActionsViewModelTest {
   private val bookSelectionRequests = BookSelectionRequests()
   private val bookDeleter = mockk<BookDeleter>(relaxUnitFun = true)
   private val freeBooks = mockk<LibraryFreeBooks>(relaxUnitFun = true)
+  private val ebookPlayback = mockk<EbookPlayback>(relaxUnitFun = true)
   private val viewModel =
     EbookActionsViewModel(
       store = store,
@@ -82,6 +84,7 @@ class EbookActionsViewModelTest {
       bookSelectionRequests = bookSelectionRequests,
       bookDeleter = bookDeleter,
       freeBooks = freeBooks,
+      ebookPlayback = ebookPlayback,
       uri = ebook.uri,
     )
 
@@ -105,6 +108,7 @@ class EbookActionsViewModelTest {
 
     val updated = stored()
     assertEquals(BookCategory.FINISHED, updated.category)
+    verify { ebookPlayback.pauseForMark(ebook.uri, BookCategory.FINISHED) }
     assertEquals(ebook.position, updated.position)
   }
 
