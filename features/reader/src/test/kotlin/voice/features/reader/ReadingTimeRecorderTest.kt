@@ -146,10 +146,5 @@ class ReadingTimeRecorderTest {
     ): Flow<Duration?> = error("Not used")
 
     override suspend fun add(tally: ListeningTally) = error("Not used")
-
-    override suspend fun moveToBook(
-      from: List<BookId>,
-      to: BookId,
-    ) = error("Not used")
   }
 }

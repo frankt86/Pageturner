@@ -7,9 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockkStatic
-import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.mockk.verifyOrder
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -36,7 +36,6 @@ import org.readium.r2.shared.publication.Locator
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
 import voice.core.common.DispatcherProvider
-import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.Ebook
@@ -275,9 +274,7 @@ class ReaderActionsTest {
   fun `listen, the audiobook plays from the chapter of the ebook`() {
     val environment = environment(epub)
     environment.addAudiobook(audiobook("Launch", "Return"))
-    val update = slot<(BookContent) -> BookContent>()
     val id = BookId("audiobook")
-    coEvery { environment.bookRepository.updateBook(id, capture(update)) } returns Unit
     val viewModel = environment.open(epub.uri)
     assertEquals(expected = true, actual = viewModel.loaded.audiobook)
     viewModel.onLocatorChange(viewModel.book.start(chapter = 1))
@@ -285,13 +282,9 @@ class ReaderActionsTest {
     viewModel.onListenClick()
     scope.runCurrent()
 
-    val content = update.captured(audiobook("Launch", "Return").content)
-    assertEquals(expected = ChapterId("Return"), actual = content.currentChapter)
-    assertEquals(expected = 0, actual = content.positionInChapter)
-    assertEquals(expected = id, actual = runBlocking { environment.currentBookStore.data.first() })
-    verify {
-      environment.playerController.pauseIfCurrentBookDifferentFrom(id)
-      environment.playerController.play()
+    verifyOrder {
+      environment.playerController.setPosition(id, 0, ChapterId("Return"))
+      environment.playerController.playBook(id)
       environment.navigator.goTo(Destination.Playback(id))
     }
   }
@@ -305,7 +298,7 @@ class ReaderActionsTest {
     viewModel.onListenClick()
     scope.runCurrent()
 
-    verify(exactly = 0) { environment.playerController.play() }
+    verify(exactly = 0) { environment.playerController.playBook(any()) }
   }
 
   @Test
@@ -596,16 +589,19 @@ class ReaderActionsTest {
     val environment = environment(pdf)
     environment.addAudiobook(audiobook("The whole book"))
     coEvery { environment.komgaSync.newerPlace(any()) } returns remotePlace(0.5, page = 5)
-    val update = slot<(BookContent) -> BookContent>()
-    coEvery { environment.bookRepository.updateBook(any(), capture(update)) } returns Unit
     val viewModel = environment.open(pdf.uri)
     waitUntil { viewModel.loaded.position == EbookPosition(section = 5) }
 
     viewModel.onListenClick()
     scope.runCurrent()
 
-    val content = update.captured(audiobook("The whole book").content)
-    assertEquals(expected = 50_000, actual = content.positionInChapter)
+    verify {
+      environment.playerController.setPosition(
+        BookId("audiobook"),
+        50_000,
+        ChapterId("The whole book"),
+      )
+    }
   }
 
   @Test

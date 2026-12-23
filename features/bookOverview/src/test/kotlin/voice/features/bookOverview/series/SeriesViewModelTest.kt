@@ -2,26 +2,27 @@ package voice.features.bookOverview.series
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.common.DispatcherProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.repo.BookRepository
@@ -52,11 +53,11 @@ class SeriesViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private val testDispatcher = UnconfinedTestDispatcher()
-  private val dispatcherProvider =
-    DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
   private val navigator = mockk<Navigator>(relaxed = true)
-  private val playerController = mockk<PlayerController>(relaxed = true)
+  private val playerController =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      every { livePlaybackStateFlow(any()) } returns flowOf(null)
+    }
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val playState =
@@ -66,7 +67,14 @@ class SeriesViewModelTest {
   @Test
   fun `the books are in order and the header names their author once`() = runTest {
     val second = book(name = "Second", series = "Saga", part = "2", author = "Author", time = 0)
-    val first = book(name = "First", series = "saga", part = "1", author = "Author", time = 20_000)
+    val first =
+      book(
+        name = "First",
+        series = "saga",
+        part = "1",
+        author = "Author",
+        status = BookCategory.FINISHED,
+      )
     val other = book(name = "Other", series = "Other", author = "Author")
     books.value = listOf(second, other, first)
 
@@ -118,7 +126,7 @@ class SeriesViewModelTest {
 
   @Test
   fun `without a book in progress the button starts the first book not finished`() = runTest {
-    val first = book(series = "Saga", part = "1", time = 20_000)
+    val first = book(series = "Saga", part = "1", status = BookCategory.FINISHED)
     val second = book(series = "Saga", time = 0)
     books.value = listOf(first, second)
 
@@ -138,7 +146,11 @@ class SeriesViewModelTest {
 
   @Test
   fun `a finished series has no button`() = runTest {
-    books.value = listOf(book(series = "Saga", time = 20_000), book(series = "Saga", time = 20_000))
+    books.value =
+      listOf(
+        book(series = "Saga", status = BookCategory.FINISHED),
+        book(series = "Saga", status = BookCategory.FINISHED),
+      )
 
     testState {
       assertEquals(expected = null, actual = awaitItem()!!.action)
@@ -181,6 +193,58 @@ class SeriesViewModelTest {
   }
 
   @Test
+  fun `a series skips playback for a book outside the series`() = runTest {
+    val other = book(series = "Other")
+    books.value = listOf(other, book(series = "Saga"))
+    currentBookStore.updateData { other.id }
+
+    testState {
+      assertEquals(expected = false, actual = awaitItem()!!.books.single().current)
+      verify { playerController wasNot Called }
+    }
+  }
+
+  @Test
+  fun `playback updates one row and finishing a book changes the series action`() = runTest {
+    val first = book(series = "Saga", part = "1", time = 0, id = BookId("abs://item/part1"))
+    val second = book(series = "Saga", part = "2", time = 0, id = BookId("abs://item/part2"))
+    books.value = listOf(second, first)
+    currentBookStore.updateData { first.id }
+    val playback = MutableStateFlow<LivePlaybackState?>(null)
+    every { playerController.livePlaybackStateFlow(first.id) } returns playback
+
+    testState {
+      val before = awaitItem()!!
+      assertEquals(assertNotNull(first.coverUrl), before.covers.first())
+      val live = LivePlaybackState(first.id, first.currentChapter.id, 5_000, true, 1F)
+      playback.value = live
+      val during = awaitItem()!!
+      assertEquals(expected = true, actual = during.action?.continues)
+
+      playback.value = live.copy(positionMs = 6_000)
+      val later = awaitItem()!!
+      assertEquals(expected = 0.3F, actual = later.books.first().book.progress)
+      assertSame(during.books.last(), later.books.last())
+
+      playback.value = live.copy(chapterId = first.chapters.last().id, positionMs = 9_000)
+      val nearEnd = awaitItem()!!
+      assertEquals(expected = 0, actual = nearEnd.finishedCount)
+      assertSame(during.books.last(), nearEnd.books.last())
+
+      playback.value = live.copy(chapterId = second.currentChapter.id)
+      assertEquals(expected = before, actual = awaitItem())
+
+      books.value = listOf(second, first.update { it.copy(status = BookCategory.FINISHED) })
+      val finished = awaitItem()!!
+      assertEquals(expected = 1, actual = finished.finishedCount)
+      assertEquals(expected = true, actual = finished.books.first().finished)
+      assertEquals(expected = 1F, actual = finished.books.first().book.progress)
+      assertEquals(expected = second.id, actual = finished.action?.bookId)
+      assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
+    }
+  }
+
+  @Test
   fun `the progress follows playback`() = runTest {
     val book = book(series = "Saga", author = "Author", time = 0)
     books.value = listOf(book, book(series = "Saga", author = "Author", time = 0))
@@ -206,29 +270,12 @@ class SeriesViewModelTest {
   }
 
   @Test
-  fun `the button plays another book and stays on the series`() = runTest {
+  fun `the button plays or pauses its book and stays on the series`() {
     val book = book(series = "Saga", time = 1_000)
-    currentBookStore.updateData { BookId("other") }
 
     viewModel().onActionClick(book.id)
 
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
-    verifyOrder {
-      playerController.pauseIfCurrentBookDifferentFrom(book.id)
-      playerController.play(any())
-    }
-    verify(exactly = 0) { navigator.goTo(any()) }
-  }
-
-  @Test
-  fun `the button plays and pauses the current book`() = runTest {
-    val book = book(series = "Saga", time = 1_000)
-    currentBookStore.updateData { book.id }
-
-    viewModel().onActionClick(book.id)
-
-    verify(exactly = 1) { playerController.playPause() }
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 1) { playerController.playPause(book.id) }
     verify(exactly = 0) { navigator.goTo(any()) }
   }
 
@@ -339,7 +386,7 @@ class SeriesViewModelTest {
       ebooksStore = EbooksStore(ebooks),
       navigator = navigator,
       playerController = playerController,
-      currentBookStore = CurrentBookStore(currentBookStore),
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       playStateManager = PlayStateManager(playState),
       dispatcherProvider = dispatcherProvider,
       name = "Saga",

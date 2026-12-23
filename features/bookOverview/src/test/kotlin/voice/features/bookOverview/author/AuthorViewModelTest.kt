@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.Ebook
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
@@ -46,7 +47,14 @@ class AuthorViewModelTest {
 
   @Test
   fun `the books of the author are listed with their series as a stack`() = runTest {
-    val first = book(name = "First", series = "Saga", part = "1", author = "Author", time = 20_000)
+    val first =
+      book(
+        name = "First",
+        series = "Saga",
+        part = "1",
+        author = "Author",
+        status = BookCategory.FINISHED,
+      )
     val second = book(name = "Second", series = "Saga", part = "2", author = "author ", time = 0)
     val alone = book(name = "Alone", author = "Author", lastPlayedAt = Instant.fromEpochSeconds(10))
     val other = book(name = "Other", author = "Someone else")

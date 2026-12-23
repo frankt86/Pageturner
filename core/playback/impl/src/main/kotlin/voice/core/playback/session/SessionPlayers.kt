@@ -3,6 +3,7 @@ package voice.core.playback.session
 import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -32,6 +33,17 @@ class SessionPlayers(
 
   internal fun attach(session: MediaSession) {
     this.session = session
+    voicePlayer.addListener(
+      object : Player.Listener {
+        // order: the app plays an audiobook on its player directly, not through the session
+        override fun onPlayWhenReadyChanged(
+          playWhenReady: Boolean,
+          reason: Int,
+        ) {
+          if (playWhenReady && readsAloud) useAudiobooks()
+        }
+      },
+    )
     scope.launch {
       ebookPlayback.state.collect {
         update()

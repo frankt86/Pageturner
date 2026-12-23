@@ -13,10 +13,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
@@ -78,8 +78,7 @@ class WidgetDataTest {
       assertFalse(awaitItem().book!!.finished)
 
       currentBook.value = book(positionInChapter = theEnd)
-      runCurrent()
-      expectNoEvents()
+      assertFalse(awaitItem().book!!.finished)
 
       playState.value = PlayStateManager.PlayState.Paused
       assertTrue(awaitItem().book!!.finished)
@@ -112,7 +111,9 @@ class WidgetDataTest {
   }
 
   private fun book(positionInChapter: Long): Book =
-    book(chapters = listOf(chapter), positionInChapter = positionInChapter, id = bookId)
+    book(chapters = listOf(chapter), positionInChapter = positionInChapter, id = bookId).update {
+      if (positionInChapter == theEnd) it.copy(status = BookCategory.FINISHED) else it
+    }
 
   private fun TestScope.widgetData(
     readAloud: EbookPlaybackState? = null,
@@ -123,7 +124,7 @@ class WidgetDataTest {
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
-      currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
+      currentBookStore = CurrentBookStore(MemoryDataStore(bookId)) { true },
       ebooksStore = EbooksStore(MemoryDataStore(ebooks)),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
       playStateManager = PlayStateManager(playState),

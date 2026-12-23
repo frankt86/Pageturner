@@ -5,7 +5,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.File
-import kotlin.time.measureTime
+import kotlin.time.measureTimedValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -21,6 +21,8 @@ import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.logging.api.Logger
+import voice.core.playback.awaitPause
+import voice.core.playback.playstate.PlayStateManager
 
 @SingleIn(AppScope::class)
 @Inject
@@ -29,6 +31,7 @@ internal constructor(
   private val audiobookFolders: AudiobookFolders,
   private val scanner: MediaScanner,
   private val ebookScanner: EbookScanner,
+  private val playState: PlayStateManager,
   private val folderGuessTracker: FolderGuessTracker,
   private val coverScanner: CoverScanner,
   private val bookRepo: BookRepository,
@@ -61,19 +64,25 @@ internal constructor(
             documentFileFactory.create(it.documentFile.uri)
           }
         }
-      measureTime {
-        val downloaded = downloadedAudiobooks(context)
-        val folders =
-          pickedFolders +
-            (FolderType.SingleFolder to
-              pickedFolders[FolderType.SingleFolder].orEmpty() + downloaded)
-        scanner.scan(folders)
-        ebookScanner.scan(folders.values.flatten())
-      }
-        .also {
-          Logger.i("scan took $it")
+      val (deferred, duration) =
+        measureTimedValue {
+          val downloaded = downloadedAudiobooks(context)
+          val folders =
+            pickedFolders +
+              (FolderType.SingleFolder to
+                pickedFolders[FolderType.SingleFolder].orEmpty() + downloaded)
+          val deferred = scanner.scan(folders)
+          ebookScanner.scan(folders.values.flatten())
+          deferred
         }
+      Logger.i("scan took $duration")
       scannerActive.value = false
+      if (deferred.isNotEmpty()) {
+        launch {
+          playState.awaitPause(deferred)
+          scan()
+        }
+      }
       folderGuessTracker.track(pickedFolders)
 
       val books = bookRepo.all()

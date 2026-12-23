@@ -631,15 +631,7 @@ class BookOverviewViewModel(
       if (ebook.playing) ebookPlayback.pause() else ebookPlayback.play()
       return
     }
-    scope.launch {
-      if (currentBookStoreDataStore.data.first() == id) {
-        playerController.playPause()
-      } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStoreDataStore.updateData { id }
-        playerController.play()
-      }
-    }
+    playerController.playPause(id)
   }
 
   fun onShowFoldersClick() {

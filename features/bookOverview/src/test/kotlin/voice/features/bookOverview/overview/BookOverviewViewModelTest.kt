@@ -12,7 +12,6 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import io.mockk.verifyOrder
 import java.time.DayOfWeek
 import java.time.ZoneOffset
 import kotlin.test.AfterTest
@@ -72,6 +71,7 @@ import voice.core.ui.GridModeStore
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
+import voice.features.bookOverview.chapter
 import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
@@ -139,7 +139,7 @@ class BookOverviewViewModelTest {
             every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
           },
         ebookPlayback = ebookPlayback(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)),
+        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)) { true },
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         ebooksStore = emptyEbooks,
         gridCount =
@@ -256,7 +256,7 @@ class BookOverviewViewModelTest {
         playStateManager = PlayStateManager(),
         playerController = mockk(),
         ebookPlayback = ebookPlayback(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)),
+        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)) { true },
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         ebooksStore = emptyEbooks,
         gridCount =
@@ -311,7 +311,7 @@ class BookOverviewViewModelTest {
         name = "First",
         series = "Saga",
         part = "1",
-        time = 20_000,
+        status = BookCategory.FINISHED,
         lastPlayedAt = Instant.fromEpochSeconds(1),
       )
     val second =
@@ -427,7 +427,7 @@ class BookOverviewViewModelTest {
   fun `a stack counts a hidden book of its series`() = runTest {
     val books =
       listOf(
-        book(series = "Saga", part = "1", time = 20_000, hidden = true),
+        book(series = "Saga", part = "1", status = BookCategory.FINISHED, hidden = true),
         book(series = "Saga", part = "2", time = 1_000),
         book(series = "Saga", part = "3", time = 0),
       )
@@ -565,7 +565,7 @@ class BookOverviewViewModelTest {
   fun `grouped by author, each author is one entry below current`() = runTest {
     val started = book(author = "Lena Morgan", time = 1_000)
     val notStarted = book(author = "Lena Morgan", time = 0)
-    val finished = book(author = "Lena Morgan", time = 20_000)
+    val finished = book(author = "Lena Morgan", status = BookCategory.FINISHED)
     val noAuthor = book(author = null, time = 0)
     val store = MemoryDataStore(LibraryGrouping.Series)
     val viewModel =
@@ -1241,8 +1241,8 @@ class BookOverviewViewModelTest {
   @Test
   fun `book 2 of 3 completed, open the library, continue listening shows book 3 with up next`() =
     runTest {
-      val first = book(series = "Saga", part = "1", time = 20_000)
-      val second = book(series = "Saga", part = "2", time = 20_000)
+      val first = book(series = "Saga", part = "1", status = BookCategory.FINISHED)
+      val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
       val third = book(series = "Saga", part = "3", time = 0)
       val viewModel = viewModel(books = listOf(first, second, third), currentBookId = second.id)
 
@@ -1261,8 +1261,8 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `the last book of a series ends, continue listening keeps it`() = runTest {
-    val first = book(series = "Saga", part = "1", time = 20_000)
-    val second = book(series = "Saga", part = "2", time = 20_000)
+    val first = book(series = "Saga", part = "1", status = BookCategory.FINISHED)
+    val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
     val viewModel = viewModel(books = listOf(first, second), currentBookId = second.id)
 
     backgroundScope
@@ -1280,7 +1280,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `up next in the library, hide completed book 2, continue listening still shows book 3`() =
     runTest {
-      val second = book(series = "Saga", part = "2", time = 20_000, hidden = true)
+      val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED, hidden = true)
       val third = book(series = "Saga", part = "3", time = 0)
       val viewModel = viewModel(books = listOf(second, third), currentBookId = second.id)
 
@@ -1302,40 +1302,31 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `up next in the library, tap play, book 3 starts`() = runTest {
-    val second = book(series = "Saga", part = "2", time = 20_000)
+    val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
     val third = book(series = "Saga", part = "3", time = 0)
-    val currentBookStore = MemoryDataStore<BookId?>(second.id)
-    val playerController =
-      mockk<PlayerController> {
-        every { pauseIfCurrentBookDifferentFrom(third.id) } just Runs
-        every { play() } just Runs
-      }
+    val playerController = mockk<PlayerController>(relaxUnitFun = true)
     val viewModel =
       viewModel(
         books = listOf(second, third),
-        currentBookStore = currentBookStore,
+        currentBookId = second.id,
         playerController = playerController,
       )
 
     viewModel.onPlayClick(third.id)
 
-    verifyOrder {
-      playerController.pauseIfCurrentBookDifferentFrom(third.id)
-      playerController.play()
-    }
-    assertEquals(expected = third.id, actual = currentBookStore.data.first())
+    verify(exactly = 1) { playerController.playPause(third.id) }
   }
 
   @Test
   fun `continue listening, tap play, the current book plays or pauses`() = runTest {
     val book = book(time = 1_000)
-    val playerController = mockk<PlayerController> { every { playPause() } just Runs }
+    val playerController = mockk<PlayerController>(relaxUnitFun = true)
     val viewModel =
       viewModel(books = listOf(book), currentBookId = book.id, playerController = playerController)
 
     viewModel.onPlayClick(book.id)
 
-    verify { playerController.playPause() }
+    verify(exactly = 1) { playerController.playPause(book.id) }
   }
 
   @Test
@@ -1377,8 +1368,14 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `book 2 plays its last seconds, continue listening shows up next once it stops`() = runTest {
-    val second = book(series = "Saga", part = "2", time = 17_000)
+  fun `pausing in the last seconds keeps the current book on the card`() = runTest {
+    val second =
+      book(
+        chapters = listOf(chapter(duration = 20_000)),
+        series = "Saga",
+        part = "2",
+        time = 17_000,
+      )
     val third = book(series = "Saga", part = "3", time = 0)
     val playState =
       MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(second.id))
@@ -1402,8 +1399,8 @@ class BookOverviewViewModelTest {
         playState.value = PlayStateManager.PlayState.Paused
 
         val stopped = awaitItem()
-        assertEquals(expected = third.id, actual = stopped.hero?.value?.id)
-        assertEquals(expected = true, actual = stopped.upNext)
+        assertEquals(expected = second.id, actual = stopped.hero?.value?.id)
+        assertEquals(expected = false, actual = stopped.upNext)
       }
   }
 
@@ -1426,8 +1423,7 @@ class BookOverviewViewModelTest {
           assertEquals(expected = second.id, actual = current.hero?.value?.id)
           assertEquals(expected = false, actual = current.upNext)
 
-          books.value =
-            listOf(second.copy(content = second.content.copy(positionInChapter = 20_000)), third)
+          books.value = listOf(second.update { it.copy(status = BookCategory.FINISHED) }, third)
 
           val completed = awaitItem()
           assertEquals(expected = third.id, actual = completed.hero?.value?.id)
@@ -1437,7 +1433,7 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `up next in the library, start another book, continue listening shows that book`() = runTest {
-    val second = book(series = "Saga", part = "2", time = 20_000)
+    val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
     val third = book(series = "Saga", part = "3", time = 0)
     val other = book(time = 1_000)
     val currentBookStore = MemoryDataStore<BookId?>(second.id)
@@ -1603,7 +1599,7 @@ class BookOverviewViewModelTest {
       playStateManager = playStateManager,
       playerController = playerController,
       ebookPlayback = ebookPlayback,
-      currentBookStoreDataStore = CurrentBookStore(currentBookStore),
+      currentBookStoreDataStore = CurrentBookStore(currentBookStore) { true },
       gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
       ebooksStore = ebooksStore,
       gridCount =

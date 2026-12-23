@@ -70,7 +70,7 @@ class BookDeleter(
         // the player of a deleted book would be left without a book
         navigator.remove(Destination.Playback(id))
         // first, so that the player cannot load the book again before it unloads it
-        currentBookStore.updateData { if (it == id) null else it }
+        currentBookStore.clearIf { it == id }
         playerController.unload(id)
       } else {
         stopReadingAloud(ebook)

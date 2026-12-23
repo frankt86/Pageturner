@@ -7,7 +7,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -25,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
@@ -34,9 +34,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
@@ -51,6 +49,7 @@ import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.byAuthorKey
 import voice.features.bookOverview.overview.libraryBooks
 import voice.features.bookOverview.overview.libraryEntries
+import voice.features.bookOverview.overview.liveBook
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
@@ -114,23 +113,20 @@ class BookSearchViewModel(
     if (results == null) return BookSearchViewState.Idle(recentSearches)
     if (results.results.isEmpty()) return BookSearchViewState.NoResults(results.query)
 
-    val livePlaybackState = livePlaybackState(currentBookId)
-    val topResult = results.results.first().toViewState(livePlaybackState)
+    val matches = results.results
+    val live =
+      matches.liveBook(currentBookId, playerController) {
+        (it as? BookSearchResult.Audiobook)?.book
+      }
+    val stored = remember(matches) { matches.map { it.toViewState() } }
+    val rows =
+      live?.replaceIn(stored, matches[live.index].toViewState(liveBook = live.book)) ?: stored
     return BookSearchViewState.Results(
-      topResult = topResult,
-      topResultPlaying = playState == PlayStateManager.PlayState.Playing(topResult.id),
+      topResult = rows.first(),
+      topResultPlaying = playState == PlayStateManager.PlayState.Playing(rows.first().id),
       groups = results.groups,
-      otherResults = results.results.drop(1).map { it.toViewState(livePlaybackState) },
+      otherResults = rows.subList(1, rows.size),
     )
-  }
-
-  // ux: the stored position of the playing book lags behind
-  @Composable
-  private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
-    if (currentBookId == null) return null
-    return remember(currentBookId) { playerController.livePlaybackStateFlow(currentBookId) }
-      .collectAsStateWithLifecycle(initialValue = null)
-      .value
   }
 
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -210,12 +206,8 @@ class BookSearchViewModel(
       val ebook = ebook(id)
       if (ebook != null) {
         navigator.goTo(Destination.Reader(ebook.uri))
-      } else if (currentBookStore.data.first() == id) {
-        playerController.playPause()
       } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStore.updateData { id }
-        playerController.play()
+        playerController.playPause(id)
       }
     }
   }
@@ -325,11 +317,11 @@ private val TagFields =
   )
 
 private fun BookSearchResult.toViewState(
-  livePlaybackState: LivePlaybackState?,
+  liveBook: Book? = null,
 ): SearchResultViewState {
   return when (this) {
     is BookSearchResult.Audiobook -> {
-      val book = livePlaybackState?.let(book::overlay) ?: book
+      val book = liveBook ?: book
       toViewState(book.toItemViewState(), book.category) { field -> field.text(book) }
     }
     is BookSearchResult.Ebook ->

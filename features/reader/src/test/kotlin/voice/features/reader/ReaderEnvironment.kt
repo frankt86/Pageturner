@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -33,7 +34,6 @@ import voice.core.data.EditionPlace
 import voice.core.data.ReaderSettings
 import voice.core.data.ReadingPace
 import voice.core.data.repo.BookRepository
-import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.PdfPages
 import voice.core.opds.komga.KomgaSync
@@ -53,7 +53,6 @@ internal class ReaderEnvironment(
   val settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings()))
   val speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F))
   val paceStore = ReadingPaceStore(MemoryDataStore(ReadingPace()))
-  val currentBookStore = CurrentBookStore(MemoryDataStore(null))
   val navigator = mockk<Navigator>(relaxUnitFun = true)
   val komgaSync =
     mockk<KomgaSync>(relaxUnitFun = true) { coEvery { newerPlace(any()) } returns null }
@@ -113,7 +112,6 @@ internal class ReaderEnvironment(
       readAloudVoice = readAloudVoice,
       bookRepository = bookRepository,
       playerController = playerController,
-      currentBookStore = currentBookStore,
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       uri = uri,
       start = start,
@@ -161,6 +159,7 @@ internal fun audiobook(vararg chapterNames: String): Book {
       BookContent(
         id = id,
         positionInChapter = 0,
+        status = BookCategory.NOT_STARTED,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(0),
         chapters = chapters.map { it.id },

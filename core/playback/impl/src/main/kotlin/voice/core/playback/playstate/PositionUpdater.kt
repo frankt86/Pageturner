@@ -13,9 +13,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
+import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.CommandEffect
 import voice.core.playback.PlaybackCoordinator
@@ -37,9 +41,16 @@ class PositionUpdater(
   private var updateJob: Job? = null
   private var applying = false
   private var ignoredPosition: PlaybackPosition? = null
-  @Volatile
-  internal var positionChanged = false
-    private set
+  private var unsaved: PositionWrite? = null
+
+  internal class PositionWrite(
+    val position: PlaybackPosition,
+    val update: (BookContent) -> BookContent,
+  )
+
+  @Volatile private var positionChanged = false
+
+  internal fun blocksImport(id: BookId) = positionChanged || coordinator.order.hasPositionChange(id)
 
   internal fun localCommand() {
     if (applying) return
@@ -57,10 +68,11 @@ class PositionUpdater(
     flushPosition()
   }
 
-  internal fun applySavedPosition(seek: () -> Unit) {
+  internal inline fun applySavedPosition(seek: () -> Unit) {
     applying = true
     try {
       seek()
+      unsaved = null
       ignoredPosition = player?.playbackPosition()
     } finally {
       applying = false
@@ -93,7 +105,7 @@ class PositionUpdater(
     newPosition: Player.PositionInfo,
     reason: Int,
   ) {
-    flushPosition()
+    flushPosition(explicitPosition = reason == Player.DISCONTINUITY_REASON_SEEK)
   }
 
   override fun onPlayWhenReadyChanged(
@@ -116,29 +128,69 @@ class PositionUpdater(
     reason: Int,
   ) {
     coordinator.onMediaItemChanged(mediaItem)
-    flushPosition()
+    flushPosition(
+      explicitPosition =
+        reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK ||
+          reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
+    )
   }
 
   @IgnorableReturnValue
-  private fun flushPosition(): Job? {
+  private fun flushPosition(explicitPosition: Boolean = false): Job? {
     if (applying) return null
-    val position = player?.playbackPosition() ?: return null
+    val player = player ?: return null
+    val position = player.playbackPosition() ?: return null
+    val ended = player.playbackState == Player.STATE_ENDED
     if (position == ignoredPosition) return null
     localCommand()
-    val (bookId, chapterId, positionInChapter) = position
+    val (_, chapterId, positionInChapter) = position
     val at = Clock.System.now()
-    return updateBook(bookId, CommandEffect.Position) { content ->
-      if (chapterId in content.chapters) {
-        content.copy(
-          currentChapter = chapterId,
-          positionInChapter = positionInChapter,
-          lastPlayedAt = at,
-        )
-      } else {
-        Logger.v("Media item not in the current book")
-        content
+    val write =
+      PositionWrite(position) { content ->
+        val index = content.chapters.indexOf(chapterId)
+        if (index >= 0) {
+          val saved =
+            when {
+              ended ->
+                content.withProgress(
+                  ReadingProgress.Finished.afterAppend(content.chapters.getOrNull(index + 1)),
+                )
+              explicitPosition ||
+                (content.status != BookCategory.FINISHED &&
+                  (content.currentChapter != chapterId ||
+                    content.positionInChapter != positionInChapter)) ->
+                content.withProgress(
+                  ReadingProgress.InProgress(BookPosition(chapterId, positionInChapter)),
+                )
+              else -> content
+            }
+          saved.copy(lastPlayedAt = at)
+        } else {
+          Logger.v("Media item not in the current book")
+          content
+        }
       }
+    unsaved = write
+    return save(write)
+  }
+
+  private fun save(write: PositionWrite): Job {
+    val id = write.position.bookId
+    return coordinator.order.save(id, CommandEffect.Position) {
+      val saved = saveProgress { bookRepo.updateBook(id, write.update) }
+      if (saved != null && unsaved === write) unsaved = null
     }
+  }
+
+  internal suspend fun saveForSync(playing: Boolean): Boolean {
+    if (playing) {
+      flushPositionNow()
+    } else {
+      val write = unsaved ?: return true
+      if (write.position != player?.playbackPosition()) return false
+      save(write).join()
+    }
+    return unsaved == null
   }
 
   @IgnorableReturnValue
@@ -148,13 +200,27 @@ class PositionUpdater(
     update: (BookContent) -> BookContent,
   ): Job {
     val repo = bookRepo
-    return coordinator.save(bookId, effect) {
+    return coordinator.order.save(bookId, effect) {
       val _ = saveProgress { repo.updateBook(bookId, update) }
     }
   }
 
   suspend fun flushPositionNow() {
     flushPosition()?.join()
+  }
+
+  internal suspend fun flushForFileChange(): Boolean {
+    val position = player?.playbackPosition() ?: return false
+    suspend fun saved(): Boolean {
+      val current = bookRepo.get(position.bookId) ?: return false
+      if (current.currentChapter.id != position.chapterId) return false
+      if (player?.playbackState == Player.STATE_ENDED)
+        return current.content.status == BookCategory.FINISHED
+      return current.positionInChapter == position.time
+    }
+    if (position == ignoredPosition || saved()) return true
+    flushPositionNow()
+    return saved()
   }
 
   fun saveAndRelease() {

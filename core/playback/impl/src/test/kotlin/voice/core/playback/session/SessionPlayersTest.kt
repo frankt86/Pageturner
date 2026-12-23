@@ -9,9 +9,12 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlin.test.Test
@@ -41,7 +44,11 @@ class SessionPlayersTest {
       every { state } returns readAloud
       every { stop() } answers { readAloud.value = null }
     }
-  private val voicePlayer = mockk<VoicePlayer>(relaxed = true)
+  private val audiobookListener = slot<Player.Listener>()
+  private val voicePlayer =
+    mockk<VoicePlayer>(relaxed = true) {
+      every { addListener(capture(audiobookListener)) } just Runs
+    }
   private val ebookPlayer = mockk<EbookPlayer>(relaxed = true)
   private val intent = Intent(context, Activity::class.java)
   private val audiobookActivity =
@@ -85,6 +92,20 @@ class SessionPlayersTest {
   }
 
   @Test
+  fun `an audiobook started in the app ends reading aloud`() = scope.runTest {
+    players.attach(session)
+    readAloud.value = readAloud()
+    runCurrent()
+
+    audiobookListener.captured.onPlayWhenReadyChanged(false, REASON)
+    assertSame<Player>(ebookPlayer, shown)
+
+    audiobookListener.captured.onPlayWhenReadyChanged(true, REASON)
+    assertSame<Player>(voicePlayer, shown)
+    verify(exactly = 1) { playback.stop() }
+  }
+
+  @Test
   fun `loading an ebook switches the player before the items are set`() = scope.runTest {
     players.attach(session)
     coEvery { playback.load(emma) } answers
@@ -125,3 +146,5 @@ class SessionPlayersTest {
       duration = Duration.ZERO,
     )
 }
+
+private const val REASON = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
