@@ -53,7 +53,7 @@ class DeleteBookViewModelTest {
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id)) { true }
 
   private val dispatcherProvider =
     DispatcherProvider(
@@ -133,7 +133,7 @@ class DeleteBookViewModelTest {
     runTest(dispatcher) {
       Robolectric.setupContentProvider(DocumentsProvider::class.java, AUTHORITY)
       val otherBook = BookId("other")
-      currentBookStore.updateData { otherBook }
+      currentBookStore.selectPlaying(otherBook)
 
       delete()
 

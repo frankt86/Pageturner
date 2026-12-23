@@ -1,225 +1,248 @@
 # Playback and sync
 
-The service owns the player and its live position. The app owns the writes that must survive a service restart.
-The repository holds the position that Voice reads on the next start.
+Check the [accepted limits](accepted-limits.md) when a finding looks like a playback or sync bug.
 
-- **Commands** use a short connection to the media session. Closing the connection leaves the player running.
-- **Readers** observe the live position without connecting. They can use the saved position while the service is absent.
-- **Sync** submits a proposed position. Playback checks local commands and writes for that book before it accepts the proposal.
+The listener opens book B while book A plays. The widget offers A and the headset controls A.
+If the listener pauses A before opening B, the widget can offer B while the headset still controls A.
 
-## Where to make a change
-
-| Change | Owner |
+| Question | Where to look |
 | --- | --- |
-| App or widget commands | [`PlayerControllerImpl`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlayerControllerImpl.kt) connects to the media session. |
-| Headset, car and notification commands | [`VoicePlayer`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/player/VoicePlayer.kt) handles commands from the session. |
-| Play, skip and bookmark decisions | [`PlaybackFacts.actionFor`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt) uses current facts from Media3. |
-| File positions and chapter marks | [`ChapterMarkPlayer`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/player/ChapterMarkPlayer.kt) and [`PlaybackItems.kt`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt) translate between the two. |
-| Pending commands, writes and loads | [`PlaybackCoordinator`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackCoordinator.kt) tracks each command by book and effect. It orders writes across service restarts. |
-| Progress from another device | [`RemoteProgressImpl`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressImpl.kt) checks each proposal and groups writes for unloaded books. |
-| Import conflicts | [`RemoteProgressRules.kt`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) compares commands, proposals and saved data without Media3. |
-| Importing progress for a loaded book | [`LoadedBookProgress`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt) saves the proposal and checks for local edits before updating the player. |
-| Moving the player after a save | [`ActivePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) checks the playlist and records the jump. |
-| Local changes on disk | [`PositionUpdater`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
-| Folder copies | [`FolderSync`](https://github.com/frankt86/Pageturner/blob/main/core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt) matches files and merges copies. |
+| Which book does the screen show? | The navigation destination names the book. |
+| Which book does Voice offer to resume? | [`CurrentBookStore`](https://github.com/frankt86/Pageturner/blob/main/core/data/api/src/main/kotlin/voice/core/data/store/CurrentBookStore.kt) keeps the selection on this device. |
+| Which book does the headset control? | [`ActivePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) exposes the player that the service owns. |
+| Where does playback resume after a restart? | [`BookRepositoryImpl`](https://github.com/frankt86/Pageturner/blob/main/core/data/impl/src/main/kotlin/voice/core/data/repo/BookRepositoryImpl.kt) reads the last saved position. |
+| Which positions does sync compare? | Folder sync compares the saved positions from each device. |
 
 ## Commands
 
-The app and widgets share the commands in `PlayerControllerImpl`. The notification, headset and car use the standard commands of the media session.
-A headset skip moves by the configured time. The chapter buttons in the app move between chapters.
+Pass the book ID and the action to [`PlayerController`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/PlayerController.kt).
+Let playback handle the switch.
 
-The app records its command with the original source. `CommandSourceResolver` excludes these controllers from external history.
-For an external command, `VoicePlayer` records the source from the session.
-Voice records one jump from `OtherDevice` when the player reaches the saved position.
-A failed write or a local command that prevents the jump adds no jump.
+- Opening an active book can select it when the player has no request to play. This requires no connection.
+- Play, settings and jumps from bookmarks or history name their target.
+  Voice checks the book and any target file before switching. A switch pauses the previous book.
+- The shortcut and ordinary widget controls require the same selection after a wait.
+  A widget that names a book can switch to it.
+- Pause, timer volume and resume after a shake act on the loaded book.
+- Removal and moves change the selection only if it still points to that book.
+  After a scan, folder sync can fill an empty selection with the last book the listener played.
 
-The controller decides whether to prepare the book before it sends a command.
-The service applies the same rules to commands from other controllers.
-Read the facts again after waiting for a connection or a load.
-App and widget commands keep their target book while the connection opens. A new playlist cancels delayed skips and automatic rewinds.
-After the book ends, both command paths [check the latest playlist](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt).
-If a scan added another file, Play continues from the old end.
+`CurrentBookStore` checks availability whenever it selects a new book.
+It checks any required selection and playback conditions in the same write.
+A headset can select the loaded book again only while that book stays active.
 
-| State | Command | Result |
-| --- | --- | --- |
-| Paused | Skip or bookmark | Move and stay paused. |
-| Playing | Skip or bookmark | Move and continue. Count no extra Play. |
-| Ended or failed | Skip, change chapter or jump | Clear the old play request before loading. Stay paused. |
-| Already loaded | Change speed, gain, volume or silence settings | Apply the setting without loading the book again. |
-| Different book | Change a setting or seek | Load that book without carrying over the previous play request. |
-| Ended | Play | Start at zero if the last item still ends the book. |
-| Error | Play | Retry at the live position if the file still matches. |
-| Interrupted | Pause | Stay paused when audio focus returns. |
+### How commands reach the player
 
-### Resetting a book
+[`PlayerControllerImpl`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlayerControllerImpl.kt)
+and the [widget](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/receiver/WidgetButtonReceiver.kt)
+share a short [MediaController connection](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/MediaControllerConnection.kt).
+The connection starts the service if necessary. Voice then calls the attached player directly on Main.
+Voice releases the connection five seconds after the last command. Playback continues.
+Commands that only need the loaded player can use it without connecting.
 
-Opening another book can change the selection while the player still holds the previous book.
-For “Not started yet”, `BookCategoryChanger` passes the marked book ID to `PlayerControllerImpl.resetBook`.
-The coordinator queues the reset after earlier writes for that book. Sync treats a reset as a position change.
-Voice uses the first chapter and speed from the locked record.
+[`PlaybackOrder`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackOrder.kt)
+orders commands and writes by book. The app owns the writes across service restarts.
+Each player owns its pending seeks. Replacing the playlist invalidates them even for the same book.
 
-A reset takes priority over pending Play and seek commands from the app and widgets for that book.
-Voice cancels pending commands and ignores new ones until the reset ends. The listener may need to press again.
-Settings for the loaded book and commands for other books can proceed.
-A new load still waits for earlier writes to its book.
-
-The player can report its old position while the reset saves. These readings wait in the write queue.
-A failed reset leaves them in order and leaves the player and history unchanged.
-After a successful save, Voice discards those readings and checks the active service without opening a controller.
-
-If the player holds the marked book, `ActivePlayback` pauses and loads the current playlist at the saved chapter.
-Loading the playlist cancels delayed skips and keeps chapter numbers in sync with the library.
-If a scan adds a prologue after the save, the book can appear in progress again.
-Voice waits up to five seconds for a connected controller to show the saved position.
-The wait ends early if the player moves again or the controller changes books.
-The session finds the requested chapter mark in the current playlist, even for delayed app commands.
-It accepts a start that matches the live position or restarts a finished book.
-Otherwise it uses the latest saved start.
-The selection and any other book keep their state.
-
-### When a command overlaps a sync
-
-Declare the effect when sending a command or saving a local change. `PlaybackCoordinator` tracks it while the command waits for a connection or a load.
-It tracks a local write until storage finishes, even after the command returns.
-A command for a different book can use the same connection.
-
-| Command while Voice saves the position of book A | Result |
+| When this happens | What happens to earlier work |
 | --- | --- |
-| Play or skip in A | Use the visible position in A. |
-| Play in B | Keep the saved progress of A. |
-| Change speed, volume, gain or silence settings | Keep the local settings and import the position. |
+| Jump to a bookmark or skip | Cancel a pending automatic rewind. Count each skip. |
+| Mark a book | Cancel pending position commands from the app and widget for that book. Discard old readings only after a successful save. |
+| Change speed or gain | Keep a pending position import. |
+| Switch books | Cancel pending commands for other books that need a connection. A command for the selection cannot switch back. |
 
-## Controller lifetime
+Commands that need a connection run in order for the same book.
+Check the selection, service and target again after waiting. A lost connection can require another tap.
 
-App and widget commands share one [controller connection](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/MediaControllerConnection.kt) on Main.
-The first command opens it. Overlapping commands keep it until they all finish.
-Voice waits five seconds after the last command so rapid taps can reuse the connection.
-The next command cancels that wait or opens a new connection.
-Releasing the controller leaves playback under the control of the service.
-Recording a sleep timer event uses the live or saved position without opening a connection.
-Selecting a different book needs no connection when the service is absent and no command is pending.
+Headsets, cars and notifications send standard commands through the media session.
+[`LibrarySessionCallback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/LibrarySessionCallback.kt)
+handles requests for books, chapter marks, search results and resumption.
+[`VoicePlayer`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/player/VoicePlayer.kt)
+resolves the external source when the command arrives. The app and widget supply their source directly.
+Pass the source to history and statistics together. A second command can change the latest history entry.
 
-## Reading live progress
+### Loads and jumps
 
-The playback service supplies the [live position](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LivePlayback.kt) while it runs.
-Opening the library or reading progress for a widget or sync does not start the service.
-These reads do not need a MediaController.
+Wait for any active import, register the load and wait for earlier writes to this book.
+Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
+Use [`PlaybackFacts`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
+to decide whether the player needs preparation. A skip can wait for the command to become available.
 
-A single read takes a fresh snapshot on Main.
-Without a matching player, the caller gets `null` and can use the saved position.
-A screen can keep observing while the service stops and starts again.
-The service detaches the live source before it releases the player.
+Voice stores a book ID, a file ID (`ChapterId`) and milliseconds in that file.
+[`PlaybackItems`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt)
+and [`ChapterMarkPlayer`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/player/ChapterMarkPlayer.kt)
+translate between file positions and chapter marks in Media3.
+A car can request a mark by file and mark index. If the mark disappeared, Voice uses the saved position.
 
-## Saving a position
+| Command | Result |
+| --- | --- |
+| Skip or jump within a book | Keep playing or stay paused. Count no extra Play. |
+| Next or Previous on a headset or in a car | Skip by the configured time. Forward stops at the next chapter. Back can cross chapters. |
+| Next in the app on the last chapter | Move to the end and stop. |
+| Jump after an error, at the end or into another book | Clear any old request to play. Stay paused. |
+| Change settings on the loaded book | Apply the settings without loading the book again. |
+| Play after an error | Retry at the live position if the item still matches. |
+| Play after the book ends | [Check the latest playlist](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt). Restart a finished book even if its length changed. Continue from the old end if the scan appended files. |
+| Pause during a call | Stay paused when audio focus returns. |
 
-`PositionUpdater` reads the player on Main when playback changes and every 30 seconds during playback.
-It gives the book, chapter, time and timestamp to the coordinator before the callback returns.
-The app owns these writes. Speed, gain and silence settings use the same queue.
-Each local write waits for the previous write for that book.
+### Book status and position
 
-When the service stops, it takes one last reading and releases the player without waiting for storage.
-A new load waits for local writes to that book and any active import before reading the start position.
-If Android stops the process before the write finishes, Voice resumes from the last saved position.
+[`ReadingProgress`](https://github.com/frankt86/Pageturner/blob/main/core/data/api/src/main/kotlin/voice/core/data/ReadingProgress.kt) has three states.
+Only `InProgress` carries a listening position. `NotStarted` resolves to the beginning and `Finished` to the end.
+Room keeps its existing file and offset columns. For a finished book, it writes the last file and a zero offset.
+Use `Book.currentChapter` and `Book.positionInChapter` to read the position with the latest durations.
+Play sets the status to current. Pause keeps it. A rewind to zero keeps the book current.
+The player reports completion at the end of the last file. Pausing in the last seconds keeps the book current.
 
-The [repository](https://github.com/frankt86/Pageturner/blob/main/core/data/impl/src/main/kotlin/voice/core/data/repo/BookRepositoryImpl.kt) protects changes with a lock on the IO dispatcher.
-The scanner applies its changes to the latest record under the same lock.
-This preserves progress that changed while the scanner read the files.
+The library passes the book ID and category to `markBook`.
+Read the active record under the repository lock. Use the live position during playback.
 
-## Three playback signals
-
-[`Player.playbackFacts()`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LivePlaybackStateSnapshot.kt) reads Media3 on Main. Voice does not store a second copy of the Media3 state.
-
-| Question | Signal | Use |
+| Category | Position after a manual change | Next Play |
 | --- | --- | --- |
-| Does the listener want playback? | `wantsPlayback` excludes an idle, failed or ended player. | Protect local progress during buffering or a call. |
-| Does time advance? | `isPlaying` comes from Media3. | Update the display every 250 ms while the matching book plays. |
-| Which button should Voice show? | `showsPauseButton` follows the Media3 button rule. | Keep Pause available during a call or TalkBack speech. |
+| `NOT_STARTED` | Start of the first file | Start at zero. |
+| `CURRENT` | Keep a current position. Start at zero after a finish or reset. | Resume there. |
+| `FINISHED` | Discard the position and show the end. | Start at zero. |
 
-The recorder measures listening time with its own clock.
-A call can stop the clock while playback remains requested. The listener can still pause the book.
-`LivePlaybackState` carries all three signals with the book, chapter, position, speed and any playback error.
-The screen uses the live position only when the book matches and the chapter still exists.
-`PlayStateManager` exposes playback intent for the loaded book. Only `PlayStateDelegatingListener` updates this state.
+Before finishing a series, Voice warns how many current books will lose their positions.
+A jump to a bookmark or chapter makes the book current at the chosen position.
+The [upgrade to version 74](https://github.com/frankt86/Pageturner/blob/main/core/data/impl/src/main/kotlin/voice/core/data/repo/internals/migrations/Migration73.kt)
+keeps existing categories and the exact positions of current books. It applies the old five-second rule once.
+If file lengths are missing, a started book stays current.
+
+A mark updates the playback timestamp and uses the local default speed if necessary.
+It waits for earlier writes and takes priority over pending Play and seek commands from the app and widget.
+Voice can ignore another such command until the mark finishes. Settings and other books can proceed.
+
+A failed save leaves the player, history and queued readings intact. After success, discard readings from the old position.
+If the player still holds the marked book, pause and reload at the saved position. Only a reset can record a jump.
+Marks keep the selection and start no service. Marking another book leaves playback alone.
+
+An ebook read aloud follows the same rules. `EbookPlayback.pauseForMark` stops the voice before the mark is saved,
+so it can't write its own place over it. A finished ebook starts over on the next Play.
+
+## Reading and saving progress
+
+[`LivePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LivePlayback.kt)
+reads Media3 on Main. A snapshot or subscription never opens a connection.
+Use [`Book.overlay`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/LivePlaybackState.kt)
+for the live position and speed only when the book matches and the file still exists.
+Otherwise use the saved book. Observers can stay active across service restarts.
+
+| [Signal](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LivePlaybackStateSnapshot.kt) | Use |
+| --- | --- |
+| `wantsPlayback` | Protect the position during buffering or a call. Exclude an idle, failed or ended player. |
+| `isPlaying` | Count listening time and refresh a visible position every 250 ms. |
+| `showsPauseButton` | Keep Pause available during interruptions such as TalkBack speech. |
+
+[`PositionUpdater`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt)
+takes a reading on playback changes, jumps and every 30 seconds during playback.
+It queues the write before the callback returns.
+Speed, gain and silence settings use the same queue. Change only the relevant fields on the latest record.
+
+When the service stops, it detaches the player, queues a final reading and stops measuring time.
+It releases the player without waiting for storage. A new service waits for pending writes before loading the book.
+If Android ends the process first, Voice can lose the last command or the time since the last save.
 
 ## Progress from another device
 
-Folder sync submits positions through [`RemoteProgress`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/RemoteProgress.kt) in `:core:playback:api`. The implementation lives in `:core:playback:impl`.
-A proposal contains the original book, target chapter, time in milliseconds and timestamp.
-Folder sync resolves the file number.
-Only playback converts these coordinates to a Media3 item and an offset.
+Folder sync submits proposals through [`RemoteProgress`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/RemoteProgress.kt).
+Include the original book, the proposed reading progress and its timestamp. Resolve a finish against the local files.
+Folder sync converts a file number.
 
-Each device keeps its own speed for each book. A speed change alone never changes the sync file.
-Voice ignores speeds in older files. It writes zero because older versions require the field and ignore zero.
-When the app loads a paused folder book to change a setting, it keeps the saved timestamp.
-Play and seek still update the timestamp.
+1. [Check](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) the files, original position, status and timestamp.
+   A load, playback request, pending local seek or position write can block the import.
+   A seek to the same position counts. A setting alone does not block the import.
+2. For a [loaded book](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt),
+   check the player and target on Main. The last chapter mark can end one millisecond before the file ends.
+   For [unloaded books](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressImpl.kt),
+   group writes by folder. Start no service and record no jump.
+3. Check each proposal again under the repository lock. Save before moving the player.
+   Cancellation before the final check stops a loaded import. After that check, finish the save and check playback again.
+4. Seek only if the same player still waits at the original position and the playlist allows the jump.
+   Record one `OtherDevice` seek when the player reaches the target.
+   If a local command intervenes, preserve the local position even if that requires another write.
 
-### Loaded book
-
-`PlaybackService` registers [`ActivePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) when it starts. The coordinator uses this handler until the service detaches it.
-`LoadedBookProgress` uses this handler to read the player and any connected controller. Sync cannot open or prolong a connection.
-
-1. Check the original chapter list, position and timestamp.
-2. Check pending saves, loads and conflicting commands for this book. Include commands that still wait for a connection.
-   Protect pending skips for the current playlist while the service reads the skip interval.
-   Check the player and any connected controller on Main. A command can reach either one first.
-3. Check the target against the playlist. The final chapter mark can end one millisecond before the file ends.
-4. Check the original data and pending request again under the repository lock.
-   Save the requested file time and timestamp before moving the player.
-5. Check the session, player, controller and playlist again. Seek only if the player is still paused at the original position.
-   If the service stopped, the next load reads the saved position.
-
-A rejected proposal or a storage error leaves the player and history unchanged.
-A local change or a write error can cause the next sync to submit the same proposal again.
-Each folder sync checks the current book independently. Voice keeps no record of earlier attempts.
-
-Cancellation before the final check stops the write.
-After that check, Voice finishes the write and updates the player even if sync stops.
-
-A local skip starts at the position the listener sees while the write waits.
-If a local command takes priority during the write, Voice saves the local position again.
-`PositionUpdater` ignores duplicate reports from Media3. A new local seek counts even at the same position.
-
-### Unloaded books
-
-Folder sync groups proposals by folder.
-Use one `updateBooks` call per group. Check each book again under the repository lock.
-This path starts no service and adds no history.
-The book selected in the app can differ from the book in the player.
-
-When folder sync first sets `lastPlayedAt`, Voice uses the same local default speed as the first Play.
-Before the first Play, Voice treats 1× as unset. It cannot tell whether the listener chose 1×.
-Voice keeps other speeds and every speed on books with a playback timestamp.
-
-`PlaybackCoordinator.loadBook` marks a load before Voice reads the start position.
-An import skips a book that already started loading.
-If a batch write started first, the load waits for that write.
-Keep network and folder access outside this lock.
-
-### Results
+For example, A pauses at 0:00. A tablet proposes 1:20. The listener skips forward 20 seconds during the save.
+The skip starts at the visible 0:00. Voice saves 0:20 and adds no jump to 1:20.
+If the listener starts B instead, A can keep the import without moving B.
 
 | Result | Meaning |
 | --- | --- |
-| `Applied` | Voice saved the position. |
-| `AlreadyCurrent` | The stored position matches the requested position. |
-| `LocalChange` | Local playback or a data change blocked the proposal. |
-| `Retry` | Voice could not map or save the proposal. Read fresh data on the next sync. |
+| `Applied` | Voice saved the proposal. A later local command can still change the position. |
+| `AlreadyCurrent` | The saved position and status already match. |
+| `LocalChange` | Local playback or a data change blocked the import. |
+| `Retry` | Read fresh data on the next sync. The files changed or the save failed. |
 
-An IO or SQLite error during a batch write gives each unconfirmed proposal in that batch `Retry`.
-Earlier successful writes keep their results.
-Folder sync reads the saved positions again before it updates its copies.
-Bookmark sync runs separately.
+## Folder sync
+
+[`FolderSync`](https://github.com/frankt86/Pageturner/blob/main/core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt)
+matches copies by ordered file names and sizes. Each device writes its own `.voice/sync-<device>.json`.
+Skip folders without write access. Keep entries for missing books, including books on a disconnected SD card.
+Compare positions within 1.5 seconds only for current books in the same file. Write the end for older readers.
+Older devices ignore the status field. For older files, infer the category from the position with the previous rules.
+Read back saved changes before exporting so a rejected import cannot appear as a local edit.
+
+[`SyncedBooks`](https://github.com/frankt86/Pageturner/blob/main/core/foldersync/src/main/kotlin/voice/core/foldersync/SyncedBooks.kt)
+compares timestamps separately for position, title, author, series, part, visibility and each bookmark.
+Device clocks can disagree. A local title edit during sync still permits a new author.
+Export custom values and explicit resets. Omit names that come from the files. Covers stay local.
+Match bookmarks by ID across copies. A newer edit can undo a deletion.
+Check the original bookmark before replacing or deleting it. Keep bookmarks that moved to other files.
+
+Speed stays local to each book and device. Ignore speeds in older files and write zero for older readers.
+A speed change alone preserves the sync file and playback timestamp.
+Voice treats 1× without a playback timestamp as unset. The first folder import then uses the last local speed.
+
+## History, statistics and the timer
+
+History keeps the source, original position and any target. Undo uses the original position.
+Offer Undo for chapter changes, bookmark jumps and seeks across files.
+A seek within one file needs a change of at least 30 seconds. Skip buttons never offer Undo.
+Voice keeps 250 recent events per book plus legacy timer bookmarks. History stays local.
+
+[`ListeningTime`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/ListeningTime.kt)
+uses a monotonic clock while Media3 plays. Buffering, interruptions and seeks add no listening time.
+Ten minutes at 2× count as ten minutes of listening and twenty minutes of audio.
+The [sleep timer](https://github.com/frankt86/Pageturner/blob/main/core/sleeptimer/impl/src/main/kotlin/voice/core/sleeptimer/SleepTimerImpl.kt)
+counts only listening time for a fixed duration. The chapter timer follows the chapter boundary.
+
+| Resume the same book after a six-minute pause | Result |
+| --- | --- |
+| [Local statistics](https://github.com/frankt86/Pageturner/blob/main/core/playback/impl/src/main/kotlin/voice/core/playback/stats/ListeningSessionRecorder.kt) | Start a second session. Pauses of up to five minutes keep the first session open. |
+| [History](https://github.com/frankt86/Pageturner/blob/main/features/bookmark/src/main/kotlin/voice/features/bookmark/history/HistoryTimeline.kt) | Show one card. A pause of 30 minutes starts a new card. |
+
+## File changes
+
+Use [`FileChangePlayback`](https://github.com/frankt86/Pageturner/blob/main/core/playback/api/src/main/kotlin/voice/core/playback/FileChangePlayback.kt)
+when files move or change. Discover files outside the lock. Defer changes during playback, loads or pending seeks.
+Retry after pause. Save the paused position before replacing files. A failed save keeps the old playlist.
+After success, discard old readings, clear stale undo targets and reload or unload the affected player.
+Resolve delayed headset commands against the replacement.
+
+- The [scanner](https://github.com/frankt86/Pageturner/blob/main/core/scanner/src/main/kotlin/voice/core/scanner/ProgressCarryOver.kt)
+  matches documents or ordered file names and sizes. Only one copy can claim a file.
+  On a split, bookmarks and history follow their files. Sessions and counts follow the last playback position.
+  A merge keeps the newest matching position. Custom metadata follows the same book.
+  Appending files reopens a finished book at the start of the first new file.
+  A duration change alone keeps the book finished.
+- The [ebook scanner](https://github.com/frankt86/Pageturner/blob/main/core/scanner/src/main/kotlin/voice/core/scanner/EbookScanner.kt)
+  matches documents or a file name and size too. The place, marks, edits and reading time follow the file.
+  A book that is read aloud moves with a later scan. A pair with an audiobook follows the audiobook.
+- [Audio series](https://github.com/frankt86/Pageturner/blob/main/core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
+  match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
+  New episodes reopen a finished series at the first new episode.
+  If the current episode disappears without a download, start the next episode.
+  If none follows, use the end of the last remaining episode.
+
+[`ScannedBookRepoImpl`](https://github.com/frankt86/Pageturner/blob/main/core/data/impl/src/main/kotlin/voice/core/data/repo/ScannedBookRepoImpl.kt)
+and [`FileChangeRepoImpl`](https://github.com/frankt86/Pageturner/blob/main/core/data/impl/src/main/kotlin/voice/core/data/repo/FileChangeRepoImpl.kt)
+check the original files and commit related changes together in Room. Publish cached values after the commit.
+The selection follows separately in DataStore. If the process stops between writes, the next scan checks the selection.
+It restores a unique match by file fingerprints and addition time or clears the stale selection.
 
 ## Tests
 
-Run `./gradlew :core:playback:impl:testDebugUnitTest` for the rules and Media3 integration.
-Run `./gradlew voiceUnitTest` for folder sync and the screens.
-
-- `PlaybackFactsTest` checks the rules without Android.
-- `RemoteProgressTest` checks command conflicts and timestamps without a player.
-- `VoicePlayerTest` sends commands through a media session. It also delays writes and injects errors.
-- `LivePlaybackStateFlowTest` checks interruptions, service restarts and progress updates.
-- `MediaControllerConnectionTest` checks connection reuse, cancellation and release after the last command.
-- `LibrarySessionCallbackTest` covers loads during imports.
-- `PositionUpdaterTest` checks that the next load waits for the final write.
-- `BookRepositoryImplTest` and `MediaScannerTest` cover concurrent changes during storage and scans.
-- `FolderSyncTest` checks acknowledgments, local changes and repeated imports.
+Run `./gradlew :core:playback:impl:testDebugUnitTest` for commands, live progress and Media3.
+Run `./gradlew voiceUnitTest` for all sources, storage and screens.
+Use `VoicePlayerFixture` to delay saves or replace a service in the `VoicePlayer*Test` classes.
+Use `MediaScannerTest` to check repeated scans.

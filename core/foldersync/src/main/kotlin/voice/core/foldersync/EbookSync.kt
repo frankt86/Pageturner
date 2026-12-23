@@ -52,7 +52,7 @@ internal class EbookSync(
         else latest
       if (newest != mine) {
         copies.forEach { copy ->
-          updates[copy.uri] = { it.takeOver(mine, newest, audiobook?.id?.value) }
+          updates[copy.uri] = { it.takeOver(copy, mine, newest, audiobook?.id?.value) }
         }
       }
       newest.withoutFilesNames(copies)

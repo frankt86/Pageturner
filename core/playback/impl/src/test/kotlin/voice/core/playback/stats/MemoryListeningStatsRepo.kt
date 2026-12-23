@@ -38,8 +38,8 @@ class MemoryListeningStatsRepo : ListeningStatsRepo {
     tallies += tally
   }
 
-  override suspend fun moveToBook(
-    from: List<BookId>,
+  override suspend fun moveEbook(
+    from: BookId,
     to: BookId,
   ) = error("Not used")
 }

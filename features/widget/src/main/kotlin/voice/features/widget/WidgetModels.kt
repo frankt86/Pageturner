@@ -7,7 +7,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -15,8 +14,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.ThemeColorScheme
@@ -142,11 +143,13 @@ internal fun nowPlayingBook(
 ): NowPlayingBook {
   val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
   val chapterNumber =
-    book.chapters.take(book.content.currentChapterIndex).sumOf { it.chapterMarks.count() } +
+    book.chapters.take(book.currentChapterIndex).sumOf { it.chapterMarks.count() } +
       book.currentChapter.chapterMarks.indexOf(book.currentMark) +
       1
   val speed = book.content.playbackSpeed
-  val position = book.position / MINUTE_MS * MINUTE_MS
+  val position =
+    if (book.category == BookCategory.FINISHED) book.duration
+    else book.position / MINUTE_MS * MINUTE_MS
   return NowPlayingBook(
     title = book.name,
     cover = book.coverUrl,
@@ -160,7 +163,7 @@ internal fun nowPlayingBook(
     duration = book.duration.milliseconds,
     speed = speed,
     playing = playing,
-    finished = !playing && book.finished(),
+    finished = !playing && book.category == BookCategory.FINISHED,
     sleepTimerEnd = sleepTimerEnd(sleepTimer, playing, book, now),
   )
 }
@@ -235,7 +238,7 @@ internal fun sleepTimerEnd(
     SleepTimerState.Enabled.WithEndOfChapter ->
       if (playing && book != null) {
         val leftInChapter =
-          (book.currentMark.endMs - book.content.positionInChapter).coerceAtLeast(0).milliseconds
+          (book.currentMark.endMs - book.positionInChapter).coerceAtLeast(0).milliseconds
         SleepTimerEnd.At(
           (now + leftInChapter / book.content.playbackSpeed.atSpeed()).roundToMinute(),
         )
@@ -257,7 +260,11 @@ internal fun shelfBooks(
 ): List<ShelfBook> {
   val audiobooks =
     books
-      .filter { !it.custom.hidden && !it.finished() && (it.position > 0 || it.id == currentBookId) }
+      .filter {
+        !it.custom.hidden &&
+          it.category != BookCategory.FINISHED &&
+          (it.category == BookCategory.CURRENT || it.id == currentBookId)
+      }
       .map { book ->
         val lastUsed =
           if (book.id == currentBookId) Long.MAX_VALUE
@@ -273,7 +280,7 @@ internal fun shelfBooks(
       }
   val reading =
     ebooks
-      .filter { it.available && !it.hidden && it.lastOpened > 0 && it.progress < EBOOK_FINISHED }
+      .filter { it.available && !it.hidden && it.category == BookCategory.CURRENT }
       .map { ebook ->
         ebook.lastOpened to
           ShelfBook(
@@ -305,10 +312,6 @@ private fun progress(
     0F
   }
 }
-
-// mirror: the same rule as [Book.category] uses for a finished book
-internal fun Book.finished(): Boolean =
-  position > 0 && position >= duration - 5.seconds.inWholeMilliseconds
 
 private fun Float.atSpeed(): Double = coerceAtLeast(0.1F).toDouble()
 

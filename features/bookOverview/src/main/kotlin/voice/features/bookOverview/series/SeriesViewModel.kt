@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -18,17 +17,18 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.features.bookOverview.overview.CurrentBook
 import voice.features.bookOverview.overview.LibraryBook
+import voice.features.bookOverview.overview.Series
 import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.inSeries
+import voice.features.bookOverview.overview.liveBook
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
@@ -64,21 +64,10 @@ class SeriesViewModel(
           ?: return null)
         .id
     val playState = remember { playStateManager.playStateFlow }.collectAsState().value
-    val livePlaybackState = livePlaybackState(currentBookId)
-    val seriesBooks =
-      remember(books, ebooks) {
-        (books.map(LibraryBook::Audiobook) + ebooks.map(LibraryBook::Ebook)).inSeries(name)
-      }
     val series =
-      remember(seriesBooks, livePlaybackState) {
-        seriesBooks
-          .map { book ->
-            if (book is LibraryBook.Audiobook && livePlaybackState != null) {
-              LibraryBook.Audiobook(book.book.overlay(livePlaybackState))
-            } else {
-              book
-            }
-          }
+      remember(books, ebooks) {
+        (books.map(LibraryBook::Audiobook) + ebooks.map(LibraryBook::Ebook))
+          .inSeries(name)
           .series()
           .singleOrNull()
       }
@@ -88,39 +77,60 @@ class SeriesViewModel(
       }
     }
     if (series == null) return null
-    val playingBook = series.books.find { playState == PlayStateManager.PlayState.Playing(it.id) }
+    val live =
+      series.books.liveBook(currentBookId, playerController) {
+        (it as? LibraryBook.Audiobook)?.book
+      }
+    // perf: only a change of category affects the covers, finished count or action
+    val header =
+      remember(series, live?.index, live?.book?.category) {
+        if (live == null || live.book.category == series.books[live.index].category) series
+        else
+          Series(
+            series.key,
+            series.name,
+            live.replaceIn(series.books, LibraryBook.Audiobook(live.book)),
+          )
+      }
+    val playingId = (playState as? PlayStateManager.PlayState.Playing)?.bookId
     val action =
-      (playingBook ?: series.inProgress ?: series.firstUnfinished)?.let { book ->
-        SeriesViewState.Action(
-          bookId = book.id,
-          part = book.seriesPart,
-          continues = book.category == BookCategory.CURRENT,
-          playing = book == playingBook,
-          ebook = book is LibraryBook.Ebook,
-        )
+      remember(header, playingId) {
+        val playingBook = header.books.find { it.id == playingId }
+        (playingBook ?: header.inProgress ?: header.firstUnfinished)?.let { book ->
+          SeriesViewState.Action(
+            bookId = book.id,
+            part = book.seriesPart,
+            continues = book.category == BookCategory.CURRENT,
+            playing = book.id == playingId,
+            ebook = book is LibraryBook.Ebook,
+          )
+        }
+      }
+    fun LibraryBook.row() =
+      SeriesViewState.Book(
+        // ux: the header names the author already
+        book =
+          toItemViewState().let {
+            if (it.author == series.author) it.copy(author = null) else it
+          },
+        part = seriesPart,
+        finished = category == BookCategory.FINISHED,
+        current = id == currentBookId,
+        playing = id == playingId,
+      )
+    val stored =
+      remember(series, currentBookId, playingId) {
+        series.books.map { it.row() }
       }
     return SeriesViewState(
       key = series.key,
       name = series.name,
       author = series.author,
-      covers = series.covers,
+      covers = header.covers,
       bookCount = series.books.size,
-      finishedCount = series.finishedCount,
+      finishedCount = header.finishedCount,
       action = action,
-      books =
-        series.books.map { book ->
-          SeriesViewState.Book(
-            // ux: the header names the author already
-            book =
-              book.toItemViewState().let {
-                if (it.author == series.author) it.copy(author = null) else it
-              },
-            part = book.seriesPart,
-            finished = book.category == BookCategory.FINISHED,
-            current = book.id == currentBookId,
-            playing = book == playingBook,
-          )
-        },
+      books = live?.replaceIn(stored, LibraryBook.Audiobook(live.book).row()) ?: stored,
     )
   }
 
@@ -129,23 +139,10 @@ class SeriesViewModel(
       val ebook = ebook(id)
       if (ebook != null) {
         navigator.goTo(Destination.Reader(ebook.uri))
-      } else if (currentBookStore.data.first() == id) {
-        playerController.playPause()
       } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStore.updateData { id }
-        playerController.play()
+        playerController.playPause(id)
       }
     }
-  }
-
-  // ux: the stored position of the playing book lags behind
-  @Composable
-  private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
-    if (currentBookId == null) return null
-    return remember(currentBookId) { playerController.livePlaybackStateFlow(currentBookId) }
-      .collectAsStateWithLifecycle(initialValue = null)
-      .value
   }
 
   internal fun onBookClick(id: BookId) {

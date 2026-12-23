@@ -3,6 +3,7 @@ package voice.features.readLog
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -20,12 +21,16 @@ internal fun book(
   series: String? = null,
   part: String? = null,
   hidden: Boolean = false,
+  status: BookCategory =
+    if (time == 0L && currentChapter == chapters.first().id) BookCategory.NOT_STARTED
+    else BookCategory.CURRENT,
 ): Book {
   val id = BookId(Uuid.random().toString())
   return Book(
     content =
       BookContent(
         positionInChapter = time,
+        status = status,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(addedAtMillis),
         chapters = chapters.map { it.id },

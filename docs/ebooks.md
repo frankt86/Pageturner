@@ -284,8 +284,9 @@ on while Pageturner is open and reads aloud. It turns off as usual once the read
 In Android Auto, your ebooks have their own lists. Pick one to have it read aloud from your place. The search finds
 ebooks too. The times shown are estimates from the length of the text.
 
-To stop after a time, pick a **Sleep timer** before you tap **Start reading**: 15, 30, 45 or 60 minutes, or the end of the
-chapter. Tap the chip again to turn it off. The timer starts with each start of reading aloud.
+To stop after a time, pick a **Sleep timer**: 15, 30, 45 or 60 minutes, or the end of the
+chapter. Tap the chip again to turn it off. The time only counts while the voice
+speaks, and a pause keeps what is left.
 
 Before a timed sleep timer stops, the voice fades out, like an audiobook does. Shake the phone while it fades to start the
 timer again. Shake it in the 30 seconds after it stopped to read on.

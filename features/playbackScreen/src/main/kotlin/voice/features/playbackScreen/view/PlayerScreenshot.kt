@@ -6,7 +6,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.kioskmode.KioskModeDemoData
+import voice.core.playback.history.PlaybackPosition
 import voice.core.ui.CoverTheme
 import voice.core.ui.VoiceTheme
 import voice.features.playbackScreen.BookPlayViewState
@@ -18,6 +20,7 @@ private fun PlayerScreenshot() {
   val book = KioskModeDemoData.echoesOfTomorrow
   val viewState =
     BookPlayViewState(
+      chapterStart = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
       chapterName = "The Signal",
       showPreviousNextButtons = true,
       title = book.title,

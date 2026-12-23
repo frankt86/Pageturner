@@ -13,7 +13,6 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlin.math.roundToInt
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -47,7 +46,6 @@ import voice.core.data.ReadingPace
 import voice.core.data.audiobookOf
 import voice.core.data.positionAt
 import voice.core.data.repo.BookRepository
-import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.PdfOpenException
 import voice.core.ebook.PdfProblem
@@ -143,7 +141,6 @@ class ReaderViewModel(
   private val readAloudVoice: ReadAloudVoice,
   private val bookRepository: BookRepository,
   private val playerController: PlayerController,
-  private val currentBookStore: CurrentBookStore,
   private val seekTimeStore: SeekTimeStore,
   @Assisted private val uri: Uri,
   @Assisted private val start: EditionPlace?,
@@ -366,20 +363,8 @@ class ReaderViewModel(
     scope.launch {
       val book = bookRepository.get(id) ?: return@launch
       val (chapter, time) = book.positionAt(place)
-      playerController.pauseIfCurrentBookDifferentFrom(id)
-      bookRepository.updateBook(id) {
-        it.copy(
-          currentChapter = chapter,
-          positionInChapter = time,
-          lastPlayedAt = Clock.System.now(),
-        )
-      }
-      // the player keeps the place of the book it has loaded and would write it back
-      if (currentBookStore.data.first() == id && playerController.livePlaybackState(id) != null) {
-        playerController.setPosition(time, chapter)
-      }
-      currentBookStore.updateData { id }
-      playerController.play()
+      playerController.setPosition(id, time, chapter)
+      playerController.playBook(id)
       navigator.goTo(Destination.Playback(id))
     }
   }

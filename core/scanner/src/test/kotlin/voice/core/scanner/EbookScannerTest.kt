@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
@@ -15,15 +18,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
+import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.OpdsSource
+import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.EbooksStore
 import voice.core.documentfile.FileBasedDocumentFile
+import voice.core.playback.EbookPlayback
+import voice.core.playback.EbookPlaybackState
 
 @RunWith(AndroidJUnit4::class)
 class EbookScannerTest {
@@ -46,12 +54,102 @@ class EbookScannerTest {
         ),
       ),
     )
-  private val scanner = EbookScanner(store, context)
+  private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
+  private val readAloud = MutableStateFlow<EbookPlaybackState?>(null)
+  private val ebookPlayback = mockk<EbookPlayback> { every { state } returns readAloud }
+  private val scanner = EbookScanner(store, context, stats, ebookPlayback)
+  private val moved = File(context.cacheDir, "moved/orbit.epub")
 
   @AfterTest
   fun tearDown() {
     coverFolder.deleteRecursively()
     customCoverFolder.deleteRecursively()
+    epubFile.delete()
+    moved.parentFile!!.deleteRecursively()
+  }
+
+  @Test
+  fun `a book whose file moved keeps its place, marks, name and reading time`() = runTest {
+    readInLibrary()
+    val before = store.data.first().single()
+    moveFile()
+
+    scanner.scan(listOf(FileBasedDocumentFile(moved)))
+
+    assertEquals(
+      expected = before.copy(uri = moved.toUri()),
+      actual = store.data.first().single(),
+    )
+    coVerify(exactly = 1) {
+      stats.moveEbook(from = BookId(epubFile.toUri()), to = BookId(moved.toUri()))
+    }
+  }
+
+  @Test
+  fun `a copy of a book that is still there starts fresh`() = runTest {
+    readInLibrary()
+    epubFile.copyTo(moved)
+
+    scanner.scan(listOf(FileBasedDocumentFile(epubFile), FileBasedDocumentFile(moved)))
+
+    val progress = store.data.first().associate { it.uri to it.progress }
+    assertEquals(
+      expected = mapOf(epubFile.toUri() to 0.4F, moved.toUri() to 0F),
+      actual = progress,
+    )
+    coVerify(exactly = 0) { stats.moveEbook(any(), any()) }
+  }
+
+  @Test
+  fun `another file with the same name doesn't take the place of a missing book`() = runTest {
+    readInLibrary()
+    moveFile()
+    moved.appendBytes(byteArrayOf(0))
+
+    scanner.scan(listOf(FileBasedDocumentFile(moved)))
+
+    val books = store.data.first().associateBy { it.uri }
+    assertEquals(expected = 0F, actual = books.getValue(moved.toUri()).progress)
+    assertEquals(expected = 0.4F, actual = books.getValue(epubFile.toUri()).progress)
+    assertFalse(books.getValue(epubFile.toUri()).available)
+  }
+
+  @Test
+  fun `a book that is read aloud moves with a later scan`() = runTest {
+    readInLibrary()
+    moveFile()
+    readAloud.value = mockk { every { book } returns epubFile.toUri() }
+    scanner.scan(listOf(FileBasedDocumentFile(moved)))
+    assertEquals(expected = epubFile.toUri(), actual = store.data.first().single().uri)
+
+    readAloud.value = null
+    scanner.scan(listOf(FileBasedDocumentFile(moved)))
+
+    val book = store.data.first().single()
+    assertEquals(expected = moved.toUri(), actual = book.uri)
+    assertEquals(expected = 0.4F, actual = book.progress)
+    assertTrue(book.available)
+  }
+
+  private suspend fun readInLibrary() {
+    store.updateData { ebooks -> ebooks.map { it.copy(opdsSource = null) } }
+    scanner.scan(listOf(FileBasedDocumentFile(epubFile)))
+    store.updateData { ebooks ->
+      ebooks.map {
+        it.copy(
+          position = EbookPosition(section = 2, offset = 7),
+          progress = 0.4F,
+          lastOpened = 1_000,
+          positionModified = 1_000,
+          customName = "Mine",
+          bookmarks = listOf(EbookPosition(section = 1)),
+        )
+      }
+    }
+  }
+
+  private fun moveFile() {
+    epubFile.copyTo(moved)
     epubFile.delete()
   }
 

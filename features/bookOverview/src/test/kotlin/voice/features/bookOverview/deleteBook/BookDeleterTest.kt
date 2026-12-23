@@ -84,7 +84,7 @@ class BookDeleterTest {
       navigator = navigator,
       playerController = mockk(relaxUnitFun = true),
       ebookPlayback = ebookPlayback,
-      currentBookStore = CurrentBookStore(MemoryDataStore(null)),
+      currentBookStore = CurrentBookStore(MemoryDataStore(null)) { true },
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       freeBookLibrary = freeBookLibrary,

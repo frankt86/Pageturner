@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 
@@ -13,7 +14,8 @@ class InLibraryTest {
 
   @Test
   fun `started and finished audiobooks and ebooks go on their shelves, unstarted ones stay out`() {
-    val finishedAudiobook = book(name = "Finished", time = 20_000, lastPlayedAtMillis = 5)
+    val finishedAudiobook =
+      book(name = "Finished", time = 20_000, lastPlayedAtMillis = 5, status = BookCategory.FINISHED)
     val startedAudiobook = book(name = "Started", time = 1_000, lastPlayedAtMillis = 3)
     val newAudiobook = book(name = "New", time = 0)
     val finishedEbook = ebook("finished", progress = 1F, lastOpened = 9)

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
+import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.ListeningSessionDao
 import voice.core.data.repo.internals.dao.ListeningTallyDao
 
@@ -55,12 +56,17 @@ internal constructor(
     tallyDao.add(tally.day, tally.bookId, tally.name, tally.number)
   }
 
-  override suspend fun moveToBook(
-    from: List<BookId>,
+  override suspend fun moveEbook(
+    from: BookId,
     to: BookId,
   ) {
-    if (from.isEmpty()) return
-    dao.moveToBook(from = from, to = to)
-    tallyDao.moveToBook(from = from, to = to)
+    dao.moveToBook(from = listOf(from), to = to)
+    tallyDao.moveToBook(from = listOf(from), to = to)
   }
+}
+
+internal suspend fun AppDb.moveStats(from: List<BookId>, to: BookId) {
+  if (from.isEmpty()) return
+  listeningSessionDao().moveToBook(from = from, to = to)
+  listeningTallyDao().moveToBook(from = from, to = to)
 }

@@ -147,8 +147,8 @@ class ReadingTimeRecorderTest {
 
     override suspend fun add(tally: ListeningTally) = error("Not used")
 
-    override suspend fun moveToBook(
-      from: List<BookId>,
+    override suspend fun moveEbook(
+      from: BookId,
       to: BookId,
     ) = error("Not used")
   }

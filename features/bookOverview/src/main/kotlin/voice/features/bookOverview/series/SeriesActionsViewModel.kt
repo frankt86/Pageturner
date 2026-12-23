@@ -17,13 +17,14 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
+import voice.core.playback.EbookPlayback
+import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
 import voice.features.bookOverview.bottomSheet.toDestination
-import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.LibraryBook
 import voice.features.bookOverview.overview.SeriesStackViewState
@@ -43,7 +44,8 @@ class SeriesActionsViewModel(
   private val repo: BookRepository,
   private val ebooksStore: EbooksStore,
   private val bookHider: BookHider,
-  private val bookCategoryChanger: BookCategoryChanger,
+  private val player: PlayerController,
+  private val ebookPlayback: EbookPlayback,
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
@@ -116,11 +118,11 @@ class SeriesActionsViewModel(
 
   private suspend fun markSeries(category: BookCategory) {
     val books = allLibraryBooks(repo, ebooksStore).inSeries(name).filter { it.category != category }
-    books.filterIsInstance<LibraryBook.Audiobook>().forEach {
-      bookCategoryChanger.change(it.id, category)
-    }
+    books.filterIsInstance<LibraryBook.Audiobook>().forEach { player.markBook(it.id, category) }
+    val ebooks = books.filterIsInstance<LibraryBook.Ebook>()
+    ebooks.forEach { ebookPlayback.pauseForMark(it.ebook.uri, category) }
     val now = System.currentTimeMillis()
-    ebooksStore.update(books.filterIsInstance<LibraryBook.Ebook>().map { it.id }) {
+    ebooksStore.update(ebooks.map { it.id }) {
       it.withCategory(category, now)
     }
   }

@@ -31,6 +31,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.isFreeEbook
 import voice.core.logging.api.Logger
+import voice.core.playback.EbookPlayback
 import voice.core.scanner.customEbookCoversFolder
 import voice.core.strings.R as StringsR
 import voice.features.bookOverview.bottomSheet.BookSource
@@ -64,6 +65,7 @@ class EbookActionsViewModel(
   private val bookSelectionRequests: BookSelectionRequests,
   private val bookDeleter: BookDeleter,
   private val freeBooks: LibraryFreeBooks,
+  private val ebookPlayback: EbookPlayback,
   @Assisted private val uri: Uri,
 ) {
 
@@ -181,6 +183,7 @@ class EbookActionsViewModel(
   }
 
   internal fun onStatusChange(category: BookCategory) {
+    ebookPlayback.pauseForMark(uri, category)
     val now = System.currentTimeMillis()
     update { it.withCategory(category, now) }
   }
