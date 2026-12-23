@@ -210,8 +210,8 @@ class SeriesViewModelTest {
 
   @Test
   fun `playback updates one row and finishing a book changes the series action`() = runTest {
-    val first = book(series = "Saga", part = "1", time = 0, id = BookId("abs://item/part1"))
-    val second = book(series = "Saga", part = "2", time = 0, id = BookId("abs://item/part2"))
+    val first = book(series = "Saga", part = "1", time = 0, id = BookId("podcast://series/part1"))
+    val second = book(series = "Saga", part = "2", time = 0, id = BookId("podcast://series/part2"))
     books.value = listOf(second, first)
     currentBookStore.updateData { first.id }
     val playback = MutableStateFlow<LivePlaybackState?>(null)

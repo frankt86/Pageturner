@@ -849,7 +849,7 @@ class BookOverviewViewModelTest {
           name = "First",
           series = "Saga",
           part = "1",
-          time = 20_000,
+          status = BookCategory.FINISHED,
           lastPlayedAt = Instant.fromEpochSeconds(1),
         )
       val reading = ebook(lastOpened = 2_000).copy(series = "Saga", customPart = "2")
@@ -1459,7 +1459,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `audiobook 2 of a series completed, book 3 is an ebook, continue shows the ebook with up next`() =
     runTest {
-      val second = book(series = "Saga", part = "2", time = 20_000)
+      val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
       val third =
         Ebook(
           uri = mockk(),
