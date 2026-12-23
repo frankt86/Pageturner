@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 74,
-    "identityHash": "abe6005c91170cf98c013f63519d1c4b",
+    "identityHash": "ac68fb45726fe742f9eeea0eb1687437",
     "entities": [
       {
         "tableName": "chapters2",
@@ -533,7 +533,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'abe6005c91170cf98c013f63519d1c4b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ac68fb45726fe742f9eeea0eb1687437')"
     ]
   }
 }
