@@ -185,8 +185,9 @@ class WidgetModelsTest {
     val started = book().update { it.copy(status = BookCategory.CURRENT) }
     val finished =
       book(positionInChapter = 5_000).update { it.copy(status = BookCategory.FINISHED) }
-    val shelf = shelfBooks(listOf(started, finished), currentBookId = null, playing = false)
-    assertEquals(listOf(started.id), shelf.map { it.id })
+    val shelf =
+      shelfBooks(listOf(started, finished), emptyList(), currentBookId = null, playing = false)
+    assertEquals(listOf(ShelfTarget.Audiobook(started.id)), shelf.map { it.target })
   }
 
   @Test
