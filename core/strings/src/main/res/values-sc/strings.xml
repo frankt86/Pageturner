@@ -6,7 +6,7 @@
     <string name="book.category.action.mark_not_started">Marca comente galu no incumintzadu</string>
     <string name="book.delete.bottom_sheet.title">Iscantzella su libru</string>
     <string name="book.delete.dialog.confirm_files">Iscantzella sos documentos meos</string>
-    <string name="book.delete.dialog.message">Custu iscantzellat pro semper sos documentos dae su dispositivu tuo. No los as a pòdere recuperare.</string>
+    <string name="book.delete.dialog.message">Custu iscantzellat pro semper sos documentos dae su dispositivu tuo. Non los as a pòdere recuperare.</string>
     <string name="book.delete.dialog.title">Iscantzella su libru</string>
     <plurals name="book.delete.dialog.title_count">
         <item quantity="one">Iscantzella %d libru</item>
@@ -17,7 +17,7 @@
         <item quantity="other">No est istadu possìbile iscantzellare %d libros</item>
     </plurals>
     <string name="book.download.action">Iscàrriga</string>
-    <string name="book.download.failed">S\'iscarrigamentu no est acabbadu</string>
+    <string name="book.download.failed">S\'iscarrigamentu no at funtzionadu</string>
     <string name="book.download.progress">%1$s de %2$s</string>
     <string name="book.download.remove">Boga s\'iscarrigamentu</string>
     <string name="book.download.retry">Torra a iscarrigare</string>
@@ -96,7 +96,7 @@
     <string name="common.dialog.confirm">Cunfirma</string>
     <string name="common.error.generic.message">B\'at àpidu carchi problema 😢</string>
     <string name="common.error.generic.retry">Torra a proare</string>
-    <string name="cover.crop.hint">Trìsina pro mòere. Imprea duos pòddighes o trìsina un\'àngulu pro cambiare sa mannària.</string>
+    <string name="cover.crop.hint">Traga pro mòere. Imprea duos pòddighes o traga un\'àngulu pro cambiare sa mannària.</string>
     <string name="cover.crop.title">Mùtzina sa cobertedda</string>
     <string name="cover.search.download_failed">Non faghet a iscarrigare custa cobertedda. Proa cun un\'àtera.</string>
     <string name="cover.search.hint">Chirca una cobertedda</string>
@@ -125,10 +125,10 @@
     <string name="folder.add.action.folder">Issèbera una cartella</string>
     <string name="folder.add.action.opds">Iscàrriga dae unu catàlogu</string>
     <string name="folder.add.help.answer.no_files">Galu perunu audiolibru</string>
-    <string name="folder.add.help.answer.not_found">No los agato</string>
+    <string name="folder.add.help.answer.not_found">Non los agato</string>
     <string name="folder.add.help.answer.other_app">Sunt in un\'àtera aplicatzione</string>
     <string name="folder.add.help.computer">Tenes galu libros in s\'elaboradore? Còpia·los in antis in su telèfonu tuo, pro esèmpiu in sa cartella Audiobooks o Documents.</string>
-    <string name="folder.add.help.download">Android non permitit a sas aplicatziones de abèrrere deretu sa cartella Download. Issèbera una cartella a intro de cussa.</string>
+    <string name="folder.add.help.download">Android non permitit a sas aplicatziones de abèrrere deretu sa cartella Download. Issèbera una cartella in intro de cussa.</string>
     <string name="folder.add.help.no_files">Pageturner ti faghet ascurtare sos documentos de audiolibros de su telèfonu tuo. LibriVox nde tenet mìgias chi podes iscarrigare de badas.</string>
     <string name="folder.add.help.other_app">Sos libros de aplicatziones comente Audible o Spotify si podent ascurtare petzi in cussas aplicatziones. Pageturner ti faghet ascurtare documentos de audiolibros, comente MP3 o M4B.</string>
     <string name="folder.add.help.title">No as agatadu sos libros tuos?</string>
@@ -179,7 +179,7 @@
         <item quantity="other">Parent %d libros</item>
     </plurals>
     <plurals name="folder.review.show_more">
-        <item quantity="one">Mustra·nde àteros %d</item>
+        <item quantity="one">Mustra·nde %d àteru</item>
         <item quantity="other">Mustra·nde àteros %d</item>
     </plurals>
     <string name="folder.review.split_result">Cada unu de custos divenit unu libru: %s</string>
@@ -219,7 +219,7 @@
     <string name="free_books.in_library">In sa biblioteca tua</string>
     <string name="free_books.language">Limba de sos libros</string>
     <string name="free_books.public_domain">De badas e de domìniu pùblicu.</string>
-    <string name="free_books.sample.play">Riprodue un\'estratu</string>
+    <string name="free_books.sample.play">Reprodue un\'estratu</string>
     <string name="free_books.sample.stop">Firma s\'estratu</string>
     <string name="free_books.search.empty">Perunu audiolibru de badas agatadu pro “%s”.</string>
     <string name="free_books.search.hint">Chirca tìtulu o autore</string>
@@ -230,7 +230,7 @@
     <string name="free_books.series.explicit">Esplìtzitu</string>
     <string name="free_books.series.podcast">Unu podcast de badas. Sos episòdios podent cuntènnere publitzidade.</string>
     <string name="free_books.series.search.empty">Peruna sèrie àudio agatada pro “%s”.</string>
-    <string name="free_books.series.subtitle">Teatru a sa ràdiu e istòrias, episòdiu a pustis de episòdiu</string>
+    <string name="free_books.series.subtitle">Teatru radiofònicu e istòrias, episòdiu cun episòdiu</string>
     <string name="free_books.subtitle">Clàssicos lèghidos dae sos voluntàrios de LibriVox</string>
     <string name="free_books.tab.audiobooks">Audiolibros</string>
     <string name="free_books.tab.ebooks">Libros eletrònicos</string>
@@ -251,8 +251,8 @@
     </plurals>
     <string name="history.event.shook">Telèfonu iscutzinadu pro sighire a ascurtare</string>
     <plurals name="history.event.skipped_ahead">
-        <item quantity="one">Brincadu in antis %d borta</item>
-        <item quantity="other">Brincadu in antis %d bortas</item>
+        <item quantity="one">Brincadu a in antis %d borta</item>
+        <item quantity="other">Brincadu a in antis %d bortas</item>
     </plurals>
     <string name="history.event.sleep_timer_ended">Temporizadore de suspensione acabbadu</string>
     <string name="history.event.sleep_timer_on">Temporizadore de suspensione ativadu</string>
@@ -282,9 +282,9 @@
     <string name="library.category.not_started.title">Galu no incumintzadu</string>
     <string name="library.continue_listening">Sighi a ascurtare</string>
     <string name="library.continue_reading">Sighi a lèghere</string>
-    <string name="library.empty.add_first_book">Agiunghimus sa cartella de libros tua in manera chi potzas incumintzare a ascurtare o a lèghere!</string>
+    <string name="library.empty.add_first_book">Agiungamus sa cartella de libros tua in manera chi potzas incumintzare a ascurtare o a lèghere!</string>
     <string name="library.empty.title">Perunu libru agatadu</string>
-    <string name="library.empty.message">Pageturner non agatat perunu libru in sas cartellas tuas. Controlla si sos documentos bi sunt galu o agiunghe una cartella.</string>
+    <string name="library.empty.message">Pageturner no agatat perunu libru in sas cartellas tuas. Controlla si sos documentos bi sunt galu o agiunghe una cartella.</string>
     <string name="library.empty.start.message">Incumintza cun unu clàssicu de badas, o issèbera sa cartella cun sos audiolibros tuos.</string>
     <string name="library.empty.start.title">Galu nudda inoghe</string>
     <string name="library.empty.action">Mustra sas cartellas</string>
@@ -353,7 +353,7 @@
     <string name="library.selection.show">Mustra</string>
     <string name="library.series.hidden.message">As cuadu %1$s</string>
     <string name="library.storage_permission_bug.action">Dae su permissu</string>
-    <string name="library.storage_permission_bug.message">Pro unos cantos dispositivos, un\'aplicatzione de sistema non tenet s\'autorizatzione netzessària pro atzèdere a sa memòria esterna. Bisòngiat a tènnere custu atzessu pro chi Pageturner potzat lèghere sos audiolibros tuos.</string>
+    <string name="library.storage_permission_bug.message">Pro unos cantos dispositivos, un\'aplicatzione de sistema non tenet su permissu netzessàriu pro atzèdere a sa memòria esterna. Bisòngiat a tènnere custu atzessu pro chi Pageturner potzat lèghere sos audiolibros tuos.</string>
     <string name="library.storage_permission_bug.title">Permissu netzessàriu</string>
     <string name="login.password">Crae</string>
     <string name="login.password.hide">Cua sa crae</string>
@@ -403,15 +403,15 @@
     <string name="listening_stats.month">Mese</string>
     <string name="listening_stats.most_listened">Su prus ascurtadu</string>
     <string name="listening_stats.name.afternoon">Ascurtas a merie</string>
-    <string name="listening_stats.name.afternoon_reason">%s de s\'ascurtu tuo est a merie</string>
-    <string name="listening_stats.name.audiomaniac">Non ti nde istracas de ascurtare</string>
-    <string name="listening_stats.name.audiomaniac_reason">%s in una die mèdia</string>
+    <string name="listening_stats.name.afternoon_reason">Su %s de s\'ascurtu tuo est a merie</string>
+    <string name="listening_stats.name.audiomaniac">Non ti nd\'istracas de ascurtare</string>
+    <string name="listening_stats.name.audiomaniac_reason">%s a sa die, in mèdia</string>
     <string name="listening_stats.name.commuter">Ascurtas andende a traballare</string>
-    <string name="listening_stats.name.commuter_reason">A mangianu e a merie tardu, in sas dies de traballu</string>
+    <string name="listening_stats.name.commuter_reason">A mangianu e a merie a tardu, in sas dies de traballu</string>
     <string name="listening_stats.name.early_bird">Ti nde pesas chitzo</string>
-    <string name="listening_stats.name.early_bird_reason">%s de s\'ascurtu tuo est in antis de sas 9 de mangianu</string>
+    <string name="listening_stats.name.early_bird_reason">Su %s de s\'ascurtu tuo est in antis de sas 9 de mangianu</string>
     <string name="listening_stats.name.evening">Ascurtas a sero</string>
-    <string name="listening_stats.name.evening_reason">%s de s\'ascurtu tuo est a sero</string>
+    <string name="listening_stats.name.evening_reason">Su %s de s\'ascurtu tuo est a sero</string>
     <string name="listening_stats.name.habit">Tenes sos avesos tuos</string>
     <string name="listening_stats.name.habit_reason">As ascurtadu cada die</string>
     <string name="listening_stats.name.juggler">Ascurtas prus libros paris</string>
@@ -422,18 +422,18 @@
     <string name="listening_stats.name.marathon">Ascurtas a longu</string>
     <string name="listening_stats.name.marathon_reason">%s chene pàusa</string>
     <string name="listening_stats.name.morning">Ascurtas a mangianu</string>
-    <string name="listening_stats.name.morning_reason">%s de s\'ascurtu tuo est a mangianu</string>
-    <string name="listening_stats.name.night_owl">Ses unu pugione de note</string>
-    <string name="listening_stats.name.night_owl_reason">%s de s\'ascurtu tuo est a de note</string>
-    <string name="listening_stats.name.speedster">Ascurtas a totu lestresa</string>
+    <string name="listening_stats.name.morning_reason">Su %s de s\'ascurtu tuo est a mangianu</string>
+    <string name="listening_stats.name.night_owl">Ti corcas a tardu</string>
+    <string name="listening_stats.name.night_owl_reason">Su %s de s\'ascurtu tuo est a de note</string>
+    <string name="listening_stats.name.speedster">Ascurtas a sa lestra</string>
     <string name="listening_stats.name.speedster_reason">Ascurtas a %s</string>
     <string name="listening_stats.name.weekend">Ascurtas in su fine de chida</string>
-    <string name="listening_stats.name.weekend_reason">%s de s\'ascurtu tuo est su sàbadu e su domìnigu</string>
+    <string name="listening_stats.name.weekend_reason">Su %s de s\'ascurtu tuo est su sàbadu e sa domìniga</string>
     <string name="listening_stats.part.afternoon">Merie</string>
     <string name="listening_stats.part.evening">Sero</string>
     <string name="listening_stats.part.morning">Mangianu</string>
     <string name="listening_stats.part.night">Note</string>
-    <string name="listening_stats.saved_at">aorradu a %s</string>
+    <string name="listening_stats.saved_at">de rispàrmiu a %s</string>
     <plurals name="listening_stats.streak.days">
         <item quantity="one">%d die</item>
         <item quantity="other">%d dies</item>
@@ -447,7 +447,7 @@
     <string name="listening_stats.stretch">chene pàusa</string>
     <string name="listening_stats.this_month">Custu mese</string>
     <string name="listening_stats.this_week">Custa chida</string>
-    <string name="listening_stats.this_year">Custu annu</string>
+    <string name="listening_stats.this_year">Ocannu</string>
     <string name="listening_stats.title">Su chi as ascurtadu</string>
     <string name="listening_stats.week">Chida</string>
     <string name="listening_stats.when">Cando ascurtas</string>
@@ -495,7 +495,7 @@
     <string name="opds.feed.error">Custa pàgina no est carrigada</string>
     <string name="opds.feed.search">Chirca in custu catàlogu</string>
     <string name="opds.title">Catàlogos de libros eletrònicos</string>
-    <string name="playback.action.fast_forward">In antis lestru</string>
+    <string name="playback.action.fast_forward">A in antis lestru</string>
     <string name="playback.action.pause">Pàusa</string>
     <string name="playback.action.play">Reprodue</string>
     <string name="playback.action.rewind">Torra in segus</string>
@@ -510,12 +510,12 @@
     <string name="playback.chapter.previous">Rasta anteposta</string>
     <string name="playback.chapter.unnamed">Capìtulu %1$d</string>
     <string name="playback.chapters.title">Capìtulos</string>
-    <string name="playback.error.format">Pageturner non suportat custu formatu àudio.</string>
+    <string name="playback.error.format">Pageturner non suportat custu formadu àudio.</string>
     <string name="playback.error.generic">Pageturner non ti podet fàghere ascurtare custu libru.</string>
     <string name="playback.error.local_file">Pageturner non podet abèrrere su documentu àudio. Controlla si b\'est galu.</string>
     <string name="playback.error.network">Non faghet a si connètere a su serbidore. Controlla sa connessione a ìnternet.</string>
     <string name="playback.jump_back">Torra a %1$s</string>
-    <string name="playback.jump_back.chapter">Torra a cap. %1$d · %2$s</string>
+    <string name="playback.jump_back.chapter">Torra a su cap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Brinca su mudìmene</string>
     <string name="playback.option.volume_boost">Crèschida de volùmene</string>
     <string name="playback.read_ebook">Leghe su libru eletrònicu</string>
@@ -707,9 +707,9 @@
     <string name="reader.progress.visibility.on_tap">Cando tocas</string>
     <string name="reader.protection">Tocos pro isballu</string>
     <string name="reader.publisher_styles">Istile de su libru</string>
-    <string name="reader.publisher_styles.summary">Mantenet sos caràteres e su formatu de su libru. Càmbiant petzi sa mannària de su testu e sos colores.</string>
+    <string name="reader.publisher_styles.summary">Mantenet sos caràteres e su formadu de su libru. Càmbiant petzi sa mannària de su testu e sos colores.</string>
     <string name="reader.read_aloud">Leghe a boghe arta</string>
-    <string name="reader.read_aloud_unavailable">Sa letura a boghe arta no est disponìbile in custu dispositivu</string>
+    <string name="reader.read_aloud_unavailable">Sa letura a boghe arta no est a disponimentu in custu dispositivu</string>
     <string name="reader.reading_mode">Modalidade de letura</string>
     <string name="reader.reading_mode.pages">Pàginas</string>
     <string name="reader.reading_mode.scroll">Iscurrimentu</string>
@@ -782,7 +782,7 @@
     <string name="reader.volume_keys">Gira sas pàginas cun sos butones de su volùmene</string>
     <string name="reader.word_spacing">Ispàtziu intre sas paràulas</string>
     <string name="series.continue">Sighi</string>
-    <string name="series.continue_book">Sighi su libru %s</string>
+    <string name="series.continue_book">Sighi cun su libru %s</string>
     <string name="series.join.action">Uni in unu libru ebbia</string>
     <string name="series.join.confirm.action">Uni</string>
     <string name="series.join.confirm.text">Sos nùmenes e sas coberteddas chi as postu s\'ant a pèrdere.</string>
@@ -823,7 +823,7 @@
     <string name="settings.appearance.title">Aspetu</string>
     <string name="settings.auto_sleep_timer.end.label">Ora de fine</string>
     <string name="settings.auto_sleep_timer.start.label">Ora de cumintzu</string>
-    <string name="settings.auto_sleep_timer.summary">Allughe unu temporizadore de suspensione cando sa riprodutzione incumintzat intre sas %1$s e sas %2$s</string>
+    <string name="settings.auto_sleep_timer.summary">Allughe in automàticu unu temporizadore de suspensione cando sa riprodutzione incumintzat intre sas %1$s e sas %2$s</string>
     <string name="settings.auto_sleep_timer.title">Temporizadore de suspensione automàticu</string>
     <string name="settings.library.folders.summary">Manìgia sas cartellas in ue Pageturner chircat libros</string>
     <string name="settings.library.layout.grid">Grìllia</string>
@@ -834,10 +834,10 @@
     <string name="settings.playback.auto_rewind.off">Disativadu</string>
     <string name="settings.playback.auto_rewind.summary">Torrat unu pagu in segus cando sighis, gasi non perdes su filu</string>
     <string name="settings.playback.auto_rewind.title">Torra in segus in automàticu</string>
-    <string name="settings.playback.lock_screen_slider.summary">Trìsina in su capìtulu dae s\'ischermu de blocu e dae sa notìfica. Disativa·lu pro chi unu tocu pro isbàlliu non ti fatzat pèrdere in ue fias.</string>
+    <string name="settings.playback.lock_screen_slider.summary">Traga in su capìtulu dae s\'ischermu de blocu e dae sa notìfica. Disativa·lu pro chi unu tocu pro isbàlliu non ti fatzat pèrdere in ue fias.</string>
     <string name="settings.playback.lock_screen_slider.title">Cursore in s\'ischermu de blocu</string>
     <string name="settings.playback.seek_time.summary">Cantu brincant su torrare in segus e s\'andare a in antis</string>
-    <string name="settings.playback.seek_time.title">Tempus de brincare</string>
+    <string name="settings.playback.seek_time.title">Durada de su brincu</string>
     <string name="settings.support.faq.title">Preguntas fitianas</string>
     <string name="settings.support.get_support.title">Pedi agiudu</string>
     <string name="settings.support.report_issue.title">Sinnala unu problema</string>
@@ -849,13 +849,13 @@
     <string name="sleep_timer.dialog.action.decrement">Prus curtzu</string>
     <string name="sleep_timer.dialog.action.increment">Prus longu</string>
     <string name="sleep_timer.dialog.minutes_short">min</string>
-    <string name="sleep_timer.dialog.shake_hint">Iscùtzina su telèfonu mentras su sonu si nch\'est istudende, o sighi a ascurtare deretu a pustis, pro torrare a aviare su temporizadore.</string>
+    <string name="sleep_timer.dialog.shake_hint">Iscùtzina su telèfonu in s\'ìnteri chi su sonu si nch\'est istudende, o sighi a ascurtare deretu a pustis, pro torrare a aviare su temporizadore.</string>
     <string name="sleep_timer.dialog.title">Temporizadore de suspensione</string>
     <string name="sleep_timer.end_of_chapter">Fine de capìtulu</string>
     <string name="time.relative.last_night">Eris a de note</string>
-    <string name="time.relative.this_afternoon">Oe a merie</string>
-    <string name="time.relative.this_evening">Oe a sero</string>
-    <string name="time.relative.this_morning">Oe a mangianu</string>
+    <string name="time.relative.this_afternoon">Custu merie</string>
+    <string name="time.relative.this_evening">Custu sero</string>
+    <string name="time.relative.this_morning">Custu mangianu</string>
     <string name="time.relative.yesterday">Eris</string>
     <string name="widget.chapter">Cap. %1$d · %2$s</string>
     <string name="widget.chapter_counter">Cap. %1$d de %2$d</string>
