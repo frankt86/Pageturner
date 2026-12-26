@@ -429,7 +429,17 @@ class ReadAloudPlayback(
     var start = sentenceStart(section.text, target)
     if (section === loaded.section && length > 0 && start <= from) {
       val current = nextSentence(section.text, from)
-      start = current?.let { nextSentence(section.text, it.last + 1)?.first } ?: from
+      start = current?.let { nextSentence(section.text, it.last + 1)?.first } ?: section.text.length
+    }
+    if (length > 0 && nextSentence(section.text, start) == null) {
+      // order: reading on from the end of a chapter would turn the chapter timer off and pause
+      val next = firstText(loaded.book, section.index + 1, 0)
+      if (next != null) {
+        section = next.first
+        start = next.second
+      } else if (start == section.text.length) {
+        start = from
+      }
     }
     loaded.moveTo(section, start)
   }
