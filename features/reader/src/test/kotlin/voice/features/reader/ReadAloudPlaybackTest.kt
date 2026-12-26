@@ -259,6 +259,50 @@ class ReadAloudPlaybackTest {
   }
 
   @Test
+  fun `skipping exactly to the chapter end keeps the chapter timer on for the next chapter`() =
+    checkChapterTimerAfterSkipping {
+      skip(4.seconds)
+      skip((-4).seconds)
+      skip(5_600.milliseconds)
+    }
+
+  @Test
+  fun `a short skip in the last sentence of a chapter goes on to the next chapter, timer still on`() =
+    checkChapterTimerAfterSkipping {
+      skip(4.seconds)
+      assertEquals(expected = THIRD, actual = spoken.last())
+      skip(100.milliseconds)
+    }
+
+  @Test
+  fun `skipping into the blank end of a chapter goes on to the next chapter, timer still on`() {
+    coEvery { books.open(any()) } returns FakeBook("$FIRST\n\n\n\n", "$NEXT_CHAPTER $SECOND")
+    checkChapterTimerAfterSkipping { skip(2.seconds) }
+  }
+
+  private fun checkChapterTimerAfterSkipping(skips: TestScope.() -> Unit) = scope.runTest {
+    playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+    start()
+
+    skips()
+
+    assertEquals(expected = NEXT_CHAPTER, actual = spoken.last())
+    assertTrue(playback.state.value!!.playing)
+    assertEquals(expected = ReadAloudTimer.EndOfChapter, actual = playback.sleepTimer.value)
+  }
+
+  @Test
+  fun `skipping in the last sentence of the book stays there`() = scope.runTest {
+    start()
+
+    skip(1.minutes)
+    skip(100.milliseconds)
+
+    assertEquals(expected = "The next chapter ends here.", actual = spoken.last())
+    assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
   fun `the sleep timer pauses after its minutes`() = scope.runTest {
     playback.setSleepTimer(ReadAloudTimer.Minutes(15))
     start()
