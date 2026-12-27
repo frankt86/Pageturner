@@ -1,7 +1,6 @@
 package voice.features.bookOverview.overview
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import androidx.lifecycle.Lifecycle
 import app.cash.turbine.test
 import io.mockk.Runs
@@ -65,10 +64,10 @@ import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.DeviceHasStoragePermissionBug
 import voice.core.scanner.MediaScanTrigger
+import voice.core.store.Store
 import voice.core.ui.GridCount
 import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
-import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
@@ -115,7 +114,7 @@ class BookOverviewViewModelTest {
   private val freeBookLibrary = mockk<FreeBookLibrary> { every { hasBooks } returns hasFreeBooks }
   private val freeEbookLibrary =
     mockk<FreeEbookLibrary> { every { hasBooks } returns flowOf(false) }
-  private val emptyEbooks = EbooksStore(MemoryDataStore(emptyList()))
+  private val emptyEbooks = EbooksStore(Store(emptyList()))
 
   @Test
   fun `state updates the current book item from live playback`() = runTest {
@@ -139,8 +138,8 @@ class BookOverviewViewModelTest {
             every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
           },
         ebookPlayback = ebookPlayback(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)) { true },
-        gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
+        currentBookStoreDataStore = CurrentBookStore(Store(currentBook.id)) { true },
+        gridModeStore = GridModeStore(Store(GridMode.LIST)),
         ebooksStore = emptyEbooks,
         gridCount =
           mockk<GridCount> {
@@ -155,9 +154,9 @@ class BookOverviewViewModelTest {
         dispatcherProvider = dispatcherProvider,
         audiobookFolders = audiobookFolders,
         emptyLibraryTracker = emptyLibraryTracker,
-        showHiddenBooksStore = ShowHiddenBooksStore(MemoryDataStore(false)),
-        libraryGroupingStore = LibraryGroupingStore(MemoryDataStore(LibraryGrouping.Series)),
-        hiddenSourcesStore = HiddenSourcesStore(MemoryDataStore(emptySet())),
+        showHiddenBooksStore = ShowHiddenBooksStore(Store(false)),
+        libraryGroupingStore = LibraryGroupingStore(Store(LibraryGrouping.Series)),
+        hiddenSourcesStore = HiddenSourcesStore(Store(emptySet())),
         bookHider = BookHider(mockk(), emptyEbooks),
         bookSelectionRequests = BookSelectionRequests(),
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
@@ -256,8 +255,8 @@ class BookOverviewViewModelTest {
         playStateManager = PlayStateManager(),
         playerController = mockk(),
         ebookPlayback = ebookPlayback(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)) { true },
-        gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
+        currentBookStoreDataStore = CurrentBookStore(Store(null)) { true },
+        gridModeStore = GridModeStore(Store(GridMode.LIST)),
         ebooksStore = emptyEbooks,
         gridCount =
           mockk<GridCount> {
@@ -272,9 +271,9 @@ class BookOverviewViewModelTest {
         dispatcherProvider = dispatcherProvider,
         audiobookFolders = audiobookFolders,
         emptyLibraryTracker = emptyLibraryTracker,
-        showHiddenBooksStore = ShowHiddenBooksStore(MemoryDataStore(false)),
-        libraryGroupingStore = LibraryGroupingStore(MemoryDataStore(LibraryGrouping.Series)),
-        hiddenSourcesStore = HiddenSourcesStore(MemoryDataStore(emptySet())),
+        showHiddenBooksStore = ShowHiddenBooksStore(Store(false)),
+        libraryGroupingStore = LibraryGroupingStore(Store(LibraryGrouping.Series)),
+        hiddenSourcesStore = HiddenSourcesStore(Store(emptySet())),
         bookHider = BookHider(mockk(), emptyEbooks),
         bookSelectionRequests = BookSelectionRequests(),
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
@@ -468,7 +467,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `showing hidden books brings them back with a label`() = runTest {
     val hidden = book(name = "Hidden", time = 1_000, hidden = true)
-    val store = MemoryDataStore(false)
+    val store = Store(false)
     val viewModel = viewModel(books = listOf(hidden), showHiddenBooksStore = store)
 
     backgroundScope
@@ -518,7 +517,7 @@ class BookOverviewViewModelTest {
     val viewModel =
       viewModel(
         books = hiddenSeries + partlyHidden,
-        showHiddenBooksStore = MemoryDataStore(true),
+        showHiddenBooksStore = Store(true),
       )
 
     backgroundScope
@@ -567,7 +566,7 @@ class BookOverviewViewModelTest {
     val notStarted = book(author = "Lena Morgan", time = 0)
     val finished = book(author = "Lena Morgan", status = BookCategory.FINISHED)
     val noAuthor = book(author = null, time = 0)
-    val store = MemoryDataStore(LibraryGrouping.Series)
+    val store = Store(LibraryGrouping.Series)
     val viewModel =
       viewModel(
         books = listOf(started, notStarted, finished, noAuthor),
@@ -614,7 +613,7 @@ class BookOverviewViewModelTest {
         viewModel(
           books = listOf(current, other),
           currentBookId = current.id,
-          libraryGroupingStore = MemoryDataStore(LibraryGrouping.Author),
+          libraryGroupingStore = Store(LibraryGrouping.Author),
         )
 
       backgroundScope
@@ -923,7 +922,7 @@ class BookOverviewViewModelTest {
       viewModel(
         books = listOf(book),
         ebooks = listOf(ebook, other),
-        libraryGroupingStore = MemoryDataStore(LibraryGrouping.Author),
+        libraryGroupingStore = Store(LibraryGrouping.Author),
       )
 
     backgroundScope
@@ -974,7 +973,7 @@ class BookOverviewViewModelTest {
   fun `ebooks are selected and hidden with the audiobooks`() = runTest {
     val book = book(time = 0)
     val ebook = ebook(lastOpened = 0, progress = 0F)
-    val ebooksStore = EbooksStore(MemoryDataStore(listOf(ebook)))
+    val ebooksStore = EbooksStore(Store(listOf(ebook)))
     val viewModel = viewModel(repo = libraryRepo(book), ebooksStore = ebooksStore)
     val state = viewModel.stateIn(backgroundScope)
     val hidden = mutableListOf<HiddenBooks>()
@@ -1001,7 +1000,7 @@ class BookOverviewViewModelTest {
   fun `the series of a selected ebook is set with the audiobooks`() = runTest {
     val book = book(series = "Saga", time = 0)
     val ebook = ebook(lastOpened = 0, progress = 0F)
-    val ebooksStore = EbooksStore(MemoryDataStore(listOf(ebook)))
+    val ebooksStore = EbooksStore(Store(listOf(ebook)))
     val viewModel = viewModel(repo = libraryRepo(book), ebooksStore = ebooksStore)
     val state = viewModel.stateIn(backgroundScope)
     state.first { it.sections.isNotEmpty() }
@@ -1436,7 +1435,7 @@ class BookOverviewViewModelTest {
     val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
     val third = book(series = "Saga", part = "3", time = 0)
     val other = book(time = 1_000)
-    val currentBookStore = MemoryDataStore<BookId?>(second.id)
+    val currentBookStore = Store<BookId?>(second.id)
     val viewModel =
       viewModel(books = listOf(second, third, other), currentBookStore = currentBookStore)
 
@@ -1570,7 +1569,7 @@ class BookOverviewViewModelTest {
     navigator: Navigator = mockk(),
     books: List<Book> = emptyList(),
     currentBookId: BookId? = null,
-    currentBookStore: MemoryDataStore<BookId?> = MemoryDataStore(currentBookId),
+    currentBookStore: Store<BookId?> = Store(currentBookId),
     playerController: PlayerController = mockk {
       every { livePlaybackStateFlow(any()) } returns flowOf(null)
     },
@@ -1578,14 +1577,14 @@ class BookOverviewViewModelTest {
     playStateManager: PlayStateManager = PlayStateManager(),
     scanning: Flow<Boolean> = MutableStateFlow(false),
     ebooks: List<Ebook> = emptyList(),
-    showHiddenBooksStore: DataStore<Boolean> = MemoryDataStore(false),
-    libraryGroupingStore: DataStore<LibraryGrouping> = MemoryDataStore(LibraryGrouping.Series),
-    hiddenSourcesStore: DataStore<Set<LibrarySource>> = MemoryDataStore(emptySet()),
+    showHiddenBooksStore: Store<Boolean> = Store(false),
+    libraryGroupingStore: Store<LibraryGrouping> = Store(LibraryGrouping.Series),
+    hiddenSourcesStore: Store<Set<LibrarySource>> = Store(emptySet()),
     repo: BookRepository = mockk {
       every { flow() } returns MutableStateFlow(books)
     },
     bookSelectionRequests: BookSelectionRequests = BookSelectionRequests(),
-    ebooksStore: EbooksStore = EbooksStore(MemoryDataStore(ebooks)),
+    ebooksStore: EbooksStore = EbooksStore(Store(ebooks)),
     bookDeleter: BookDeleter = mockk(),
     listenedThisWeek: Flow<Duration?> = flowOf(null),
   ): BookOverviewViewModel {
@@ -1600,7 +1599,7 @@ class BookOverviewViewModelTest {
       playerController = playerController,
       ebookPlayback = ebookPlayback,
       currentBookStoreDataStore = CurrentBookStore(currentBookStore) { true },
-      gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
+      gridModeStore = GridModeStore(Store(GridMode.LIST)),
       ebooksStore = ebooksStore,
       gridCount =
         mockk<GridCount> {

@@ -40,6 +40,7 @@ import voice.core.opds.komga.KomgaSync
 import voice.core.playback.PlayerController
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerEnding
+import voice.core.store.Store
 import voice.navigation.Navigator
 
 /** The reader's view model with real stores, and mocks for the player, Komga and navigation. */
@@ -49,10 +50,10 @@ internal class ReaderEnvironment(
 ) {
 
   val application: Application = ApplicationProvider.getApplicationContext()
-  val store = EbooksStore(MemoryDataStore(ebooks))
-  val settingsStore = ReaderSettingsStore(MemoryDataStore(ReaderSettings()))
-  val speechRateStore = ReaderSpeechRateStore(MemoryDataStore(1F))
-  val paceStore = ReadingPaceStore(MemoryDataStore(ReadingPace()))
+  val store = EbooksStore(Store(ebooks))
+  val settingsStore = ReaderSettingsStore(Store(ReaderSettings()))
+  val speechRateStore = ReaderSpeechRateStore(Store(1F))
+  val paceStore = ReadingPaceStore(Store(ReadingPace()))
   val navigator = mockk<Navigator>(relaxUnitFun = true)
   val komgaSync =
     mockk<KomgaSync>(relaxUnitFun = true) { coEvery { newerPlace(any()) } returns null }
@@ -75,7 +76,7 @@ internal class ReaderEnvironment(
       catalog = voiceCatalog,
       speechMaker = speechMaker,
       player = speechPlayer,
-      voiceNameStore = ReaderVoiceNameStore(MemoryDataStore("")),
+      voiceNameStore = ReaderVoiceNameStore(Store("")),
       dispatcherProvider = dispatcherProvider,
     )
   val readAloud =
@@ -112,7 +113,7 @@ internal class ReaderEnvironment(
       readAloudVoice = readAloudVoice,
       bookRepository = bookRepository,
       playerController = playerController,
-      seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
+      seekTimeStore = SeekTimeStore(Store(20.seconds)),
       uri = uri,
       start = start,
     )

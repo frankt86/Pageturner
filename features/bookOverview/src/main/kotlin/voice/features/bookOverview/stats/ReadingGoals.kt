@@ -1,15 +1,17 @@
 package voice.features.bookOverview.stats
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.time.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.Serializable
 import voice.core.data.ListeningSession
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 /** 0 turns a goal off. The minutes count listening and reading together, like the stats. */
 @Serializable
@@ -19,11 +21,12 @@ data class ReadingGoals(
 )
 
 @SingleIn(AppScope::class)
-class ReadingGoalsStore(store: DataStore<ReadingGoals>) : DataStore<ReadingGoals> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+class ReadingGoalsStore(store: Store<ReadingGoals>) : Store<ReadingGoals> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(factory.create(ReadingGoals.serializer(), ReadingGoals(), "readingGoals"))
 }
 

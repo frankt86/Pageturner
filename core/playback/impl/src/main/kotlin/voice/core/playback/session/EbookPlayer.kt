@@ -8,11 +8,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
 import voice.core.playback.SeekTimeStore
@@ -24,7 +20,6 @@ class EbookPlayer(
   private val ebookPlayback: EbookPlayback,
   private val mediaItemProvider: MediaItemProvider,
   private val seekTimeStore: SeekTimeStore,
-  private val scope: CoroutineScope,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
   internal fun refresh() {
@@ -72,18 +67,14 @@ class EbookPlayer(
       // mirror: next and previous skip, like in [voice.core.playback.player.VoicePlayer]
       Player.COMMAND_SEEK_BACK,
       Player.COMMAND_SEEK_TO_PREVIOUS,
-      Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> skip { -it }
+      Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> ebookPlayback.skip(-seekTimeStore.value)
       Player.COMMAND_SEEK_FORWARD,
       Player.COMMAND_SEEK_TO_NEXT,
-      Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> skip { it }
+      Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> ebookPlayback.skip(seekTimeStore.value)
       Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM -> ebookPlayback.seekTo(positionMs.milliseconds)
       else -> Unit
     }
     return Futures.immediateVoidFuture()
-  }
-
-  private fun skip(by: (Duration) -> Duration) {
-    scope.launch { ebookPlayback.skip(by(seekTimeStore.data.first())) }
   }
 
   override fun handleStop(): ListenableFuture<*> {

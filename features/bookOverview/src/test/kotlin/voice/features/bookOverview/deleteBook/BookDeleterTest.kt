@@ -37,7 +37,7 @@ import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
 import voice.core.scanner.MediaScanTrigger
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.overview.bookId
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -62,7 +62,7 @@ class BookDeleterTest {
     )
   private val locked = "content://books/tree/locked/document/locked%2FLady%20Susan.epub".toUri()
   private val lockedEbook = Ebook(uri = locked, name = "Lady Susan", format = EbookFormat.Epub)
-  private val ebooksStore = EbooksStore(MemoryDataStore(listOf(epub, kindle, lockedEbook)))
+  private val ebooksStore = EbooksStore(Store(listOf(epub, kindle, lockedEbook)))
   private val files =
     FakeDocumentDeleter(
       files = listOf(audiobook.toUri(), epub.uri, kindle.uri, locked),
@@ -84,7 +84,7 @@ class BookDeleterTest {
       navigator = navigator,
       playerController = mockk(relaxUnitFun = true),
       ebookPlayback = ebookPlayback,
-      currentBookStore = CurrentBookStore(MemoryDataStore(null)) { true },
+      currentBookStore = CurrentBookStore(Store(null)) { true },
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       freeBookLibrary = freeBookLibrary,

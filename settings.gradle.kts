@@ -131,8 +131,6 @@ include(":core:kioskmode")
 
 include(":core:foldersync")
 
-include(":core:datastore")
-
 include(":core:opds")
 
 include(":features:opds")
@@ -142,3 +140,7 @@ include(":features:readLog")
 include(":core:freebooks")
 
 include(":features:freeBooks")
+
+include(":core:store:api")
+
+include(":core:store:impl")

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import voice.core.store.Store
 
 class DefaultCatalogsTest {
 
@@ -15,8 +16,8 @@ class DefaultCatalogsTest {
     )
   private val library =
     OpdsCatalog(id = "default-library", name = "Library", url = "https://library.example.org/opds")
-  private val catalogStore = OpdsCatalogStore(MemoryDataStore(emptyList()))
-  private val seededStore = SeededCatalogsStore(MemoryDataStore(emptyList()))
+  private val catalogStore = OpdsCatalogStore(Store(emptyList()))
+  private val seededStore = SeededCatalogsStore(Store(emptyList()))
   private val defaults = DefaultCatalogs(catalogStore, seededStore)
 
   @Test

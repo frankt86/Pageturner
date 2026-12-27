@@ -43,7 +43,7 @@ import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.bookId
@@ -82,9 +82,9 @@ class BookSearchViewModelTest {
     }
   private val navigator = mockk<Navigator>(relaxed = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = Store<BookId?>(null)
   private val lastResults = LastBookSearchResults()
-  private val ebooks = MemoryDataStore(emptyList<Ebook>())
+  private val ebooks = Store(emptyList<Ebook>())
   private val misery =
     Ebook(
       uri = mockk<Uri>(),

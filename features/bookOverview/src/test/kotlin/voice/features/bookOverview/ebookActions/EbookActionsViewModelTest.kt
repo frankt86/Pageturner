@@ -33,7 +33,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
 import voice.core.playback.EbookPlayback
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BookSource
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -61,7 +61,7 @@ class EbookActionsViewModelTest {
       progress = 0.4F,
       lastOpened = 1_000,
     )
-  private val store = EbooksStore(MemoryDataStore(listOf(ebook)))
+  private val store = EbooksStore(Store(listOf(ebook)))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val repo =
     mockk<BookRepository> {

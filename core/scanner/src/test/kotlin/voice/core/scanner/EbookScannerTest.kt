@@ -32,6 +32,7 @@ import voice.core.data.store.EbooksStore
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class EbookScannerTest {
@@ -43,7 +44,7 @@ class EbookScannerTest {
   private val epubFile = File(context.cacheDir, "orbit.epub").apply { writeBytes(epub()) }
   private val store =
     EbooksStore(
-      MemoryDataStore(
+      Store(
         listOf(
           Ebook(
             uri = epubFile.toUri(),

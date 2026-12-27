@@ -34,7 +34,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.playback.PlayerController
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.chapter
@@ -53,7 +53,7 @@ class DeleteBookViewModelTest {
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id)) { true }
+  private val currentBookStore = CurrentBookStore(Store(book.id)) { true }
 
   private val dispatcherProvider =
     DispatcherProvider(
@@ -75,7 +75,7 @@ class DeleteBookViewModelTest {
         BookDeleter(
           application = application,
           documentDeleter = DocumentFileDeleter(application),
-          ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
+          ebooksStore = EbooksStore(Store(emptyList())),
           mediaScanTrigger = mockk(relaxed = true),
           navigator = navigator,
           playerController = playerController,

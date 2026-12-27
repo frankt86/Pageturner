@@ -24,7 +24,7 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
 import voice.core.data.store.EbooksStore
-import voice.core.freebooks.MemoryDataStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class FreeEbookLibraryTest {
@@ -32,8 +32,8 @@ class FreeEbookLibraryTest {
   @get:Rule val folder = TemporaryFolder()
 
   private val server = MockWebServer()
-  private val store = EbooksStore(MemoryDataStore(emptyList()))
-  private val removedStore = RemovedFreeEbooksStore(MemoryDataStore(emptyList()))
+  private val store = EbooksStore(Store(emptyList()))
+  private val removedStore = RemovedFreeEbooksStore(Store(emptyList()))
   private lateinit var books: File
   private lateinit var covers: File
   private lateinit var library: FreeEbookLibrary

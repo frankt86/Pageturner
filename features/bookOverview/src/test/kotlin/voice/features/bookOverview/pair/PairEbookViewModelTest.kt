@@ -23,7 +23,7 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.overview.bookId
@@ -40,7 +40,7 @@ class PairEbookViewModelTest {
     mockk<BookRepository> {
       coEvery { get(book.id) } returns book
     }
-  private val store = EbooksStore(MemoryDataStore(listOf(other, sameName)))
+  private val store = EbooksStore(Store(listOf(other, sameName)))
   private val viewModel = PairEbookViewModel(repo, store)
 
   @BeforeTest

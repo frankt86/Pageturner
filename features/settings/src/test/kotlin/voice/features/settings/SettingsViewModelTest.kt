@@ -5,10 +5,13 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,6 +30,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
@@ -42,6 +46,7 @@ import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.store.Store
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
 import voice.core.ui.GridCount
@@ -58,17 +63,19 @@ import voice.navigation.Navigator
 class SettingsViewModelTest {
 
   private val scope = TestScope()
-  private val themeModeStore = MemoryDataStore(ThemeMode.FollowSystem)
-  private val themeColorSchemeStore = MemoryDataStore(ThemeColorScheme.VoiceBlue)
-  private val pureBlackStore = MemoryDataStore(false)
-  private val coverColorsStore = MemoryDataStore(true)
-  private val autoRewindAmountStore = MemoryDataStore(10.seconds)
-  private val seekTimeStore = MemoryDataStore(30.seconds)
-  private val lockScreenSliderStore = MemoryDataStore(true)
-  private val gridModeStore = MemoryDataStore(GridMode.GRID)
-  private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
-  private val analyticsConsentStore = MemoryDataStore(false)
-  private val developerMenuUnlockedStore = MemoryDataStore(false)
+  private val themeModeStore = Store(ThemeMode.FollowSystem)
+  private val themeColorSchemeStore = Store(ThemeColorScheme.VoiceBlue)
+  private val pureBlackStore = Store(false)
+  private val coverColorsStore = Store(true)
+  private val rewindFile = spyk(Store(10.seconds))
+  private val skipFile = spyk(Store(30.seconds))
+  private val autoRewindAmountStore = AutoRewindAmountStore(rewindFile)
+  private val seekTimeStore = SeekTimeStore(skipFile)
+  private val lockScreenSliderStore = Store(true)
+  private val gridModeStore = Store(GridMode.GRID)
+  private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
+  private val analyticsConsentStore = Store(false)
+  private val developerMenuUnlockedStore = Store(false)
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs
@@ -100,8 +107,8 @@ class SettingsViewModelTest {
       themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
       pureBlackStore = PureBlackStore(pureBlackStore),
       coverColorsStore = CoverColorsStore(coverColorsStore),
-      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
-      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = autoRewindAmountStore,
+      seekTimeStore = seekTimeStore,
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
@@ -327,6 +334,19 @@ class SettingsViewModelTest {
         runCurrent()
         assertEquals(expected = false, actual = expectMostRecentItem().useGrid)
       }
+  }
+
+  @Test
+  fun `a failed interval edit keeps the last saved value`() = scope.runTest {
+    coEvery { skipFile.updateData(any()) } throws IOException()
+    coEvery { rewindFile.updateData(any()) } throws SerializationException()
+
+    viewModel.seekAmountChanged(15.seconds)
+    viewModel.autoRewindAmountStepped(1.seconds)
+    runCurrent()
+
+    assertEquals(30.seconds, seekTimeStore.value)
+    assertEquals(10.seconds, autoRewindAmountStore.value)
   }
 
   @Test

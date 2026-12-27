@@ -33,7 +33,7 @@ import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.ebook
 import voice.features.bookOverview.launchStartedMolecule
@@ -62,11 +62,11 @@ class SeriesViewModelTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       every { livePlaybackStateFlow(any()) } returns flowOf(null)
     }
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = Store<BookId?>(null)
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
-  private val ebooks = MemoryDataStore<List<Ebook>>(emptyList())
+  private val ebooks = Store<List<Ebook>>(emptyList())
 
   @Test
   fun `the books are in order and the header names their author once`() = runTest {

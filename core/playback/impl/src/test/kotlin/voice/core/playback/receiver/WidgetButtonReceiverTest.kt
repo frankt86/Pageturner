@@ -13,8 +13,6 @@ import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -43,7 +41,6 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.SeekTimeStore
@@ -56,6 +53,7 @@ import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.encode
 import voice.core.playback.session.search.book
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class WidgetButtonReceiverTest {
@@ -76,7 +74,7 @@ class WidgetButtonReceiverTest {
           ),
         ),
     )
-  private val selection = CurrentBookStore(MemoryDataStore(book.id)) { true }
+  private val selection = CurrentBookStore(Store(book.id)) { true }
   private val history = mockk<ListeningHistoryRecorder>(relaxUnitFun = true)
   private val coordinator = PlaybackCoordinator(PlayStateManager(), history)
   private val controller = mockk<MediaController> { every { isConnected } returns true }
@@ -139,7 +137,7 @@ class WidgetButtonReceiverTest {
           target.bookRepository = bookRepository
           target.currentBookStore = selection
           target.ebookPlayback = ebookPlayback
-          target.seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds))
+          target.seekTimeStore = SeekTimeStore(Store(20.seconds))
         }
       }
   }
@@ -223,7 +221,7 @@ class WidgetButtonReceiverTest {
     pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
     assertFalse(coordinator.order.hasPositionChange(book.id))
-    coVerify(exactly = 0) {
+    verify(exactly = 0) {
       player.setMediaItems(any(), any(), any())
       player.seekTo(any(), any())
       player.skipFrom(any(), any())
@@ -338,7 +336,7 @@ class WidgetButtonReceiverTest {
   fun `fast forward on the widget skips from the widget and sends no play`() {
     send(intents.fastForward())
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
@@ -349,7 +347,7 @@ class WidgetButtonReceiverTest {
 
     send(intents.fastForward())
 
-    coVerifyOrder {
+    verifyOrder {
       player.setMediaItems(items, 0, 0)
       player.prepare()
       player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget)
@@ -361,7 +359,7 @@ class WidgetButtonReceiverTest {
   fun `rewind on the widget skips back from the widget and sends no play`() {
     send(intents.rewind())
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
@@ -369,22 +367,22 @@ class WidgetButtonReceiverTest {
   fun `automation rewind skips back from the widget and sends no play`() {
     send(automation("Rewind"))
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
   @Test
   fun `automation rewind, then play, plays from the widget after the skip back`() {
-    val skip = CompletableDeferred<Unit>()
-    coEvery { player.skipFrom(any(), any()) } coAnswers { skip.await() }
+    loaded = null
+    pending = CompletableDeferred()
 
     send(automation("Rewind"))
     send(automation("Play"))
     verifyNoPlaybackChange()
-    skip.complete(Unit)
+    pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
 
-    coVerifyOrder {
+    verifyOrder {
       player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget)
       player.playFrom(ListeningEvent.Source.Widget)
     }

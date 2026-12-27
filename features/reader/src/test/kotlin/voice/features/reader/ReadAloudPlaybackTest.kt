@@ -40,6 +40,7 @@ import voice.core.data.EbookPosition
 import voice.core.data.store.EbooksStore
 import voice.core.playback.PlayerController
 import voice.core.sleeptimer.SleepTimerEnding
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class ReadAloudPlaybackTest {
@@ -48,7 +49,7 @@ class ReadAloudPlaybackTest {
   private val scope = TestScope(dispatcher)
   private val emma = ebook("emma")
   private val persuasion = ebook("persuasion")
-  private val store = EbooksStore(MemoryDataStore(listOf(emma, persuasion, ebook("pictures"))))
+  private val store = EbooksStore(Store(listOf(emma, persuasion, ebook("pictures"))))
   private val emmaText =
     FakeBook(
       "The first sentence is here. The second sentence is here. The third sentence is here.",
@@ -89,7 +90,7 @@ class ReadAloudPlaybackTest {
 
       override suspend fun awaitShake() = awaitCancellation()
     }
-  private val speechRate = ReaderSpeechRateStore(MemoryDataStore(1F))
+  private val speechRate = ReaderSpeechRateStore(Store(1F))
   private val playback =
     ReadAloudPlayback(
       store = store,

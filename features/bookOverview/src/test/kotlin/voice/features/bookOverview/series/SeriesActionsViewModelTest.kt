@@ -36,7 +36,7 @@ import voice.core.playback.EbookPlayback
 import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.ebook
@@ -65,7 +65,7 @@ class SeriesActionsViewModelTest {
       coEvery { all() } answers { books.value }
       coEvery { updateCustomMetadata(any(), any()) } just runs
     }
-  private val ebooks = EbooksStore(MemoryDataStore(emptyList()))
+  private val ebooks = EbooksStore(Store(emptyList()))
   private val bookHider = BookHider(repo, ebooks)
   private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val ebookPlayback = mockk<EbookPlayback>(relaxUnitFun = true)

@@ -1,17 +1,20 @@
 package voice.features.bookmark
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.VoiceDataStoreFactory
+import dev.zacsweers.metro.binding
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class HistoryTabOpenStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+class HistoryTabOpenStore(store: Store<Boolean>) : Store<Boolean> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.boolean("historyTabOpen", defaultValue = true),
   )

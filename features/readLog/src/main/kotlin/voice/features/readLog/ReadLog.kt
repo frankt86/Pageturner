@@ -1,13 +1,17 @@
 package voice.features.readLog
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 internal enum class Shelf {
@@ -62,12 +66,18 @@ internal data class ReadLog(
   }
 }
 
+@BindingContainer
+@ContributesTo(AppScope::class)
+object ReadLogStoreModule {
+  @Provides @IntoSet private fun store(store: ReadLogStore): Store<*> = store
+}
+
 @SingleIn(AppScope::class)
-internal class ReadLogStore(store: DataStore<ReadLog>) : DataStore<ReadLog> by store {
+internal class ReadLogStore(store: Store<ReadLog>) : Store<ReadLog> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ReadLog.serializer(),

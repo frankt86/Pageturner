@@ -87,8 +87,8 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     when (action) {
       Action.PlayPause -> if (ebook.playing) ebookPlayback.pause() else ebookPlayback.play()
       Action.Play -> ebookPlayback.play()
-      Action.FastForward -> ebookPlayback.skip(seekTimeStore.data.first())
-      Action.Rewind -> ebookPlayback.skip(-seekTimeStore.data.first())
+      Action.FastForward -> ebookPlayback.skip(seekTimeStore.value)
+      Action.Rewind -> ebookPlayback.skip(-seekTimeStore.value)
       Action.PlayBook,
       Action.StartOver -> return false
     }

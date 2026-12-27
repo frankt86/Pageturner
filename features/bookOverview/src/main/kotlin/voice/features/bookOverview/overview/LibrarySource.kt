@@ -1,17 +1,19 @@
 package voice.features.bookOverview.overview
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.SetSerializer
 import voice.core.data.Book
 import voice.core.data.Ebook
 import voice.core.data.isIn
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 sealed interface LibrarySource {
@@ -25,12 +27,12 @@ sealed interface LibrarySource {
 }
 
 @SingleIn(AppScope::class)
-class HiddenSourcesStore(store: DataStore<Set<LibrarySource>>) :
-  DataStore<Set<LibrarySource>> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+class HiddenSourcesStore(store: Store<Set<LibrarySource>>) : Store<Set<LibrarySource>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SetSerializer(LibrarySource.serializer()),

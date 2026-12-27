@@ -35,8 +35,8 @@ import voice.core.opds.OpdsCatalogStore
 import voice.core.opds.OpdsCatalogs
 import voice.core.opds.OpdsClient
 import voice.core.opds.download.DownloadFolder
+import voice.core.store.Store
 import voice.core.ui.VoiceTheme
-import voice.features.opds.MemoryDataStore
 import voice.features.opds.catalog
 import voice.features.opds.downloadFolders
 import voice.features.opds.feed
@@ -58,7 +58,7 @@ class OpdsCatalogsScreenTest {
   private val authors = DownloadFolder("content://authors".toUri(), "Authors", FolderType.Author)
   private val folders =
     downloadFolders(MutableStateFlow(listOf(books, authors)), MutableStateFlow(books))
-  private val store = OpdsCatalogStore(MemoryDataStore(emptyList()))
+  private val store = OpdsCatalogStore(Store(emptyList()))
 
   private val saved: List<OpdsCatalog>
     get() = runBlocking { store.data.first() }

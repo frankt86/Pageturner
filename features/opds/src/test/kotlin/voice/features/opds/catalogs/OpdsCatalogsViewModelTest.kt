@@ -26,7 +26,7 @@ import voice.core.opds.OpdsCatalogStore
 import voice.core.opds.OpdsCatalogs
 import voice.core.opds.OpdsClient
 import voice.core.opds.download.DownloadFolder
-import voice.features.opds.MemoryDataStore
+import voice.core.store.Store
 import voice.features.opds.catalog
 import voice.features.opds.downloadFolders
 import voice.features.opds.feed
@@ -40,7 +40,7 @@ class OpdsCatalogsViewModelTest {
 
   private val scope = TestScope()
   private val calibre = catalog(username = "mara", password = "secret")
-  private val store = OpdsCatalogStore(MemoryDataStore(listOf(calibre)))
+  private val store = OpdsCatalogStore(Store(listOf(calibre)))
   private val client =
     mockk<OpdsClient> {
       coEvery { feed(any(), any()) } returns FeedResult.Success(feed(title = "Mara's books"))

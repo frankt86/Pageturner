@@ -13,17 +13,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.SeekTimeStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class EbookPlayerTest {
@@ -33,12 +36,15 @@ class EbookPlayerTest {
   private val playback =
     mockk<EbookPlayback>(relaxUnitFun = true) { every { state } returns readAloud }
   private val item = MediaItem.Builder().setMediaId(MediaId.Ebook(book).encode()).build()
+  private val seekTime =
+    object : Store<Duration> by Store(30.seconds) {
+      override val data: Flow<Duration> = flow { awaitCancellation() }
+    }
   private val player =
     EbookPlayer(
       ebookPlayback = playback,
       mediaItemProvider = mockk { every { mediaItem(any<EbookPlaybackState>()) } returns item },
-      seekTimeStore = SeekTimeStore(MemoryDataStore(30.seconds)),
-      scope = CoroutineScope(Dispatchers.Main.immediate),
+      seekTimeStore = SeekTimeStore(seekTime),
     )
 
   @Test
@@ -67,6 +73,19 @@ class EbookPlayerTest {
       playback.play()
       playback.pause()
       playback.stop()
+    }
+  }
+
+  @Test
+  fun `a skip comes before a later jump, even while the setting still loads`() {
+    show(playing = true)
+
+    player.seekForward()
+    player.seekTo(5_000)
+
+    verifyOrder {
+      playback.skip(30.seconds)
+      playback.seekTo(5_000.milliseconds)
     }
   }
 

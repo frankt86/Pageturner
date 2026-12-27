@@ -2,9 +2,12 @@ package voice.core.opds.download
 
 import android.content.Context
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +22,9 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
-import voice.core.datastore.VoiceDataStoreFactory
 import voice.core.documentfile.nameFromPath
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 /**
  * A folder of the library that holds several books. [uri] is the folder as the library keeps it.
@@ -31,12 +35,18 @@ public data class DownloadFolder(
   val type: FolderType,
 )
 
+@BindingContainer
+@ContributesTo(AppScope::class)
+public object DownloadFolderStoreModule {
+  @Provides @IntoSet private fun store(store: DownloadFolderStore): Store<*> = store
+}
+
 @SingleIn(AppScope::class)
-internal class DownloadFolderStore(store: DataStore<String?>) : DataStore<String?> by store {
+internal class DownloadFolderStore(store: Store<String?>) : Store<String?> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = String.serializer().nullable,

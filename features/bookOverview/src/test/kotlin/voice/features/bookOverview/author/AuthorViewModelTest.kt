@@ -23,7 +23,7 @@ import voice.core.data.BookCategory
 import voice.core.data.Ebook
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.ebook
 import voice.features.bookOverview.overview.bookId
@@ -38,7 +38,7 @@ class AuthorViewModelTest {
     DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
   private val navigator = mockk<Navigator>(relaxed = true)
   private val books = MutableStateFlow<List<Book>>(emptyList())
-  private val ebooks = MemoryDataStore(emptyList<Ebook>())
+  private val ebooks = Store(emptyList<Ebook>())
   private val authorInfoLookup = mockk<AuthorInfoLookup>()
 
   init {

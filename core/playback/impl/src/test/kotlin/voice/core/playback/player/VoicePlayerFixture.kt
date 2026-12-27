@@ -20,6 +20,8 @@ import io.mockk.mockk
 import io.mockk.spyk
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -29,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -57,7 +60,6 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
@@ -81,13 +83,19 @@ import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.playback.stats.ListeningTallyRecorder
 import voice.core.playback.stats.MemoryListeningStatsRepo
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
-internal abstract class VoicePlayerFixture {
+internal abstract class VoicePlayerFixture(
+  playerContext: CoroutineContext = EmptyCoroutineContext,
+) {
 
-  protected val seekTimeStore = spyk(MemoryDataStore(2.seconds))
-  protected val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
-  protected val lastPlaybackSpeedStore = MemoryDataStore(1F)
+  protected val seekTimeStore = spyk(Store(2.seconds))
+  protected val autoRewindAmountStore = spyk(Store(2.seconds))
+  protected val lastPlaybackSpeedStore = Store(1F)
+  protected var seekable = true
+  protected var holdLastFile = false
+  protected lateinit var lastSource: FakeMediaSource
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -103,15 +111,21 @@ internal abstract class VoicePlayerFixture {
                   it.id == mediaId.toMediaIdOrNull()!!.realChapterId
                 }
               FakeMediaSource(
-                FakeTimeline(
-                  FakeTimeline.TimelineWindowDefinition.Builder()
-                    .setPeriodCount(1)
-                    .setSeekable(true)
-                    .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
-                    .setMediaItem(mediaItem)
-                    .build(),
-                ),
-              )
+                  FakeTimeline(
+                    FakeTimeline.TimelineWindowDefinition.Builder()
+                      .setPeriodCount(1)
+                      .setSeekable(seekable)
+                      .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
+                      .setMediaItem(mediaItem)
+                      .build(),
+                  ),
+                )
+                .also { source ->
+                  if (holdLastFile && chapter == currentBook.chapters.last()) {
+                    source.setAllowPreparation(false)
+                    lastSource = source
+                  }
+                }
             }
         },
       )
@@ -129,7 +143,7 @@ internal abstract class VoicePlayerFixture {
       ),
     )
   protected val bookId = BookId(Uuid.random().toString())
-  protected val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  protected val currentBookStore = Store<BookId?>(bookId)
   protected var beforeSelection: () -> Unit = {}
   protected lateinit var currentBook: Book
   protected val sleepTimer = FakeSleepTimer()
@@ -200,7 +214,7 @@ internal abstract class VoicePlayerFixture {
       seekTimeStore = SeekTimeStore(seekTimeStore),
       autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
-      scope = scope,
+      scope = scope + playerContext,
       volumeGain = VolumeGain(VolumeGainSetter()),
       sleepTimer = sleepTimer,
       currentBookStore = CurrentBookStore(currentBookStore) { true },
@@ -261,7 +275,7 @@ internal abstract class VoicePlayerFixture {
   }
 
   protected suspend fun RemoteProgress.apply(position: RemotePosition) =
-    apply(listOf(position)).getValue(position.book.id)
+    position.book.id in apply(listOf(position))
 
   protected fun Book.remoteJump(time: Long = 20_000) =
     RemotePosition(

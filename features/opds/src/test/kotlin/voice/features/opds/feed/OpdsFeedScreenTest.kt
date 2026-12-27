@@ -38,8 +38,8 @@ import voice.core.opds.download.OpdsDownloads
 import voice.core.opds.download.OpdsEntryKey
 import voice.core.opds.feed.OpdsNavigation
 import voice.core.opds.feed.OpdsSearch
+import voice.core.store.Store
 import voice.core.ui.VoiceTheme
-import voice.features.opds.MemoryDataStore
 import voice.features.opds.catalog
 import voice.features.opds.cbz
 import voice.features.opds.downloadFolders
@@ -81,7 +81,7 @@ class OpdsFeedScreenTest {
     answer(calibre.feedUrl, result)
     val viewModel =
       OpdsFeedViewModel(
-        catalogs = OpdsCatalogs(OpdsCatalogStore(MemoryDataStore(listOf(calibre))), client),
+        catalogs = OpdsCatalogs(OpdsCatalogStore(Store(listOf(calibre))), client),
         client = client,
         downloads = downloads,
         audiobookDownloads = audiobookDownloads,

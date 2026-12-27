@@ -16,7 +16,7 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.ebook
 import voice.features.bookOverview.overview.bookId
@@ -34,7 +34,7 @@ class AuthorActionsViewModelTest {
   private val books = MutableStateFlow(listOf(first, second, single, finished))
   private val ebook = ebook(author = "Lena Morgan")
   private val repo = mockk<BookRepository> { every { flow() } returns books }
-  private val ebooks = EbooksStore(MemoryDataStore(listOf(ebook)))
+  private val ebooks = EbooksStore(Store(listOf(ebook)))
   private val bookSelectionRequests = BookSelectionRequests()
   private val destination =
     Destination.AuthorActions("Lena Morgan", listOf(first.id, second.id, single.id, ebook.bookId))

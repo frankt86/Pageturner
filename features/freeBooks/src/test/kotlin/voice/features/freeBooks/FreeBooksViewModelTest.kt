@@ -42,6 +42,7 @@ import voice.core.freebooks.ebooks.FreeEbookCatalog
 import voice.core.freebooks.ebooks.FreeEbookDetail
 import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.freebooks.ebooks.FreeEbookPage
+import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -149,7 +150,7 @@ class FreeBooksViewModelTest {
           mockk()
         }
     }
-  private val languageStore = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.English))
+  private val languageStore = FreeBookLanguageStore(Store(FreeBookLanguage.English))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()

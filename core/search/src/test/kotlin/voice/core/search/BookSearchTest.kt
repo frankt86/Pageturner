@@ -1,7 +1,6 @@
 package voice.core.search
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,9 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
@@ -26,6 +22,7 @@ import voice.core.data.repo.ChapterRepoImpl
 import voice.core.data.repo.CustomMetadataRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.EbooksStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class BookSearchTest {
@@ -728,7 +725,7 @@ class BookSearchTest {
       val search =
         BookSearch(
           repo = repo,
-          ebooksStore = EbooksStore(MemoryDataStore(ebooks)),
+          ebooksStore = EbooksStore(Store(ebooks)),
           dispatcherProvider =
             DispatcherProvider(
               coroutineContext,
@@ -796,15 +793,3 @@ private fun ebook(
     series = series,
     seriesPart = seriesPart,
   )
-
-private class MemoryDataStore<T>(initial: T) : DataStore<T> {
-
-  private val value = MutableStateFlow(initial)
-
-  override val data: Flow<T>
-    get() = value
-
-  override suspend fun updateData(transform: suspend (t: T) -> T): T {
-    return value.updateAndGet { transform(it) }
-  }
-}
