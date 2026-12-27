@@ -37,8 +37,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -82,6 +84,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.rootGraphAs
 import voice.core.data.DoubleTapAction
@@ -148,16 +151,26 @@ internal fun ReaderScreen(
   val nothingToReadMessage = stringResource(StringsR.string.reader_nothing_to_read_aloud)
   val movedToRemotePlaceMessage = stringResource(StringsR.string.reader_moved_to_remote_place)
   val movedToSyncedPlaceMessage = stringResource(StringsR.string.reader_moved_to_synced_place)
+  val undoLabel = stringResource(StringsR.string.common_action_undo)
   LaunchedEffect(viewModel) {
-    viewModel.messages.collect { message ->
-      snackbarHostState.showSnackbar(
-        when (message) {
-          ReaderMessage.ReadAloudUnavailable -> unavailableMessage
-          ReaderMessage.NothingToReadAloud -> nothingToReadMessage
-          ReaderMessage.MovedToRemotePlace -> movedToRemotePlaceMessage
-          ReaderMessage.MovedToSyncedPlace -> movedToSyncedPlaceMessage
-        },
-      )
+    // order: the undo belongs to the last move, so its message replaces an earlier one
+    viewModel.messages.collectLatest { message ->
+      val moved =
+        message == ReaderMessage.MovedToRemotePlace || message == ReaderMessage.MovedToSyncedPlace
+      val undo = undoLabel.takeIf { moved && viewModel.canUndoMove }
+      val result =
+        snackbarHostState.showSnackbar(
+          message =
+            when (message) {
+              ReaderMessage.ReadAloudUnavailable -> unavailableMessage
+              ReaderMessage.NothingToReadAloud -> nothingToReadMessage
+              ReaderMessage.MovedToRemotePlace -> movedToRemotePlaceMessage
+              ReaderMessage.MovedToSyncedPlace -> movedToSyncedPlaceMessage
+            },
+          actionLabel = undo,
+          duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+        )
+      if (result == SnackbarResult.ActionPerformed) viewModel.onUndoMoveClick()
     }
   }
   val state = viewModel.state()

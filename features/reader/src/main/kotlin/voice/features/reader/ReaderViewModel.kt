@@ -196,6 +196,12 @@ class ReaderViewModel(
   private val messageChannel = Channel<ReaderMessage>(Channel.CONFLATED)
   internal val messages: Flow<ReaderMessage> = messageChannel.receiveAsFlow()
 
+  private var undoMove by mutableStateOf<(() -> Unit)?>(null)
+
+  /** Whether the reader can go back to the place they left when a sync moved them. */
+  internal val canUndoMove: Boolean
+    get() = undoMove != null
+
   private val readiumJumpChannel = Channel<Locator>(Channel.CONFLATED)
   internal val readiumJumps: Flow<Locator> = readiumJumpChannel.receiveAsFlow()
 
@@ -386,6 +392,7 @@ class ReaderViewModel(
       RemotePlaceAction.Jump -> {
         val ebook = takePlace(stored, place)
         readProgress = ebook.progress
+        undoMove = wayBack()
         if (content is ReaderContent.Pdf) position = ebook.position
         readium?.let { book ->
           val locator =
@@ -444,13 +451,38 @@ class ReaderViewModel(
           ?.takeUnless { ebook.hasOldPlace }
           ?.toLocator() ?: book.publication.locateProgression(ebook.progress.toDouble()) ?: return
       if (book.locator?.isSamePlaceAs(locator) == true) return
+      undoMove = wayBack()
       jumpTo(book, locator)
     } else {
       if (position == ebook.position) return
+      undoMove = wayBack()
       position = ebook.position
     }
     readProgress = ebook.progress
     messageChannel.trySend(ReaderMessage.MovedToSyncedPlace)
+  }
+
+  /** Goes back to the place shown now, as a move of the reader, so it wins on the other devices. */
+  private fun wayBack(): (() -> Unit)? {
+    val book = readium
+    if (book == null) {
+      val place = position
+      return { moveTo(place) }
+    }
+    val place = book.locator ?: return null
+    return {
+      jumpTo(book, place)
+      place.locations.totalProgression?.let { read(it.toFloat()) }
+      saveLocator(place, nextMoveTime())
+    }
+  }
+
+  internal fun onUndoMoveClick() {
+    val goBack = undoMove ?: return
+    undoMove = null
+    turnedPage = true
+    stopReadingAloud()
+    goBack()
   }
 
   // guard: a device with a clock ahead would otherwise pull the reader back after every page
@@ -831,10 +863,8 @@ class ReaderViewModel(
   }
 
   internal fun onReadAloudSkip(forward: Boolean) {
-    scope.launch {
-      val by = seekTimeStore.data.first()
-      readAloud.skip(if (forward) by else -by)
-    }
+    val by = seekTimeStore.value
+    readAloud.skip(if (forward) by else -by)
   }
 
   internal fun onStartReadingClick() {

@@ -24,6 +24,8 @@ import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -133,6 +135,24 @@ class ReaderScreenTest {
 
     waitForDescription("Display")
     compose.onNodeWithText("The Quiet Orbit").assertIsDisplayed()
+  }
+
+  @Test
+  fun `another device moves the book, tap undo, the page from before is back`() {
+    val environment = showPdf()
+    runBlocking {
+      environment.store.updateData { ebooks ->
+        ebooks.map {
+          it.copy(position = EbookPosition(5), progress = 0.5F, positionModified = 2_000)
+        }
+      }
+    }
+    waitForText("Moved to your place from another device")
+
+    compose.onNodeWithText("Undo").performClick()
+
+    compose.waitUntil(10_000) { environment.stored(pdf.uri).position == EbookPosition(0) }
+    assertTrue(environment.stored(pdf.uri).positionModified > 2_000)
   }
 
   @Test

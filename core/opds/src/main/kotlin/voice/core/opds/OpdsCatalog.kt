@@ -1,15 +1,17 @@
 package voice.core.opds
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.Credentials
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import voice.core.datastore.VoiceDataStoreFactory
 import voice.core.opds.librivox.libriVoxLatestUrl
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 public enum class CatalogType {
@@ -62,12 +64,12 @@ public data class OpdsCatalog(
 
 /** The catalogs the listener added. The passwords are kept in the app's own files. */
 @SingleIn(AppScope::class)
-public class OpdsCatalogStore(store: DataStore<List<OpdsCatalog>>) :
-  DataStore<List<OpdsCatalog>> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+public class OpdsCatalogStore(store: Store<List<OpdsCatalog>>) : Store<List<OpdsCatalog>> by store {
 
   @Inject
   public constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ListSerializer(OpdsCatalog.serializer()),

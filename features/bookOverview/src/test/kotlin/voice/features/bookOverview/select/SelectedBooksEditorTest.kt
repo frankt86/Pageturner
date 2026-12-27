@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.ebook
 import voice.features.bookOverview.overview.bookId
 
@@ -18,7 +18,7 @@ class SelectedBooksEditorTest {
   @Test
   fun `an ebook takes the name, and the undo lets it follow its file again`() = runTest {
     val ebook = ebook(series = "Sagaa").copy(customAuthor = "Mine")
-    val store = EbooksStore(MemoryDataStore(listOf(ebook)))
+    val store = EbooksStore(Store(listOf(ebook)))
     val editor = editor(ebooks = store)
 
     val series = editor.set(BookField.Series, listOf(ebook.bookId), " Saga ")
@@ -38,7 +38,7 @@ class SelectedBooksEditorTest {
 
   private fun editor(
     vararg books: Book,
-    ebooks: EbooksStore = EbooksStore(MemoryDataStore(emptyList())),
+    ebooks: EbooksStore = EbooksStore(Store(emptyList())),
   ): SelectedBooksEditor {
     val repo = mockk<BookRepository> { coEvery { all() } returns books.toList() }
     return SelectedBooksEditor(repo, ebooks)

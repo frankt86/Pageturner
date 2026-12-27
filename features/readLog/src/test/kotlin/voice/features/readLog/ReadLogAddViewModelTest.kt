@@ -18,12 +18,13 @@ import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
 import voice.core.common.PickedCover
 import voice.core.common.PickedCovers
+import voice.core.store.Store
 import voice.navigation.Navigator
 
 class ReadLogAddViewModelTest {
 
   private val scope = TestScope()
-  private val store = ReadLogStore(MemoryDataStore(ReadLog()))
+  private val store = ReadLogStore(Store(ReadLog()))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary>()

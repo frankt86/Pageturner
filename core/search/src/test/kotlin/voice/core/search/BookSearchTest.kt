@@ -1,7 +1,6 @@
 package voice.core.search
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +25,7 @@ import voice.core.data.repo.ChapterRepoImpl
 import voice.core.data.repo.CustomMetadataRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.EbooksStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class BookSearchTest {
@@ -728,7 +728,7 @@ class BookSearchTest {
       val search =
         BookSearch(
           repo = repo,
-          ebooksStore = EbooksStore(MemoryDataStore(ebooks)),
+          ebooksStore = EbooksStore(Store(ebooks)),
           dispatcherProvider =
             DispatcherProvider(
               coroutineContext,
@@ -797,7 +797,7 @@ private fun ebook(
     seriesPart = seriesPart,
   )
 
-private class MemoryDataStore<T>(initial: T) : DataStore<T> {
+private class Store<T>(initial: T) : Store<T> {
 
   private val value = MutableStateFlow(initial)
 

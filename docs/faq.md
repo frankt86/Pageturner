@@ -77,7 +77,8 @@ you have two options:
 Pageturner keeps your place, your bookmarks, the titles, authors, series and parts you gave your
 books, and the books you hid from your library in a hidden `.voice` folder. For ebooks it also keeps your highlights,
 your notes and the audiobook you paired with them. Each folder you added has one. Sync these folders between your devices with a tool of your own, like [Syncthing](https://syncthing.net). When you
-open Pageturner on the other device, it continues where you stopped.
+open Pageturner on the other device, it continues where you stopped. When an open ebook moves to your place from another
+device, tap **Undo** in the message to go back.
 
 Each device keeps its own playback speed for each audiobook, and its own speed for reading aloud.
 

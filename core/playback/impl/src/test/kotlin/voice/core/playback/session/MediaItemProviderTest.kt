@@ -31,14 +31,14 @@ import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.playback.EbookPlaybackState
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.session.search.book
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class MediaItemProviderTest {
 
   private val books = mutableListOf<Book>()
-  private val ebooks = MemoryDataStore(emptyList<Ebook>())
+  private val ebooks = Store(emptyList<Ebook>())
   private val provider =
     MediaItemProvider(
       bookRepository =

@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
 import voice.core.common.PickedCover
 import voice.core.common.PickedCovers
+import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -38,7 +39,7 @@ class ReadLogViewModelTest {
       libraryKey = "ebook:dune",
     )
   private val hobbit = LogBook(id = "hobbit", title = "The Hobbit", shelf = Shelf.ForLater)
-  private val store = ReadLogStore(MemoryDataStore(ReadLog(listOf(dune, hobbit))))
+  private val store = ReadLogStore(Store(ReadLog(listOf(dune, hobbit))))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary>()

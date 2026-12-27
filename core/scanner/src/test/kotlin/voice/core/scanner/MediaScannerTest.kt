@@ -56,6 +56,7 @@ import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class MediaScannerTest {
@@ -1854,7 +1855,7 @@ class MediaScannerTest {
     val albums = mutableMapOf<String, String?>()
     val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
-    val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+    val folderContents = FolderContentStore(Store(emptyMap<Uri, FolderContent>()))
     var filesReadable = true
     var beforeRead: suspend (File) -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
@@ -1862,7 +1863,7 @@ class MediaScannerTest {
     var rejectSave = false
     private val scannedBooksRepo =
       ScannedBookRepoImpl(db, bookContentRepo, customMetadataRepo, chapterRepo)
-    val currentBookStore = MemoryDataStore<BookId?>(null)
+    val currentBookStore = Store<BookId?>(null)
     private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
     val scannedBooks: List<BookId>
@@ -1900,7 +1901,7 @@ class MediaScannerTest {
                   else -> FileChangeResult.Rejected
                 }
               },
-            ebooksStore = EbooksStore(MemoryDataStore(emptyList())),
+            ebooksStore = EbooksStore(Store(emptyList())),
           ),
         chapterRepo = chapterRepo,
         bookFinder = BookFinder(folderContents),

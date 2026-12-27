@@ -4,9 +4,12 @@ import android.app.Notification
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.ContextCompat
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.ElementsIntoSet
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import java.io.File
 import java.io.IOException
@@ -39,7 +42,6 @@ import voice.core.common.comparator.NaturalOrderComparator
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
-import voice.core.datastore.VoiceDataStoreFactory
 import voice.core.logging.api.Logger
 import voice.core.opds.OpdsCatalog
 import voice.core.opds.feed.AudiobookPackaging
@@ -52,6 +54,8 @@ import voice.core.opds.feed.parseAudiobookManifest
 import voice.core.opds.http.OpdsHttpClient
 import voice.core.scanner.MediaScanTrigger
 import voice.core.scanner.downloadedAudiobooksFolder
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 /**
  * A book downloaded from a catalog as audio. [uri] is its folder in the download folder of the
@@ -70,13 +74,24 @@ internal data class DownloadedAudiobook(
   val uri: String? = null,
 )
 
+@BindingContainer
+@ContributesTo(AppScope::class)
+public object DownloadStoresModule {
+  @Provides
+  @ElementsIntoSet
+  private fun stores(
+    downloaded: DownloadedAudiobookStore,
+    asked: AskedForNotificationsStore,
+  ): Set<Store<*>> = setOf(downloaded, asked)
+}
+
 @SingleIn(AppScope::class)
-internal class DownloadedAudiobookStore(store: DataStore<List<DownloadedAudiobook>>) :
-  DataStore<List<DownloadedAudiobook>> by store {
+internal class DownloadedAudiobookStore(store: Store<List<DownloadedAudiobook>>) :
+  Store<List<DownloadedAudiobook>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ListSerializer(DownloadedAudiobook.serializer()),
@@ -88,11 +103,11 @@ internal class DownloadedAudiobookStore(store: DataStore<List<DownloadedAudioboo
 
 /** Whether Pageturner asked for notifications before a download. It asks once. */
 @SingleIn(AppScope::class)
-internal class AskedForNotificationsStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {
+internal class AskedForNotificationsStore(store: Store<Boolean>) : Store<Boolean> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.boolean("askedForDownloadNotifications", defaultValue = false),
   )

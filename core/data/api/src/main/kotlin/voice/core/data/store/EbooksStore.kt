@@ -1,20 +1,23 @@
 package voice.core.data.store
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.builtins.ListSerializer
 import voice.core.data.Ebook
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 /** The EPUB and PDF files found in the library folders, with where the reader left off. */
 @SingleIn(AppScope::class)
-public class EbooksStore(store: DataStore<List<Ebook>>) : DataStore<List<Ebook>> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+public class EbooksStore(store: Store<List<Ebook>>) : Store<List<Ebook>> by store {
 
   @Inject
   public constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ListSerializer(Ebook.serializer()),

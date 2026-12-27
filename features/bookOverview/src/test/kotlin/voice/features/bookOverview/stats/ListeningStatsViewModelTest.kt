@@ -44,7 +44,7 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.navigation.Destination
@@ -63,10 +63,10 @@ class ListeningStatsViewModelTest {
   private val ebookUri = mockk<Uri>()
   private val ebook =
     Ebook(uri = ebookUri, name = "The Left Hand of Darkness", format = EbookFormat.Epub)
-  private val ebooks = EbooksStore(MemoryDataStore(listOf(ebook)))
+  private val ebooks = EbooksStore(Store(listOf(ebook)))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val goalsStore = ReadingGoalsStore(MemoryDataStore(ReadingGoals()))
+  private val goalsStore = ReadingGoalsStore(Store(ReadingGoals()))
 
   private val viewModel by lazy {
     val statsRepo =

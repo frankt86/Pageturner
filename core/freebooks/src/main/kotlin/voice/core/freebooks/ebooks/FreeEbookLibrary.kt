@@ -2,10 +2,11 @@ package voice.core.freebooks.ebooks
 
 import android.content.Context
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -25,8 +26,9 @@ import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.OpdsSource
 import voice.core.data.store.EbooksStore
-import voice.core.datastore.VoiceDataStoreFactory
 import voice.core.logging.api.Logger
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 const val FREE_EBOOKS_CATALOG = "free-ebooks-gutenberg"
 
@@ -34,11 +36,12 @@ val Ebook.isFreeEbook: Boolean
   get() = opdsSource?.catalogId == FREE_EBOOKS_CATALOG
 
 @SingleIn(AppScope::class)
-class RemovedFreeEbooksStore(store: DataStore<List<Ebook>>) : DataStore<List<Ebook>> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+class RemovedFreeEbooksStore(store: Store<List<Ebook>>) : Store<List<Ebook>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ListSerializer(Ebook.serializer()),

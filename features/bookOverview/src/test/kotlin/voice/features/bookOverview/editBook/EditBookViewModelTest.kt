@@ -22,7 +22,7 @@ import voice.core.data.CustomMetadata
 import voice.core.data.Ebook
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.ebook
@@ -39,7 +39,7 @@ class EditBookViewModelTest {
       coEvery { all() } returns listOf(book)
       coEvery { updateCustomMetadata(book.id, capture(update)) } returns Unit
     }
-  private val ebooks = MemoryDataStore<List<Ebook>>(emptyList())
+  private val ebooks = Store<List<Ebook>>(emptyList())
   private val viewModel = EditBookViewModel(repo, EbooksStore(ebooks))
 
   @BeforeTest

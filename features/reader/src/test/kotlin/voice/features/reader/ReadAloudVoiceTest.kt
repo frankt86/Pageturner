@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
+import voice.core.store.Store
 import voice.features.reader.FakeVoiceCatalog.Companion.FIRST
 import voice.features.reader.FakeVoiceCatalog.Companion.SECOND
 
@@ -25,7 +26,7 @@ class ReadAloudVoiceTest {
   private val catalog = FakeVoiceCatalog()
   private val speechMaker = FakeSpeechMaker()
   private val player = FakeSpeechPlayer().apply { onPlay = { true } }
-  private val nameStore = ReaderVoiceNameStore(MemoryDataStore(""))
+  private val nameStore = ReaderVoiceNameStore(Store(""))
   private val voice =
     ReadAloudVoice(
       catalog = catalog,

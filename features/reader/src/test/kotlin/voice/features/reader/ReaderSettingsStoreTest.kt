@@ -14,13 +14,13 @@ import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.data.ReaderSettings
 import voice.core.data.ReaderTextAlign
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.StoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class ReaderSettingsStoreTest {
 
   private val application: Application = ApplicationProvider.getApplicationContext()
-  private val factory = VoiceDataStoreFactory(Json { ignoreUnknownKeys = true }, application)
+  private val factory = StoreFactory(Json { ignoreUnknownKeys = true }, application)
 
   @Test
   fun `the reader settings take over the text size from its old store`() = runTest {

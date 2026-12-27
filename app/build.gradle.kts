@@ -215,7 +215,7 @@ dependencies {
   implementation(projects.core.common)
   implementation(projects.core.data.api)
   implementation(projects.core.data.impl)
-  implementation(projects.core.datastore)
+  implementation(projects.core.store.impl)
   implementation(projects.core.playback.api)
   implementation(projects.core.playback.impl)
   implementation(projects.core.scanner)
@@ -245,7 +245,6 @@ dependencies {
 
   implementation(libs.appCompat)
   implementation(libs.lifecycle.compose)
-  implementation(libs.datastore)
 
   implementation(libs.navigation3.ui)
 

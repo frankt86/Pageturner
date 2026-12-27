@@ -1,24 +1,28 @@
 package voice.core.data.store
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.nullable
 import voice.core.data.BookId
 import voice.core.data.repo.BookContentRepo
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
 public class CurrentBookStore(
-  private val store: DataStore<BookId?>,
+  private val store: Store<BookId?>,
   private val isActive: suspend (BookId) -> Boolean,
 ) {
 
   @Inject
   public constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     books: BookContentRepo,
   ) : this(
     factory.create(
@@ -28,6 +32,12 @@ public class CurrentBookStore(
     ),
     isActive = { books.get(it)?.isActive == true },
   )
+
+  @BindingContainer
+  @ContributesTo(AppScope::class)
+  public object Bindings {
+    @Provides @IntoSet private fun store(current: CurrentBookStore): Store<*> = current.store
+  }
 
   public val data: Flow<BookId?> = store.data
 

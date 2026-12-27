@@ -38,12 +38,13 @@ import voice.core.data.store.EbooksStore
 import voice.core.data.syncKey
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
+import voice.core.playback.LoadedProgressResult
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class FolderSyncTest {
@@ -55,9 +56,9 @@ class FolderSyncTest {
   private val coordinator = PlaybackCoordinator(playStateManager, mockk(relaxUnitFun = true))
   private val loadedProgress =
     mockk<LoadedBookProgress> {
-      coEvery { applyIfLoaded(any()) } returns null
+      coEvery { applyIfLoaded(any()) } returns LoadedProgressResult.NotLoaded
     }
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = Store<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
   private val mediaScanTrigger =
     mockk<MediaScanTrigger> {
@@ -201,7 +202,7 @@ class FolderSyncTest {
               status = BookCategory.CURRENT,
             )
           }
-          null
+          LoadedProgressResult.NotLoaded
         }
 
       folderSync(repo).sync()
@@ -255,7 +256,7 @@ class FolderSyncTest {
   fun `a rejected jump keeps the local place and speed`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    coEvery { loadedProgress.applyIfLoaded(any()) } returns RemotePositionResult.LocalChange
+    coEvery { loadedProgress.applyIfLoaded(any()) } returns LoadedProgressResult.Rejected
     otherDevice(book, SyncedBook(place = place()))
 
     folderSync(repo).sync()
@@ -435,7 +436,7 @@ class FolderSyncTest {
               lastPlayedAt = playedAt,
             )
           }
-          RemotePositionResult.Applied
+          LoadedProgressResult.Saved
         }
 
       val sync = folderSync(repo)
@@ -470,7 +471,7 @@ class FolderSyncTest {
     } coAnswers
       {
         duringSync(book, repo)
-        null
+        LoadedProgressResult.NotLoaded
       }
     otherDevice(book, SyncedBook(place = place()))
     folderSync(repo).sync()
@@ -1186,7 +1187,7 @@ class FolderSyncTest {
   @Test
   fun `a folder with only ebooks syncs`() = scope.runTest {
     val ebook = ebook(progress = 0.1F, movedAt = 1000)
-    val store = EbooksStore(MemoryDataStore(listOf(ebook)))
+    val store = EbooksStore(Store(listOf(ebook)))
     val place = SyncedEbookPlace(progress = 0.6F, openedAt = 1500, movedAt = 2000)
     every { syncFiles.read(folder()) } returns
       mapOf("sync-other.json" to SyncFile(ebooks = mapOf(ebook.key() to SyncedEbook(place))))
@@ -1207,7 +1208,7 @@ class FolderSyncTest {
 
     folderSync(
         MemoryBookRepository(book),
-        ebooksStore = EbooksStore(MemoryDataStore(listOf(ebook))),
+        ebooksStore = EbooksStore(Store(listOf(ebook))),
       )
       .sync()
 
@@ -1218,7 +1219,7 @@ class FolderSyncTest {
 
   @Test
   fun `a folder whose ebooks were never touched gets no sync file`() = scope.runTest {
-    val store = EbooksStore(MemoryDataStore(listOf(ebook())))
+    val store = EbooksStore(Store(listOf(ebook())))
 
     folderSync(MemoryBookRepository(), ebooksStore = store).sync()
 
@@ -1227,7 +1228,7 @@ class FolderSyncTest {
 
   @Test
   fun `turning a page in an ebook starts a sync`() = scope.runTest {
-    val store = EbooksStore(MemoryDataStore(listOf(ebook())))
+    val store = EbooksStore(Store(listOf(ebook())))
     folderSync(MemoryBookRepository(), ebooksStore = store).start()
     advanceTimeBy(10.seconds)
     assertEquals(emptyList(), written)
@@ -1266,7 +1267,7 @@ class FolderSyncTest {
   private fun TestScope.folderSync(
     repo: MemoryBookRepository,
     bookmarkRepo: BookmarkRepo = MemoryBookmarkRepo(),
-    ebooksStore: EbooksStore = EbooksStore(MemoryDataStore(emptyList())),
+    ebooksStore: EbooksStore = EbooksStore(Store(emptyList())),
   ): FolderSync {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return FolderSync(
@@ -1281,7 +1282,7 @@ class FolderSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(MemoryDataStore(1.25F)),
+          LastPlaybackSpeedStore(Store(1.25F)),
         ),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore =

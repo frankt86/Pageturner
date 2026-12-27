@@ -27,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import voice.core.common.DispatcherProvider
 import voice.core.common.PickedCover
 import voice.core.common.PickedCovers
+import voice.core.store.Store
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -40,7 +41,7 @@ class CoverSearchRoundTripTest {
   @get:Rule val compose = createComposeRule()
 
   private val dune = LogBook(id = "dune", title = "Dune", author = "Frank Herbert")
-  private val store = ReadLogStore(MemoryDataStore(ReadLog(listOf(dune))))
+  private val store = ReadLogStore(Store(ReadLog(listOf(dune))))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val pickedCovers = PickedCovers()
   private val openLibrary = mockk<OpenLibrary> { coEvery { search(any()) } returns emptyList() }

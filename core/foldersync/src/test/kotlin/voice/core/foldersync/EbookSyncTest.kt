@@ -16,6 +16,7 @@ import voice.core.data.Highlight
 import voice.core.data.HighlightColor
 import voice.core.data.ReadiumHighlight
 import voice.core.data.store.EbooksStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class EbookSyncTest {
@@ -28,7 +29,7 @@ class EbookSyncTest {
     ebook: Ebook,
     vararg books: Book,
   ) {
-    private val store = EbooksStore(MemoryDataStore(listOf(ebook)))
+    private val store = EbooksStore(Store(listOf(ebook)))
     private val sync = EbookSync(store, MemoryBookRepository(*books))
 
     suspend fun book(): Ebook = store.data.first().single()

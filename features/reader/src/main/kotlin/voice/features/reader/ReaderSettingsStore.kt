@@ -1,25 +1,28 @@
 package voice.features.reader
 
 import android.app.Application
-import androidx.datastore.core.DataMigration
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.io.File
 import voice.core.data.ReaderSettings
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.StoreMigration
 
 /**
  * How the ebook reader shows the pages: text, colors, brightness and turning pages with the volume
  * keys.
  */
 @SingleIn(AppScope::class)
-class ReaderSettingsStore(store: DataStore<ReaderSettings>) : DataStore<ReaderSettings> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+class ReaderSettingsStore(store: Store<ReaderSettings>) : Store<ReaderSettings> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     application: Application,
   ) : this(
     factory.create(
@@ -32,7 +35,7 @@ class ReaderSettingsStore(store: DataStore<ReaderSettings>) : DataStore<ReaderSe
 }
 
 // the text size had a store of its own before the other reader settings came
-internal class ReaderTextSizeMigration(application: Application) : DataMigration<ReaderSettings> {
+internal class ReaderTextSizeMigration(application: Application) : StoreMigration<ReaderSettings> {
 
   private val oldFile = File(application.filesDir, "datastore/readerTextSize")
 

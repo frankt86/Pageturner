@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import voice.core.store.Store
 
 class FreeBookLanguageTest {
 
@@ -38,7 +39,7 @@ class FreeBookLanguageTest {
 
   @Test
   fun `the chosen language stays`() = runTest {
-    val store = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.German))
+    val store = FreeBookLanguageStore(Store(FreeBookLanguage.German))
 
     store.updateData { FreeBookLanguage.French }
 

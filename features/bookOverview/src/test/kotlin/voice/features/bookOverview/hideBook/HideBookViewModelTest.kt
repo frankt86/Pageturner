@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.ebook
@@ -27,7 +27,7 @@ class HideBookViewModelTest {
   private val other = book()
   private val books = listOf(book, hiddenBook, other)
   private val ebook = ebook(name = "Emma")
-  private val ebooks = EbooksStore(MemoryDataStore(listOf(ebook)))
+  private val ebooks = EbooksStore(Store(listOf(ebook)))
 
   private val repo =
     mockk<BookRepository> {

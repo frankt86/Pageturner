@@ -14,6 +14,7 @@ import voice.core.playback.RemotePosition
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
+import voice.core.playback.historyJumpType
 import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
@@ -42,8 +43,7 @@ class ActivePlayback(
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
   internal fun playingOrSeeking(ids: Set<BookId>): Boolean =
-    player.currentBookId() in ids &&
-      (player.playbackFacts().wantsPlayback || player.pendingSeeks > 0)
+    player.currentBookId() in ids && (player.playbackFacts().wantsPlayback || player.hasPendingSeek)
 
   internal fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
@@ -73,7 +73,7 @@ class ActivePlayback(
 
   internal fun readyAt(from: PlaybackPosition, target: PlaybackItem): Boolean {
     val facts = player.playbackFacts()
-    if (player.pendingSeeks > 0 || facts.wantsPlayback || position() != from) return false
+    if (player.hasPendingSeek || facts.wantsPlayback || position() != from) return false
     if (
       !facts.needsPreparation &&
         (target.index >= player.mediaItemCount ||
@@ -105,7 +105,12 @@ class ActivePlayback(
     if (
       actual.bookId == to.bookId && actual.chapterId == to.chapterId && abs(actual.time - time) <= 1
     ) {
-      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.OtherDevice, from, to)
+      historyRecorder.record(
+        target.historyJumpType(from, time),
+        ListeningEvent.Source.OtherDevice,
+        from,
+        to,
+      )
     } else {
       positionUpdater.saveCurrentPosition()
     }

@@ -161,8 +161,8 @@ leave your phone, and the book leaves the library.
 For a Komga server, Pageturner keeps your place in step with Komga, in both directions. Read a few chapters in Pageturner,
 open the book in Komga's own reader on your computer, and it opens where you stopped, and the other way round.
 
-- **Opening a book:** Pageturner asks Komga where you are. When Komga has a newer place, the book opens there. Without a
-  connection, the book opens where you left it in Pageturner.
+- **Opening a book:** Pageturner asks Komga where you are. When Komga has a newer place, the book opens there. Tap
+  **Undo** in the message to go back. Without a connection, the book opens where you left it in Pageturner.
 - **While you read:** a few seconds after you turn a page, and when you close the book, Pageturner tells Komga your place.
 - **Completed and Not started yet:** marking a book **Completed**, or reading to the end, marks it read in Komga too.
   **Not started yet** marks it unread.

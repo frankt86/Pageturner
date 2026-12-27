@@ -94,6 +94,26 @@ class ReaderSyncTest {
   }
 
   @Test
+  fun `undo goes back to the page before the jump, which wins on the other device`() =
+    reader { book ->
+      val before = book.positions[1]
+      onMain { viewModel.onLocatorChange(before) }
+      await { stored().readiumLocator == before.toJsonString() }
+      val ahead = System.currentTimeMillis() + 60_000
+      val place = book.positions[5]
+      sync { it.copy(readiumLocator = place.toJsonString(), positionModified = ahead) }
+      withTimeout(TIMEOUT) { assertEquals(place.asStored(), viewModel.readiumJumps.first()) }
+      assertTrue(viewModel.canUndoMove)
+
+      onMain { viewModel.onUndoMoveClick() }
+
+      withTimeout(TIMEOUT) { assertEquals(before, viewModel.readiumJumps.first()) }
+      await { stored().readiumLocator == before.toJsonString() }
+      assertTrue(stored().positionModified > ahead)
+      assertFalse(viewModel.canUndoMove)
+    }
+
+  @Test
   fun `the place saved by the voice isn't one from another device`() = reader { book ->
     onMain { environment.readAloud.start(file.toUri()) }
     await { environment.readAloud.state.value != null }

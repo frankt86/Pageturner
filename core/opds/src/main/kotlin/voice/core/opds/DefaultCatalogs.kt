@@ -1,11 +1,11 @@
 package voice.core.opds
 
 import android.app.Application
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,9 +14,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import voice.core.datastore.VoiceDataStoreFactory
 import voice.core.initializer.AppInitializer
 import voice.core.opds.librivox.LIBRIVOX_URL
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 private const val GUTENBERG_ID = "default-gutenberg"
 internal const val GUTENBERG_OLD_URL = "https://www.gutenberg.org/ebooks.opds/"
@@ -78,12 +79,12 @@ internal val defaultCatalogs: List<OpdsCatalog> =
  * The ids of the [defaultCatalogs] that were added once, so one the listener removed stays away.
  */
 @SingleIn(AppScope::class)
-public class SeededCatalogsStore(store: DataStore<List<String>>) :
-  DataStore<List<String>> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
+public class SeededCatalogsStore(store: Store<List<String>>) : Store<List<String>> by store {
 
   @Inject
   public constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = ListSerializer(String.serializer()),
