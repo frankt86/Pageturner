@@ -8,9 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.common.DispatcherProvider
@@ -796,15 +793,3 @@ private fun ebook(
     series = series,
     seriesPart = seriesPart,
   )
-
-private class Store<T>(initial: T) : Store<T> {
-
-  private val value = MutableStateFlow(initial)
-
-  override val data: Flow<T>
-    get() = value
-
-  override suspend fun updateData(transform: suspend (t: T) -> T): T {
-    return value.updateAndGet { transform(it) }
-  }
-}

@@ -19,4 +19,6 @@ dependencies {
     // version
     exclude(group = "androidx.media3")
   }
+
+  testImplementation(projects.core.store.impl)
 }
