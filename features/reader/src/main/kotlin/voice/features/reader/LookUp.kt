@@ -23,6 +23,8 @@ internal fun lookUp(
       return
     } catch (e: ActivityNotFoundException) {
       Logger.d("No app to look up a word with ${intent.action}")
+    } catch (_: SecurityException) {
+      Logger.w("Android denied looking up a word with ${intent.action}")
     }
   }
 }

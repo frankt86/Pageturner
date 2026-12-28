@@ -217,11 +217,7 @@ class MainActivity : AppCompatActivity() {
                     toBatteryOptimizations()
                   }
                   is Destination.Website -> {
-                    try {
-                      startActivity(Intent(Intent.ACTION_VIEW, destination.url.toUri()))
-                    } catch (exception: ActivityNotFoundException) {
-                      Logger.w(exception, "No app to open a website")
-                    }
+                    openWebsite(destination.url)
                   }
                 }
               }
@@ -305,5 +301,15 @@ class MainActivity : AppCompatActivity() {
         putExtra(OPEN_EBOOK, uri)
         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
       }
+  }
+}
+
+internal fun Context.openWebsite(url: String) {
+  try {
+    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+  } catch (e: ActivityNotFoundException) {
+    Logger.w(e, "No app to open a website")
+  } catch (_: SecurityException) {
+    Logger.w("Android denied opening a website")
   }
 }

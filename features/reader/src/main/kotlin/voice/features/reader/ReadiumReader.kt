@@ -709,7 +709,7 @@ private fun ReaderSettings.epubPreferences(
   )
 }
 
-private fun openInBrowser(
+internal fun openInBrowser(
   context: Context,
   url: AbsoluteUrl,
 ) {
@@ -719,6 +719,8 @@ private fun openInBrowser(
   } catch (e: ActivityNotFoundException) {
     // not the exception, its message holds the link
     Logger.w("No app opens the link")
+  } catch (_: SecurityException) {
+    Logger.w("Android denied opening the link")
   }
 }
 

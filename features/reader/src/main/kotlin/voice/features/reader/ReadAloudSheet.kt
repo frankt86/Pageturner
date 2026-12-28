@@ -321,6 +321,8 @@ internal fun openSpeechServiceInStore(context: Context) {
       return
     } catch (e: ActivityNotFoundException) {
       Logger.w(e, "Could not open $link")
+    } catch (e: SecurityException) {
+      Logger.w(e, "Android denied opening $link")
     }
   }
 }
