@@ -304,6 +304,89 @@ class ReadAloudPlaybackTest {
   }
 
   @Test
+  fun `skipping past the end while paused finishes the book, and playing starts it over`() =
+    scope.runTest {
+      start()
+      playback.pause()
+
+      skip(1.minutes)
+
+      assertEquals(expected = 1F, actual = stored().progress)
+      assertEquals(expected = EbookPosition(1, 30), actual = stored().position)
+      assertEquals(expected = stored().positionModified, actual = playback.savedAt(emma.uri))
+      assertEquals(expected = listOf(FIRST), actual = spoken)
+
+      playback.play()
+      runCurrent()
+      assertEquals(expected = listOf(FIRST, FIRST), actual = spoken)
+    }
+
+  @Test
+  fun `a short skip in the last sentence while paused finishes the book`() = scope.runTest {
+    start()
+    repeat(4) { finishSentence() }
+    playback.pause()
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = 1F, actual = stored().progress)
+  }
+
+  @Test
+  fun `skipping into the blank end of the book while paused finishes it`() = scope.runTest {
+    coEvery { books.open(any()) } returns FakeBook("$FIRST $SECOND\n\n\n\n")
+    start()
+    playback.pause()
+
+    skip(4.seconds)
+
+    assertEquals(expected = 1F, actual = stored().progress)
+    assertEquals(expected = EbookPosition(0, 28), actual = stored().position)
+  }
+
+  @Test
+  fun `skipping to the last sentence while paused doesn't finish the book`() = scope.runTest {
+    start()
+    repeat(3) { finishSentence() }
+    playback.pause()
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = EbookPosition(1, 30), actual = stored().position)
+    assertEquals(expected = 0.5F, actual = stored().progress)
+  }
+
+  @Test
+  fun `after the end, skipping forward keeps the book finished, and playing starts it over`() =
+    scope.runTest {
+      start()
+      repeat(5) { finishSentence() }
+      val finished = stored()
+
+      skip(30.seconds)
+
+      assertEquals(expected = finished, actual = stored())
+      assertFalse(playback.state.value!!.playing)
+
+      playback.play()
+      runCurrent()
+      assertEquals(expected = FIRST, actual = spoken.last())
+    }
+
+  @Test
+  fun `after the end, skipping back goes on there`() = scope.runTest {
+    start()
+    repeat(5) { finishSentence() }
+
+    skip((-1).seconds)
+
+    assertEquals(expected = 0.5F, actual = stored().progress)
+    playback.play()
+    runCurrent()
+    assertEquals(expected = "The next chapter ends here.", actual = spoken.last())
+  }
+
+  @Test
   fun `the sleep timer pauses after its minutes`() = scope.runTest {
     playback.setSleepTimer(ReadAloudTimer.Minutes(15))
     start()

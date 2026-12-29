@@ -232,13 +232,13 @@ class PlayerControllerImpl(
     }
 
   override fun next(bookId: BookId) =
-    executeAfterPrepare(bookId) { player ->
+    executeAfterPrepare(bookId, forwardOnly = true) { player ->
       val (index, positionMs) = player.nextChapterTarget() ?: return@executeAfterPrepare
       player.record(
         ListeningEvent.Type.ChapterChange,
         to = player.playbackPosition(index, positionMs),
       )
-      player.seekTo(index, positionMs)
+      player.seekTo(index, positionMs, nextChapter = true)
     }
 
   override fun playSelected(bookId: BookId, source: ListeningEvent.Source) {
@@ -305,6 +305,7 @@ class PlayerControllerImpl(
     player: VoicePlayer,
     type: ListeningEvent.Type?,
     bookId: BookId,
+    forwardOnly: Boolean = false,
   ): Boolean {
     if (player.currentBookId() == bookId && !player.playbackFacts().needsPreparation) {
       return true
@@ -320,6 +321,8 @@ class PlayerControllerImpl(
       val sameBook = player.currentBookId() == bookId
       val facts = player.playbackFacts()
       if (sameBook && !facts.needsPreparation) return@loadBook true
+      if (forwardOnly && sameBook && facts.ended && book.content.status == BookCategory.FINISHED)
+        return@loadBook false
       val action = facts.actionForLoad(type, sameBook)
       if (action == PlaybackAction.Pause) player.pause()
       val start = if (!sameBook && action == PlaybackAction.Play) book.startForPlay() else book
@@ -373,11 +376,12 @@ class PlayerControllerImpl(
   private fun executeAfterPrepare(
     bookId: BookId,
     effect: CommandEffect = CommandEffect.Position,
+    forwardOnly: Boolean = false,
     action: suspend (VoicePlayer) -> Unit,
   ) {
     withTargetBook(bookId, effect) {
       val settingsOnly = effect != CommandEffect.Position && player.currentBookId() == bookId
-      if (!settingsOnly && !prepareBook(player, null, bookId)) return@withTargetBook
+      if (!settingsOnly && !prepareBook(player, null, bookId, forwardOnly)) return@withTargetBook
       if (isCurrent()) action(player)
     }
   }
@@ -459,7 +463,9 @@ class PlayerControllerImpl(
       type: ListeningEvent.Type,
       source: ListeningEvent.Source,
     ) {
-      if (!prepareBook(player, type, bookId)) return
+      val forwardOnly =
+        source == ListeningEvent.Source.App && type == ListeningEvent.Type.SkipForward
+      if (!prepareBook(player, type, bookId, forwardOnly)) return
       if (!player.isCommandAvailable(command) && !player.awaitReady(command)) return
       if (isCurrent()) player.skipFrom(type, source)
     }
