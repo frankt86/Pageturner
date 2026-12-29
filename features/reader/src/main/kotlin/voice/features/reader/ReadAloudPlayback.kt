@@ -362,10 +362,14 @@ class ReadAloudPlayback(
     val now = moveTime(loaded)
     val saved = loaded.book.save(loaded.ebook, loaded.section, range)
     val moved = saved.copy(positionModified = now, progress = if (atEnd) 1F else saved.progress)
+    val before = loaded.ebook.progress
     loaded.ebook = moved
     if (shown == null || shown == moved.uri) {
-      readingTime.opened(BookId(moved.uri), moved.progress)
+      // order: from the place before, so a skip to the end counts as finished in the statistics
+      readingTime.opened(BookId(moved.uri), if (atEnd) before else moved.progress)
       readingTime.moved(BookId(moved.uri), moved.progress)
+      // guard: a skip while paused would count the pause as reading time
+      if (shown == null && !playing) readingTime.paused()
     }
     store.updateData { all ->
       all.map {

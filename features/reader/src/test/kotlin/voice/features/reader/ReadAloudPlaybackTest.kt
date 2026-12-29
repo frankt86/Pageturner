@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,6 +35,7 @@ import org.junit.runner.RunWith
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
@@ -91,6 +93,7 @@ class ReadAloudPlaybackTest {
       override suspend fun awaitShake() = awaitCancellation()
     }
   private val speechRate = ReaderSpeechRateStore(Store(1F))
+  private val readingTime = mockk<ReadingTimeRecorder>(relaxed = true)
   private val playback =
     ReadAloudPlayback(
       store = store,
@@ -99,7 +102,7 @@ class ReadAloudPlaybackTest {
       audio = audio,
       speechRateStore = speechRate,
       sleepTimerEnding = sleepTimerEnding,
-      readingTime = mockk(relaxed = true),
+      readingTime = readingTime,
       komgaSync = mockk(relaxed = true),
       playerController = playerController,
       clock =
@@ -319,6 +322,22 @@ class ReadAloudPlaybackTest {
       playback.play()
       runCurrent()
       assertEquals(expected = listOf(FIRST, FIRST), actual = spoken)
+    }
+
+  @Test
+  fun `a paused skip to the end counts as finished in the statistics, but not as reading time`() =
+    scope.runTest {
+      start()
+      playback.pause()
+
+      skip(1.minutes)
+
+      verifyOrder {
+        readingTime.paused()
+        readingTime.opened(BookId(emma.uri), 0.5F)
+        readingTime.moved(BookId(emma.uri), 1F)
+        readingTime.paused()
+      }
     }
 
   @Test
