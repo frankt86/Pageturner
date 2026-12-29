@@ -24,9 +24,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.Shadows.shadowOf
+import voice.core.data.BookCategory
 import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.playback.FileChangeResult
+import voice.core.playback.PlayerController
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
@@ -38,6 +40,43 @@ import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerState
 
 internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
+
+  @Test
+  fun `after the book ends, fast forward in the app keeps it completed`() =
+    assertBookStaysCompleted {
+      it.fastForward(bookId)
+    }
+
+  @Test
+  fun `after the book ends, next in the app keeps it completed`() = assertBookStaysCompleted {
+    it.next(bookId)
+  }
+
+  @Test
+  fun `after the book ends, next through the media session keeps it completed`() =
+    assertBookStaysCompleted {
+      assertTrue(sessionController.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+      sessionController.seekToNext()
+    }
+
+  private fun assertBookStaysCompleted(command: (PlayerController) -> Unit) = scope.runTest {
+    withAppController { app ->
+      finishBook()
+      runControllerCommands()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      command(app)
+      runControllerCommands()
+      TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+      runControllerCommands()
+
+      assertTrue(app.savePositionForSync(bookId))
+      assertFalse(player.isPlaying)
+      assertEquals(Player.STATE_ENDED, player.playbackState)
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+    }
+  }
 
   @Test
   fun `a headset skip cannot move a later bookmark while the interval flow is still loading`() =
@@ -371,6 +410,95 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
     player.seekToNextMediaItem()
     player.shouldHavePosition(11, 19_000)
+  }
+
+  @Test
+  fun `probe next while paused finishes the book`() =
+    checkPausedSkip(39_999, 59_999, BookCategory.FINISHED) { it.next(bookId) }
+
+  @Test
+  fun `probe skipping exactly to the end while paused finishes the book`() =
+    checkPausedSkip(39_999, 59_999, BookCategory.FINISHED) { it.fastForward(bookId) }
+
+  @Test
+  fun `probe skipping past the end while paused finishes the book`() =
+    checkPausedSkip(49_999, 59_999, BookCategory.FINISHED) { it.fastForward(bookId) }
+
+  @Test
+  fun `probe next from the session while paused finishes the book`() =
+    checkPausedSkip(39_999, 59_999, BookCategory.FINISHED) { sessionController.seekToNext() }
+
+  @Test
+  fun `probe skipping to one millisecond before the end while paused keeps the book current`() =
+    checkPausedSkip(39_998, 59_998, BookCategory.CURRENT) { it.fastForward(bookId) }
+
+  @Test
+  fun `probe a bookmark at the final mark end keeps the paused book current`() =
+    checkPausedSkip(39_999, 59_999, BookCategory.CURRENT) {
+      it.jumpToBookmark(bookId, 59_999, currentBook.currentChapter.id)
+    }
+
+  @Test
+  fun `probe sync can reopen a book at the end of a paused skip`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 39_999)
+    player.prepare()
+    awaitReady()
+    withAppController { app ->
+      app.next(bookId)
+      awaitPreparedSkip()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      assertTrue(remoteProgress.apply(currentBook.remoteJump(59_999)))
+      app.fastForward(bookId)
+      awaitPreparedSkip()
+      updater.flushPositionNow()
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    }
+  }
+
+  @Test
+  fun `probe a file change after a paused skip to the end keeps the book finished`() =
+    scope.runTest {
+      val chapters = listOf(twelveChapters())
+      setMediaItems(chapters, positionInChapter = 16_000)
+      player.prepare()
+      awaitReady()
+      withAppController { app ->
+        app.next(bookId)
+        awaitPreparedSkip()
+        app.fastForward(bookId)
+        awaitPreparedSkip()
+
+        assertEquals(FileChangeResult.Saved, coordinator.changeFiles(setOf(bookId)) { true })
+        assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      }
+    }
+
+  private fun checkPausedSkip(
+    start: Long,
+    target: Long,
+    status: BookCategory,
+    skip: (PlayerController) -> Unit,
+  ) = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = start)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    awaitReady()
+
+    withAppController { app ->
+      skip(app)
+      runControllerCommands()
+      TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+      runControllerCommands()
+
+      assertFalse(player.isPlaying)
+      assertFalse(player.playWhenReady)
+      assertTrue(app.savePositionForSync(bookId))
+      player.shouldHavePosition(1, target)
+      assertEquals(status, currentBook.content.status)
+    }
   }
 
   @Test

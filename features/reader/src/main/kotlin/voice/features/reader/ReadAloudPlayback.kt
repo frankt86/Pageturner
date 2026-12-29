@@ -357,13 +357,19 @@ class ReadAloudPlayback(
   private suspend fun save(
     loaded: Loaded,
     range: IntRange,
+    atEnd: Boolean = false,
   ) {
     val now = moveTime(loaded)
-    val moved = loaded.book.save(loaded.ebook, loaded.section, range).copy(positionModified = now)
+    val saved = loaded.book.save(loaded.ebook, loaded.section, range)
+    val moved = saved.copy(positionModified = now, progress = if (atEnd) 1F else saved.progress)
+    val before = loaded.ebook.progress
     loaded.ebook = moved
     if (shown == null || shown == moved.uri) {
-      readingTime.opened(BookId(moved.uri), moved.progress)
+      // order: from the place before, so a skip to the end counts as finished in the statistics
+      readingTime.opened(BookId(moved.uri), if (atEnd) before else moved.progress)
       readingTime.moved(BookId(moved.uri), moved.progress)
+      // guard: a skip while paused would count the pause as reading time
+      if (shown == null && !playing) readingTime.paused()
     }
     store.updateData { all ->
       all.map {
@@ -393,7 +399,6 @@ class ReadAloudPlayback(
     endChapterTimer()
     // order: with a time of its own, so the end reaches the other devices
     val now = moveTime(loaded)
-    loaded.finished = true
     loaded.ebook = loaded.ebook.copy(progress = 1F, positionModified = now)
     readingTime.moved(BookId(loaded.ebook.uri), 1F)
     store.updateData { all ->
@@ -401,11 +406,16 @@ class ReadAloudPlayback(
         if (it.uri == loaded.ebook.uri) it.copy(progress = 1F, positionModified = now) else it
       }
     }
+    // order: a skip that stops the saving still has to finish the book
+    loaded.finished = true
   }
 
   override fun skip(by: Duration) = move { loaded ->
     val length = by.toCharacters()
+    // mirror: like for audiobooks, a skip forward keeps a book that ended finished
+    if (loaded.finished && length > 0) return@move false
     val from = loaded.offset
+    var pastEnd = false
     var section = loaded.section
     var target = from + length
     while (target < 0) {
@@ -421,6 +431,7 @@ class ReadAloudPlayback(
       val next = firstText(loaded.book, section.index + 1, 0)
       if (next == null) {
         target = section.text.length - 1
+        pastEnd = true
         break
       }
       target -= section.text.length
@@ -437,11 +448,17 @@ class ReadAloudPlayback(
       if (next != null) {
         section = next.first
         start = next.second
-      } else if (start == section.text.length) {
-        start = from
+      } else {
+        pastEnd = true
+        if (start == section.text.length) start = from
       }
     }
+    // mirror: like for audiobooks, a paused skip finishes the book at its end. While it reads, the
+    // last sentence is still read.
+    val finishes = pastEnd && !playing
+    if (finishes) start = sentenceStart(section.text, section.text.trimEnd().lastIndex)
     loaded.moveTo(section, start)
+    finishes
   }
 
   private suspend fun lastText(
@@ -460,9 +477,11 @@ class ReadAloudPlayback(
       section = loaded.section,
       offset = sentenceStart(loaded.section.text, position.toCharacters()),
     )
+    false
   }
 
-  private fun move(to: suspend (Loaded) -> Unit) {
+  /** [to] moves the place and returns whether the book ends there. */
+  private fun move(to: suspend (Loaded) -> Boolean) {
     val target = loaded ?: return
     reading?.cancel()
     scope.launch {
@@ -470,11 +489,16 @@ class ReadAloudPlayback(
         if (loaded !== target) return@launch
         // order: two quick skips, the first one started to read again
         reading?.cancel()
-        to(target)
+        val atEnd = to(target)
         val sentence = nextSentence(target.section.text, target.offset)
         if (sentence != null) {
           target.passage = sentence
-          save(target, sentence)
+          save(target, sentence, atEnd)
+        }
+        if (atEnd) {
+          endChapterTimer()
+          target.offset = target.section.text.length
+          target.finished = true
         }
       }
       publish()

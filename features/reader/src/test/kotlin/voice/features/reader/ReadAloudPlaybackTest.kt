@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,6 +35,7 @@ import org.junit.runner.RunWith
 import org.readium.r2.shared.publication.Locator
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.EbookPosition
@@ -91,6 +93,7 @@ class ReadAloudPlaybackTest {
       override suspend fun awaitShake() = awaitCancellation()
     }
   private val speechRate = ReaderSpeechRateStore(Store(1F))
+  private val readingTime = mockk<ReadingTimeRecorder>(relaxed = true)
   private val playback =
     ReadAloudPlayback(
       store = store,
@@ -99,7 +102,7 @@ class ReadAloudPlaybackTest {
       audio = audio,
       speechRateStore = speechRate,
       sleepTimerEnding = sleepTimerEnding,
-      readingTime = mockk(relaxed = true),
+      readingTime = readingTime,
       komgaSync = mockk(relaxed = true),
       playerController = playerController,
       clock =
@@ -301,6 +304,105 @@ class ReadAloudPlaybackTest {
 
     assertEquals(expected = "The next chapter ends here.", actual = spoken.last())
     assertTrue(playback.state.value!!.playing)
+  }
+
+  @Test
+  fun `skipping past the end while paused finishes the book, and playing starts it over`() =
+    scope.runTest {
+      start()
+      playback.pause()
+
+      skip(1.minutes)
+
+      assertEquals(expected = 1F, actual = stored().progress)
+      assertEquals(expected = EbookPosition(1, 30), actual = stored().position)
+      assertEquals(expected = stored().positionModified, actual = playback.savedAt(emma.uri))
+      assertEquals(expected = listOf(FIRST), actual = spoken)
+
+      playback.play()
+      runCurrent()
+      assertEquals(expected = listOf(FIRST, FIRST), actual = spoken)
+    }
+
+  @Test
+  fun `a paused skip to the end counts as finished in the statistics, but not as reading time`() =
+    scope.runTest {
+      start()
+      playback.pause()
+
+      skip(1.minutes)
+
+      verifyOrder {
+        readingTime.paused()
+        readingTime.opened(BookId(emma.uri), 0.5F)
+        readingTime.moved(BookId(emma.uri), 1F)
+        readingTime.paused()
+      }
+    }
+
+  @Test
+  fun `a short skip in the last sentence while paused finishes the book`() = scope.runTest {
+    start()
+    repeat(4) { finishSentence() }
+    playback.pause()
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = 1F, actual = stored().progress)
+  }
+
+  @Test
+  fun `skipping into the blank end of the book while paused finishes it`() = scope.runTest {
+    coEvery { books.open(any()) } returns FakeBook("$FIRST $SECOND\n\n\n\n")
+    start()
+    playback.pause()
+
+    skip(4.seconds)
+
+    assertEquals(expected = 1F, actual = stored().progress)
+    assertEquals(expected = EbookPosition(0, 28), actual = stored().position)
+  }
+
+  @Test
+  fun `skipping to the last sentence while paused doesn't finish the book`() = scope.runTest {
+    start()
+    repeat(3) { finishSentence() }
+    playback.pause()
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = EbookPosition(1, 30), actual = stored().position)
+    assertEquals(expected = 0.5F, actual = stored().progress)
+  }
+
+  @Test
+  fun `after the end, skipping forward keeps the book finished, and playing starts it over`() =
+    scope.runTest {
+      start()
+      repeat(5) { finishSentence() }
+      val finished = stored()
+
+      skip(30.seconds)
+
+      assertEquals(expected = finished, actual = stored())
+      assertFalse(playback.state.value!!.playing)
+
+      playback.play()
+      runCurrent()
+      assertEquals(expected = FIRST, actual = spoken.last())
+    }
+
+  @Test
+  fun `after the end, skipping back goes on there`() = scope.runTest {
+    start()
+    repeat(5) { finishSentence() }
+
+    skip((-1).seconds)
+
+    assertEquals(expected = 0.5F, actual = stored().progress)
+    playback.play()
+    runCurrent()
+    assertEquals(expected = "The next chapter ends here.", actual = spoken.last())
   }
 
   @Test
