@@ -618,6 +618,7 @@
     <string name="reader.header.title">தலைப்பு</string>
     <string name="reader.highlight.blue">நீலம்</string>
     <string name="reader.highlight.delete">ஹைலைட்டை நீக்கு</string>
+    <string name="reader.highlight.deleted">ஹைலைட் நீக்கப்பட்டது</string>
     <string name="reader.highlight.green">பச்சை</string>
     <string name="reader.highlight.note">குறிப்பு</string>
     <string name="reader.highlight.opacity">ஹைலைட் அடர்த்தி</string>

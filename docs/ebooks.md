@@ -237,6 +237,7 @@ needs to be chosen again under **Settings > Library > Book folders**.
 - Long-press a word to select it and drag to select more. Pick one of four highlight colors, add a **Note**, or **Look up** the
   word in your dictionary or translation app.
 - Tap a highlight to change its color, edit its note or delete it.
+- Deleted a bookmark or highlight by mistake? Tap **Undo** in the message to get it back, with its note.
 - Older versions of Pageturner had a second, plain text reader with its own place, bookmarks and highlights. The first
   time you open a book, Pageturner moves them over to the right spots.
 - **Share highlights**, at the top of the highlights tab, sends all highlights and notes of the book to another app,

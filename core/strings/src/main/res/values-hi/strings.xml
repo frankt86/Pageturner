@@ -618,6 +618,7 @@
     <string name="reader.header.title">शीर्षक</string>
     <string name="reader.highlight.blue">नीला</string>
     <string name="reader.highlight.delete">हाइलाइट हटाएँ</string>
+    <string name="reader.highlight.deleted">हाइलाइट हटाया गया</string>
     <string name="reader.highlight.green">हरा</string>
     <string name="reader.highlight.note">नोट</string>
     <string name="reader.highlight.opacity">हाइलाइट की गहराई</string>

@@ -618,6 +618,7 @@
     <string name="reader.header.title">Titel</string>
     <string name="reader.highlight.blue">Blau</string>
     <string name="reader.highlight.delete">Markierung löschen</string>
+    <string name="reader.highlight.deleted">Markierung gelöscht</string>
     <string name="reader.highlight.green">Grün</string>
     <string name="reader.highlight.note">Notiz</string>
     <string name="reader.highlight.opacity">Stärke der Markierungen</string>

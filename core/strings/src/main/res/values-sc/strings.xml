@@ -618,6 +618,7 @@
     <string name="reader.header.title">Tìtulu</string>
     <string name="reader.highlight.blue">Biaitu</string>
     <string name="reader.highlight.delete">Iscantzella s\'evidèntzia</string>
+    <string name="reader.highlight.deleted">Evidèntzia iscantzellada</string>
     <string name="reader.highlight.green">Birde</string>
     <string name="reader.highlight.note">Nota</string>
     <string name="reader.highlight.opacity">Fortza de sas evidèntzias</string>

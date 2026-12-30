@@ -654,6 +654,7 @@
     <string name="reader.header.title">Títol</string>
     <string name="reader.highlight.blue">Blau</string>
     <string name="reader.highlight.delete">Suprimeix el subratllat</string>
+    <string name="reader.highlight.deleted">S\'ha suprimit el subratllat</string>
     <string name="reader.highlight.green">Verd</string>
     <string name="reader.highlight.note">Nota</string>
     <string name="reader.highlight.opacity">Intensitat dels subratllats</string>

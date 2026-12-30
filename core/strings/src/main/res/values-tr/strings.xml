@@ -618,6 +618,7 @@
     <string name="reader.header.title">Başlık</string>
     <string name="reader.highlight.blue">Mavi</string>
     <string name="reader.highlight.delete">Vurguyu sil</string>
+    <string name="reader.highlight.deleted">Vurgu silindi</string>
     <string name="reader.highlight.green">Yeşil</string>
     <string name="reader.highlight.note">Not</string>
     <string name="reader.highlight.opacity">Vurgu yoğunluğu</string>

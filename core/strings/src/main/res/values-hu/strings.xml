@@ -618,6 +618,7 @@
     <string name="reader.header.title">Cím</string>
     <string name="reader.highlight.blue">Kék</string>
     <string name="reader.highlight.delete">Kiemelés törlése</string>
+    <string name="reader.highlight.deleted">Kiemelés törölve</string>
     <string name="reader.highlight.green">Zöld</string>
     <string name="reader.highlight.note">Jegyzet</string>
     <string name="reader.highlight.opacity">Kiemelések erőssége</string>

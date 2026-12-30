@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -216,6 +217,20 @@ internal fun PageBar(
               // TalkBack skips a content description that Compose moves to a child of the slider
               text = AnnotatedString(description)
               stateDescription = position
+              // a11y: TalkBack moves by 5% of the book, which is less than a page in a short one
+              setProgress { target ->
+                val page = target.roundToInt().coerceIn(0, pageCount - 1)
+                val next =
+                  when {
+                    page != currentIndex -> page
+                    target > currentIndex -> currentIndex + 1
+                    target < currentIndex -> currentIndex - 1
+                    else -> return@setProgress false
+                  }
+                onValueChange(next.toFloat())
+                onValueChangeFinished()
+                true
+              }
             }
             if (style == ProgressBarStyle.Bar) {
               Slider(

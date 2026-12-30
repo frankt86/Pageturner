@@ -23,8 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -838,27 +838,25 @@ internal fun ReadiumContentsSheet(
   onBookmarkDelete: (Locator) -> Unit,
   onHighlightDelete: (LocatedHighlight) -> Unit,
   highlightOpacity: Float,
+  snackbarHostState: SnackbarHostState,
   onDismiss: () -> Unit,
 ) {
   val tabs = ContentsTab.entries
   var selectedTab by rememberSaveable { mutableStateOf(ContentsTab.Contents) }
-  ModalBottomSheet(onDismissRequest = onDismiss) {
-    ScaledControls(scale) {
-      PrimaryTabRow(selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)) {
-        tabs.forEach { tab ->
-          Tab(
-            selected = tab == selectedTab,
-            onClick = { selectedTab = tab },
-            text = { Text(tabTitle(tab)) },
-          )
-        }
+  MarksSheet(scale, snackbarHostState, onDismiss) {
+    PrimaryTabRow(selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)) {
+      tabs.forEach { tab ->
+        Tab(
+          selected = tab == selectedTab,
+          onClick = { selectedTab = tab },
+          text = { Text(tabTitle(tab)) },
+        )
       }
-      when (selectedTab) {
-        ContentsTab.Contents -> ReadiumChapters(book, onJump)
-        ContentsTab.Bookmarks -> ReadiumBookmarks(book, onJump, onBookmarkDelete)
-        ContentsTab.Highlights ->
-          ReadiumHighlights(book, highlightOpacity, onJump, onHighlightDelete)
-      }
+    }
+    when (selectedTab) {
+      ContentsTab.Contents -> ReadiumChapters(book, onJump)
+      ContentsTab.Bookmarks -> ReadiumBookmarks(book, onJump, onBookmarkDelete)
+      ContentsTab.Highlights -> ReadiumHighlights(book, highlightOpacity, onJump, onHighlightDelete)
     }
   }
 }

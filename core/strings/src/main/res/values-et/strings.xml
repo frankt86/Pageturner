@@ -618,6 +618,7 @@
     <string name="reader.header.title">Pealkiri</string>
     <string name="reader.highlight.blue">Sinine</string>
     <string name="reader.highlight.delete">Kustuta esiletõst</string>
+    <string name="reader.highlight.deleted">Esiletõst on kustutatud</string>
     <string name="reader.highlight.green">Roheline</string>
     <string name="reader.highlight.note">Märkus</string>
     <string name="reader.highlight.opacity">Esiletõstu tugevus</string>

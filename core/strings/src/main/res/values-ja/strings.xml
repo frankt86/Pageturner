@@ -582,6 +582,7 @@
     <string name="reader.header.title">タイトル</string>
     <string name="reader.highlight.blue">青</string>
     <string name="reader.highlight.delete">ハイライトを削除</string>
+    <string name="reader.highlight.deleted">ハイライトを削除しました</string>
     <string name="reader.highlight.green">緑</string>
     <string name="reader.highlight.note">メモ</string>
     <string name="reader.highlight.opacity">ハイライトの濃さ</string>

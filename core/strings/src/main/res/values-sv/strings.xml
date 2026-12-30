@@ -618,6 +618,7 @@
     <string name="reader.header.title">Titel</string>
     <string name="reader.highlight.blue">Blå</string>
     <string name="reader.highlight.delete">Ta bort markering</string>
+    <string name="reader.highlight.deleted">Markeringen har tagits bort</string>
     <string name="reader.highlight.green">Grön</string>
     <string name="reader.highlight.note">Anteckning</string>
     <string name="reader.highlight.opacity">Markeringsstyrka</string>

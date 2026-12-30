@@ -125,6 +125,12 @@ internal enum class ReaderMessage {
   MovedToSyncedPlace,
 }
 
+/** Bookmarks or highlights that were just deleted. [restore] brings them back. */
+internal class DeletedMarks(
+  val highlights: Boolean,
+  val restore: () -> Unit,
+)
+
 @AssistedInject
 class ReaderViewModel(
   private val store: EbooksStore,
@@ -195,6 +201,10 @@ class ReaderViewModel(
 
   private val messageChannel = Channel<ReaderMessage>(Channel.CONFLATED)
   internal val messages: Flow<ReaderMessage> = messageChannel.receiveAsFlow()
+
+  // guard: buffered, so that no undo gets lost while the message of an earlier one still shows
+  private val deletions = Channel<DeletedMarks>(Channel.UNLIMITED)
+  internal val deletedMarks: Flow<DeletedMarks> = deletions.receiveAsFlow()
 
   private var undoMove by mutableStateOf<(() -> Unit)?>(null)
 
@@ -624,9 +634,39 @@ class ReaderViewModel(
   internal fun onReadiumHighlightDelete(highlight: LocatedHighlight) {
     val book = readium ?: return
     book.highlights = book.highlights.filter { it.id != highlight.id }
-    updateEbook { ebook ->
-      ebook.copy(
-        readiumHighlights = ebook.readiumHighlights.filter { it.located()?.id != highlight.id },
+    deleteMarks(
+      find = { ebook -> ebook.readiumHighlights.filter { it.located()?.id == highlight.id } },
+      highlights = true,
+    ) { ebook, deleted, back ->
+      val others = ebook.readiumHighlights.filter { it.located()?.id != highlight.id }
+      ebook.copy(readiumHighlights = if (back) others + deleted else others)
+    }
+  }
+
+  /**
+   * Takes the marks that [find] returns from the stored book and offers to undo it. [change] takes
+   * them away or puts them back, as they were stored.
+   */
+  private fun <T> deleteMarks(
+    find: (Ebook) -> List<T>,
+    highlights: Boolean = false,
+    change: (Ebook, deleted: List<T>, back: Boolean) -> Ebook,
+  ) {
+    scope.launch {
+      var deleted = emptyList<T>()
+      store.updateData { ebooks ->
+        ebooks.map { ebook ->
+          if (ebook.uri == uri) {
+            deleted = find(ebook)
+            change(ebook, deleted, false)
+          } else {
+            ebook
+          }
+        }
+      }
+      if (deleted.isEmpty()) return@launch
+      deletions.send(
+        DeletedMarks(highlights) { updateEbook { change(it, deleted, true) } },
       )
     }
   }
@@ -662,7 +702,13 @@ class ReaderViewModel(
 
   internal fun onReadiumBookmarkDelete(bookmark: Locator) {
     val book = readium ?: return
-    deleteReadiumBookmarks(book, listOf(bookmark))
+    book.bookmarks -= bookmark
+    deleteMarks(
+      find = { ebook -> ebook.readiumBookmarks.filter { it.toLocator() == bookmark } },
+    ) { ebook, deleted, back ->
+      val others = ebook.readiumBookmarks.filter { it.toLocator() != bookmark }
+      ebook.copy(readiumBookmarks = if (back) others + deleted else others)
+    }
   }
 
   private fun deleteReadiumBookmarks(
@@ -768,7 +814,15 @@ class ReaderViewModel(
   }
 
   internal fun onBookmarkDelete(bookmark: EbookPosition) {
-    changeBookmarks { it - bookmark }
+    bookmarks -= bookmark
+    deleteMarks(
+      find = { ebook -> ebook.bookmarks.filter { it == bookmark } },
+    ) { ebook, deleted, back ->
+      val others = ebook.bookmarks - bookmark
+      ebook.copy(
+        bookmarks = if (back) (others + deleted).sortedWith(positionOrder) else others,
+      )
+    }
   }
 
   internal fun onBookmarkOpen(position: EbookPosition) {
