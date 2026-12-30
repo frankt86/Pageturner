@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Rule
 import org.junit.runner.RunWith
+import voice.core.data.ProgressBarStyle
 import voice.core.ui.VoiceTheme
 
 @RunWith(AndroidJUnit4::class)
