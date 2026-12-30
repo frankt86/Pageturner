@@ -654,6 +654,7 @@
     <string name="reader.header.title">Titre</string>
     <string name="reader.highlight.blue">Bleu</string>
     <string name="reader.highlight.delete">Supprimer le surlignage</string>
+    <string name="reader.highlight.deleted">Surlignage supprimé</string>
     <string name="reader.highlight.green">Vert</string>
     <string name="reader.highlight.note">Note</string>
     <string name="reader.highlight.opacity">Intensité des surlignages</string>

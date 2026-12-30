@@ -618,6 +618,7 @@
     <string name="reader.header.title">Nimi</string>
     <string name="reader.highlight.blue">Sininen</string>
     <string name="reader.highlight.delete">Poista korostus</string>
+    <string name="reader.highlight.deleted">Korostus poistettu</string>
     <string name="reader.highlight.green">Vihreä</string>
     <string name="reader.highlight.note">Muistiinpano</string>
     <string name="reader.highlight.opacity">Korostusten voimakkuus</string>

@@ -173,6 +173,19 @@ internal fun ReaderScreen(
       if (result == SnackbarResult.ActionPerformed) viewModel.onUndoMoveClick()
     }
   }
+  val bookmarkDeletedMessage = stringResource(StringsR.string.bookmark_deleted)
+  val highlightDeletedMessage = stringResource(StringsR.string.reader_highlight_deleted)
+  LaunchedEffect(viewModel) {
+    viewModel.deletedMarks.collect { deleted ->
+      val result =
+        snackbarHostState.showSnackbar(
+          message = if (deleted.highlights) highlightDeletedMessage else bookmarkDeletedMessage,
+          actionLabel = undoLabel,
+          duration = SnackbarDuration.Short,
+        )
+      if (result == SnackbarResult.ActionPerformed) deleted.restore()
+    }
+  }
   val state = viewModel.state()
   val loaded = state as? ReaderState.Loaded
   val settings = loaded?.settings ?: ReaderSettings()
@@ -510,10 +523,13 @@ internal fun ReaderScreen(
         }
       }
     }
-    SnackbarHost(
-      hostState = snackbarHostState,
-      modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
-    )
+    // platform: the contents sheet has a window of its own, which would cover the message
+    if (sheet != ReaderSheet.Contents) {
+      SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
+      )
+    }
   }
   val scale = settings.interfaceScale
   if (loaded != null && sheet == ReaderSheet.Display) {
@@ -577,6 +593,7 @@ internal fun ReaderScreen(
       onBookmarkDelete = viewModel::onReadiumBookmarkDelete,
       onHighlightDelete = viewModel::onReadiumHighlightDelete,
       highlightOpacity = loaded.settings.highlightOpacity,
+      snackbarHostState = snackbarHostState,
       onDismiss = { sheet = null },
     )
   } else if (readium != null && sheet == ReaderSheet.Search) {
@@ -602,6 +619,7 @@ internal fun ReaderScreen(
         viewModel.onBookmarkOpen(position)
       },
       onBookmarkDelete = viewModel::onBookmarkDelete,
+      snackbarHostState = snackbarHostState,
       onDismiss = { sheet = null },
     )
   } else if (loaded?.content is ReaderContent.Pdf && sheet == ReaderSheet.Search) {

@@ -690,6 +690,7 @@
     <string name="reader.header.title">Название</string>
     <string name="reader.highlight.blue">Синий</string>
     <string name="reader.highlight.delete">Удалить выделение</string>
+    <string name="reader.highlight.deleted">Выделение удалено</string>
     <string name="reader.highlight.green">Зелёный</string>
     <string name="reader.highlight.note">Заметка</string>
     <string name="reader.highlight.opacity">Яркость выделений</string>

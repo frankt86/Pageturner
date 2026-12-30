@@ -582,6 +582,7 @@
     <string name="reader.header.title">書名</string>
     <string name="reader.highlight.blue">藍色</string>
     <string name="reader.highlight.delete">刪除畫線</string>
+    <string name="reader.highlight.deleted">已刪除畫線</string>
     <string name="reader.highlight.green">綠色</string>
     <string name="reader.highlight.note">筆記</string>
     <string name="reader.highlight.opacity">畫線濃度</string>

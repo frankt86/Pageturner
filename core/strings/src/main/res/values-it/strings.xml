@@ -654,6 +654,7 @@
     <string name="reader.header.title">Titolo</string>
     <string name="reader.highlight.blue">Blu</string>
     <string name="reader.highlight.delete">Elimina evidenziazione</string>
+    <string name="reader.highlight.deleted">Evidenziazione eliminata</string>
     <string name="reader.highlight.green">Verde</string>
     <string name="reader.highlight.note">Nota</string>
     <string name="reader.highlight.opacity">Intensità delle evidenziazioni</string>

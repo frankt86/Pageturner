@@ -1087,6 +1087,8 @@
     <string name="reader.highlight.blue">Blue</string>
     <!-- Button that deletes a highlight in the ebook reader. -->
     <string name="reader.highlight.delete">Delete highlight</string>
+    <!-- Snackbar message after a highlight was deleted in the ebook reader, with a button to undo it. -->
+    <string name="reader.highlight.deleted">Highlight deleted</string>
     <!-- Color of a highlight in the ebook reader, read out by screen readers for its color dot. -->
     <string name="reader.highlight.green">Green</string>
     <!-- Button under selected text in the ebook reader that highlights it and opens a field to write a note about it. Also the label of that field. -->

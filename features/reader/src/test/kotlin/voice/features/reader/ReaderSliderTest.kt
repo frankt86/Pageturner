@@ -51,4 +51,65 @@ class ReaderSliderTest {
     compose.waitForIdle()
     assertNotNull(changedTo)
   }
+
+  @Test
+  fun `a TalkBack swipe on the page slider of a short book goes one page on`() {
+    assertEquals(expected = 2, actual = swipe(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD))
+  }
+
+  @Test
+  fun `a TalkBack swipe back on the page slider of a short book goes one page back`() {
+    assertEquals(expected = 0, actual = swipe(AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD))
+  }
+
+  @Test
+  fun `a TalkBack swipe on the page slider of a long book goes on by 5 percent`() {
+    assertEquals(
+      expected = 51,
+      actual = swipe(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD, pageCount = 1001),
+    )
+  }
+
+  private fun swipe(
+    action: Int,
+    pageCount: Int = 4,
+  ): Int? {
+    lateinit var view: View
+    var jumpedTo: Int? = null
+    compose.setContent {
+      view = LocalView.current
+      VoiceTheme {
+        PageBar(
+          pageCount = pageCount,
+          currentIndex = 1,
+          chapterTitle = { "Launch" },
+          progress = {
+            ReadingProgress(
+              page = 2,
+              pageCount = pageCount,
+              bookFraction = 0.5F,
+              pagesLeftInBook = 1,
+            )
+          },
+          style = ProgressBarStyle.Bar,
+          chapters = emptyList(),
+          marks = null,
+          confirmJumpPages = null,
+          onJump = { jumpedTo = it },
+        )
+      }
+    }
+    val provider = ViewCompat.getAccessibilityDelegate(view)!!.getAccessibilityNodeProvider(view)!!
+    val id =
+      compose
+        .onNode(
+          SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+          useUnmergedTree = true,
+        )
+        .fetchSemanticsNode()
+        .id
+    provider.performAction(id, action, null)
+    compose.waitForIdle()
+    return jumpedTo
+  }
 }

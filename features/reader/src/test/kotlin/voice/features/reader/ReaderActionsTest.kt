@@ -246,6 +246,62 @@ class ReaderActionsTest {
   }
 
   @Test
+  fun `delete a highlight and undo it, its color and note are back`() {
+    val environment = environment(epub)
+    val viewModel = environment.open(epub.uri)
+    val first =
+      viewModel.onReadiumHighlightAdd(viewModel.book.start(chapter = 0), HighlightColor.Blue)!!
+    val _ = viewModel.onReadiumHighlightAdd(viewModel.book.start(chapter = 1), HighlightColor.Pink)
+    viewModel.onReadiumHighlightChange(first, HighlightColor.Green, "Remember")
+    scope.runCurrent()
+    val before = environment.stored(epub.uri).readiumHighlights
+
+    viewModel.onReadiumHighlightDelete(first)
+    val deleted = scope.async { viewModel.deletedMarks.first() }
+    scope.runCurrent()
+    assertEquals(expected = 1, actual = environment.stored(epub.uri).readiumHighlights.size)
+
+    val marks = runBlocking { deleted.await() }
+    assertTrue(marks.highlights)
+    marks.restore()
+    scope.runCurrent()
+    assertEquals(
+      expected = before.toSet(),
+      actual = environment.stored(epub.uri).readiumHighlights.toSet(),
+    )
+    assertEquals(
+      expected = listOf("Remember", null),
+      actual = viewModel.book.highlights.map { it.note },
+    )
+  }
+
+  @Test
+  fun `delete two bookmarks of an ebook and undo the first one, only that one is back`() {
+    val environment = environment(epub)
+    val viewModel = environment.open(epub.uri)
+    for (chapter in 0..1) {
+      viewModel.onLocatorChange(viewModel.book.start(chapter))
+      viewModel.onReadiumBookmarkClick()
+      scope.runCurrent()
+    }
+    val (first, second) = viewModel.book.bookmarks
+
+    viewModel.onReadiumBookmarkDelete(first)
+    viewModel.onReadiumBookmarkDelete(second)
+    val deleted = scope.async { viewModel.deletedMarks.first() }
+    scope.runCurrent()
+    assertEquals(expected = emptyList(), actual = environment.stored(epub.uri).readiumBookmarks)
+
+    runBlocking { deleted.await() }.restore()
+    scope.runCurrent()
+    assertEquals(
+      expected = listOf(first.toJsonString()),
+      actual = environment.stored(epub.uri).readiumBookmarks,
+    )
+    assertEquals(expected = listOf(first), actual = viewModel.book.bookmarks)
+  }
+
+  @Test
   fun `search finds the words, tap the result, it's marked for 3 seconds`() {
     val viewModel = environment(epub).open(epub.uri)
 

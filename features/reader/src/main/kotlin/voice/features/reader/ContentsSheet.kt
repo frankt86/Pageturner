@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,32 +48,45 @@ internal fun PdfBookmarksSheet(
   bookmarks: List<EbookPosition>,
   onBookmarkClick: (EbookPosition) -> Unit,
   onBookmarkDelete: (EbookPosition) -> Unit,
+  snackbarHostState: SnackbarHostState,
   onDismiss: () -> Unit,
 ) {
-  ModalBottomSheet(onDismissRequest = onDismiss) {
-    ScaledControls(scale) {
-      Text(
-        text = tabTitle(ContentsTab.Bookmarks),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-      )
-      if (bookmarks.isEmpty()) {
-        EmptyMarks(stringResource(StringsR.string.reader_bookmarks_empty))
-      } else {
-        val deleteLabel = stringResource(StringsR.string.reader_bookmark_delete)
-        LazyColumn {
-          items(bookmarks) { bookmark ->
-            MarkRow(
-              title = stringResource(StringsR.string.reader_page, bookmark.section + 1, pageCount),
-              text = null,
-              deleteLabel = deleteLabel,
-              onClick = { onBookmarkClick(bookmark) },
-              onDelete = { onBookmarkDelete(bookmark) },
-            )
-          }
+  MarksSheet(scale, snackbarHostState, onDismiss) {
+    Text(
+      text = tabTitle(ContentsTab.Bookmarks),
+      style = MaterialTheme.typography.titleLarge,
+      modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+    )
+    if (bookmarks.isEmpty()) {
+      EmptyMarks(stringResource(StringsR.string.reader_bookmarks_empty))
+    } else {
+      val deleteLabel = stringResource(StringsR.string.reader_bookmark_delete)
+      LazyColumn {
+        items(bookmarks) { bookmark ->
+          MarkRow(
+            title = stringResource(StringsR.string.reader_page, bookmark.section + 1, pageCount),
+            text = null,
+            deleteLabel = deleteLabel,
+            onClick = { onBookmarkClick(bookmark) },
+            onDelete = { onBookmarkDelete(bookmark) },
+          )
         }
       }
     }
+  }
+}
+
+/** A sheet of the reader that shows the messages about deleted marks under its content. */
+@Composable
+internal fun MarksSheet(
+  scale: Float,
+  snackbarHostState: SnackbarHostState,
+  onDismiss: () -> Unit,
+  content: @Composable () -> Unit,
+) {
+  ModalBottomSheet(onDismissRequest = onDismiss) {
+    Column(Modifier.weight(1F, fill = false)) { ScaledControls(scale, content) }
+    SnackbarHost(snackbarHostState)
   }
 }
 

@@ -690,6 +690,7 @@
     <string name="reader.header.title">Názov</string>
     <string name="reader.highlight.blue">Modrá</string>
     <string name="reader.highlight.delete">Vymazať zvýraznenie</string>
+    <string name="reader.highlight.deleted">Zvýraznenie vymazané</string>
     <string name="reader.highlight.green">Zelená</string>
     <string name="reader.highlight.note">Poznámka</string>
     <string name="reader.highlight.opacity">Sila zvýraznení</string>

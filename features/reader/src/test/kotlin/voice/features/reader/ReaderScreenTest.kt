@@ -171,6 +171,15 @@ class ReaderScreenTest {
 
     waitForText("No bookmarks yet. Tap the bookmark at the top to keep a page.")
     assertEquals(expected = emptyList(), actual = environment.stored(pdf.uri).bookmarks)
+
+    waitForText("Bookmark deleted")
+    compose.onNodeWithText("Undo").performClick()
+
+    waitForDescription("Delete bookmark")
+    assertEquals(
+      expected = listOf(EbookPosition()),
+      actual = environment.stored(pdf.uri).bookmarks,
+    )
   }
 
   @Test
