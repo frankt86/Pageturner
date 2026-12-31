@@ -86,7 +86,27 @@ class ReaderSliderTest {
     compose.setContent {
       VoiceTheme { Pages(pageCount = 9, currentIndex = currentIndex) { jumpedTo = it } }
     }
+    val log = mutableListOf<String>()
+    fun note(what: String) {
+      val node = slider.fetchSemanticsNode()
+      log +=
+        "$what: ${shownPage()} ${node.boundsInRoot} ${node.touchBoundsInRoot} " +
+          "${node.config[SemanticsProperties.ProgressBarRangeInfo]} jumped=$jumpedTo"
+    }
+    note("start")
     dragToMiddle()
+    note("dragged")
+    slider.performTouchInput { up() }
+    note("up")
+    slider.performTouchInput { down(center) }
+    note("down in the middle")
+    slider.performTouchInput { moveBy(Offset(60F, 0F)) }
+    note("moved 60")
+    slider.performTouchInput { moveBy(Offset(60F, 0F)) }
+    note("moved 120")
+    slider.performTouchInput { up() }
+    note("up")
+    assertEquals("", log.joinToString(" || "))
     val picked = shownPage()
     assertNotEquals("1 of 9", picked)
 
