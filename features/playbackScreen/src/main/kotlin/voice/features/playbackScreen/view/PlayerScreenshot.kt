@@ -49,7 +49,7 @@ private fun PlayerScreenshot() {
         onPlayClick = {},
         onRewindClick = {},
         onFastForwardClick = {},
-        onSeek = {},
+        onSeek = { _, _ -> },
         onSleepTimerClick = {},
         onBookmarkClick = {},
         onBookmarkLongClick = {},
