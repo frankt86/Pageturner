@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -85,10 +86,7 @@ class ReaderSliderTest {
     compose.setContent {
       VoiceTheme { Pages(pageCount = 9, currentIndex = currentIndex) { jumpedTo = it } }
     }
-    slider.performTouchInput {
-      down(centerLeft)
-      moveTo(center)
-    }
+    dragToMiddle()
     val picked = shownPage()
     assertNotEquals("1 of 9", picked)
 
@@ -107,10 +105,7 @@ class ReaderSliderTest {
     compose.setContent {
       VoiceTheme { Pages(pageCount = pageCount, currentIndex = 0) { jumpedTo = it } }
     }
-    slider.performTouchInput {
-      down(centerLeft)
-      moveTo(center)
-    }
+    dragToMiddle()
     assertNotEquals("1 of 9", shownPage())
 
     pageCount = 4
@@ -127,6 +122,14 @@ class ReaderSliderTest {
         SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
         useUnmergedTree = true,
       )
+
+  private fun dragToMiddle() {
+    slider.performTouchInput {
+      down(centerLeft)
+      // platform: the slider only starts to move once the finger moved a bit
+      repeat(DRAG_STEPS) { moveBy(Offset(centerX / DRAG_STEPS, 0F)) }
+    }
+  }
 
   private fun shownPage(): String =
     slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
@@ -173,5 +176,9 @@ class ReaderSliderTest {
       confirmJumpPages = null,
       onJump = onJump,
     )
+  }
+
+  private companion object {
+    const val DRAG_STEPS = 10
   }
 }
