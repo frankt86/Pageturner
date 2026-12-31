@@ -149,8 +149,9 @@ internal fun PageBar(
   onJump: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var dragTarget by remember { mutableStateOf<Int?>(null) }
-  var askedJump by remember { mutableStateOf<Int?>(null) }
+  // guard: a new layout of the pages ends the drag, and the page picked before is another one now
+  var dragTarget by remember(pageCount) { mutableStateOf<Int?>(null) }
+  var askedJump by remember(pageCount) { mutableStateOf<Int?>(null) }
   val shown = dragTarget ?: askedJump ?: currentIndex
   Surface(
     modifier = modifier,

@@ -1,16 +1,23 @@
 package voice.features.reader
 
 import android.view.View
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import voice.core.data.ProgressBarStyle
@@ -71,6 +78,59 @@ class ReaderSliderTest {
     )
   }
 
+  @Test
+  fun `the page turns while the slider is dragged, it still goes to the page picked`() {
+    var currentIndex by mutableIntStateOf(0)
+    var jumpedTo: Int? = null
+    compose.setContent {
+      VoiceTheme { Pages(pageCount = 9, currentIndex = currentIndex) { jumpedTo = it } }
+    }
+    slider.performTouchInput {
+      down(centerLeft)
+      moveTo(center)
+    }
+    val picked = shownPage()
+    assertNotEquals("1 of 9", picked)
+
+    currentIndex = 1
+    assertEquals(picked, shownPage())
+    slider.performTouchInput { up() }
+
+    compose.waitForIdle()
+    assertEquals(picked, "${jumpedTo!! + 1} of 9")
+  }
+
+  @Test
+  fun `the pages are laid out anew while the slider is dragged, the current page shows again`() {
+    var pageCount by mutableIntStateOf(9)
+    var jumpedTo: Int? = null
+    compose.setContent {
+      VoiceTheme { Pages(pageCount = pageCount, currentIndex = 0) { jumpedTo = it } }
+    }
+    slider.performTouchInput {
+      down(centerLeft)
+      moveTo(center)
+    }
+    assertNotEquals("1 of 9", shownPage())
+
+    pageCount = 4
+    assertEquals("1 of 4", shownPage())
+    slider.performTouchInput { up() }
+
+    compose.waitForIdle()
+    assertNull(jumpedTo)
+  }
+
+  private val slider
+    get() =
+      compose.onNode(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        useUnmergedTree = true,
+      )
+
+  private fun shownPage(): String =
+    slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+
   private fun swipe(
     action: Int,
     pageCount: Int = 4,
@@ -80,37 +140,38 @@ class ReaderSliderTest {
     compose.setContent {
       view = LocalView.current
       VoiceTheme {
-        PageBar(
-          pageCount = pageCount,
-          currentIndex = 1,
-          chapterTitle = { "Launch" },
-          progress = {
-            ReadingProgress(
-              page = 2,
-              pageCount = pageCount,
-              bookFraction = 0.5F,
-              pagesLeftInBook = 1,
-            )
-          },
-          style = ProgressBarStyle.Bar,
-          chapters = emptyList(),
-          marks = null,
-          confirmJumpPages = null,
-          onJump = { jumpedTo = it },
-        )
+        Pages(pageCount = pageCount, currentIndex = 1) { jumpedTo = it }
       }
     }
     val provider = ViewCompat.getAccessibilityDelegate(view)!!.getAccessibilityNodeProvider(view)!!
-    val id =
-      compose
-        .onNode(
-          SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
-          useUnmergedTree = true,
-        )
-        .fetchSemanticsNode()
-        .id
-    provider.performAction(id, action, null)
+    provider.performAction(slider.fetchSemanticsNode().id, action, null)
     compose.waitForIdle()
     return jumpedTo
+  }
+
+  @Composable
+  private fun Pages(
+    pageCount: Int,
+    currentIndex: Int,
+    onJump: (Int) -> Unit,
+  ) {
+    PageBar(
+      pageCount = pageCount,
+      currentIndex = currentIndex,
+      chapterTitle = { "Launch" },
+      progress = {
+        ReadingProgress(
+          page = currentIndex + 1,
+          pageCount = pageCount,
+          bookFraction = 0.5F,
+          pagesLeftInBook = 1,
+        )
+      },
+      style = ProgressBarStyle.Bar,
+      chapters = emptyList(),
+      marks = null,
+      confirmJumpPages = null,
+      onJump = onJump,
+    )
   }
 }

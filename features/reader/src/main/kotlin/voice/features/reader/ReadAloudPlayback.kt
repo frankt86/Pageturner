@@ -137,6 +137,17 @@ class ReadAloudPlayback(
         publish()
       }
     }
+    scope.launch {
+      var finished: Set<Uri>? = null
+      store.data.collect { ebooks ->
+        val before = finished
+        val now = ebooks.filter { it.startsOver() }.map { it.uri }.toSet()
+        finished = now
+        // mirror: like for audiobooks, a sync that finishes the book turns the chapter timer off
+        val book = loaded?.ebook?.uri ?: shown ?: return@collect
+        if (before != null && !playing && book in now && book !in before) endChapterTimer()
+      }
+    }
   }
 
   // order: known before the place is stored, so the reader doesn't take it for a synced one
@@ -218,6 +229,20 @@ class ReadAloudPlayback(
     loaded.ebook = ebook
     loaded.moveTo(section, offset)
     publish()
+  }
+
+  /** Goes to where a sync or the reader moved the book since, so a skip starts from there. */
+  private suspend fun followForSkip(loaded: Loaded) {
+    val ebook = store.data.first().firstOrNull { it.uri == loaded.ebook.uri } ?: return
+    if (ebook.positionModified == loaded.ebook.positionModified) return
+    if (!ebook.startsOver()) {
+      followReader(loaded, ebook, from = null)
+      return
+    }
+    val last = lastText(loaded.book, loaded.book.sectionCount - 1) ?: return
+    loaded.ebook = ebook
+    loaded.moveTo(last, last.text.length)
+    loaded.finished = true
   }
 
   // ux: a finished book starts over, but the last page of a PDF counts as finished too
@@ -411,6 +436,7 @@ class ReadAloudPlayback(
   }
 
   override fun skip(by: Duration) = move { loaded ->
+    if (!playing) followForSkip(loaded)
     val length = by.toCharacters()
     // mirror: like for audiobooks, a skip forward keeps a book that ended finished
     if (loaded.finished && length > 0) return@move false

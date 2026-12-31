@@ -506,6 +506,82 @@ class ReadAloudPlaybackTest {
     }
 
   @Test
+  fun `a sync finishes the paused book, the chapter timer turns off`() = scope.runTest {
+    start()
+    playback.pause()
+    playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+
+    sync(emma) { it.copy(progress = 1F) }
+    assertNull(playback.sleepTimer.value)
+
+    playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+    sync(emma) { it }
+    assertEquals(expected = ReadAloudTimer.EndOfChapter, actual = playback.sleepTimer.value)
+  }
+
+  @Test
+  fun `a sync finishes the book before it is first read aloud, the chapter timer turns off`() =
+    scope.runTest {
+      playback.shown = emma.uri
+      playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+      runCurrent()
+
+      sync(emma) { it.copy(progress = 1F) }
+
+      assertNull(playback.sleepTimer.value)
+    }
+
+  @Test
+  fun `a sync finishes another book or moves this one, the chapter timer stays on`() =
+    scope.runTest {
+      start()
+      playback.pause()
+      playback.setSleepTimer(ReadAloudTimer.EndOfChapter)
+
+      sync(persuasion) { it.copy(progress = 1F) }
+      sync(emma) { it.copy(position = EbookPosition(1, 0), progress = 0.6F) }
+
+      assertEquals(expected = ReadAloudTimer.EndOfChapter, actual = playback.sleepTimer.value)
+    }
+
+  @Test
+  fun `a sync finishes the paused book, the timer with minutes stays on`() = scope.runTest {
+    start()
+    playback.pause()
+    playback.setSleepTimer(ReadAloudTimer.Minutes(15))
+
+    sync(emma) { it.copy(progress = 1F) }
+
+    assertEquals(expected = ReadAloudTimer.Minutes(15), actual = playback.sleepTimer.value)
+  }
+
+  @Test
+  fun `a sync finishes the paused book, skipping forward keeps it finished`() = scope.runTest {
+    start()
+    playback.pause()
+    sync(emma) { it.copy(progress = 1F) }
+    val finished = stored()
+
+    skip(2.seconds)
+    assertEquals(expected = finished, actual = stored())
+
+    playback.play()
+    runCurrent()
+    assertEquals(expected = listOf(FIRST, FIRST), actual = spoken)
+  }
+
+  @Test
+  fun `a sync moves the paused book, skipping starts from the synced place`() = scope.runTest {
+    start()
+    playback.pause()
+    sync(emma) { it.copy(position = EbookPosition(1, 0), progress = 0.6F) }
+
+    skip(100.milliseconds)
+
+    assertEquals(expected = EbookPosition(1, 30), actual = stored().position)
+  }
+
+  @Test
   fun `another book is marked, the reading goes on`() = scope.runTest {
     start()
 
@@ -609,6 +685,22 @@ class ReadAloudPlaybackTest {
     assertNull(playback.passage.value)
     assertTrue(emmaText.closed)
     verify { voice.release() }
+  }
+
+  private suspend fun TestScope.sync(
+    book: Ebook,
+    change: (Ebook) -> Ebook,
+  ) {
+    val _ = store.updateData { all ->
+      all.map {
+        if (it.uri == book.uri) {
+          change(it).copy(positionModified = maxOf(it.positionModified, 2_000_000) + 1)
+        } else {
+          it
+        }
+      }
+    }
+    runCurrent()
   }
 
   private fun TestScope.start() {
