@@ -86,27 +86,7 @@ class ReaderSliderTest {
     compose.setContent {
       VoiceTheme { Pages(pageCount = 9, currentIndex = currentIndex) { jumpedTo = it } }
     }
-    val log = mutableListOf<String>()
-    fun note(what: String) {
-      val node = slider.fetchSemanticsNode()
-      log +=
-        "$what: ${shownPage()} ${node.boundsInRoot} ${node.touchBoundsInRoot} " +
-          "${node.config[SemanticsProperties.ProgressBarRangeInfo]} jumped=$jumpedTo"
-    }
-    note("start")
-    dragToMiddle()
-    note("dragged")
-    slider.performTouchInput { up() }
-    note("up")
-    slider.performTouchInput { down(center) }
-    note("down in the middle")
-    slider.performTouchInput { moveBy(Offset(60F, 0F)) }
-    note("moved 60")
-    slider.performTouchInput { moveBy(Offset(60F, 0F)) }
-    note("moved 120")
-    slider.performTouchInput { up() }
-    note("up")
-    assertEquals("", log.joinToString(" || "))
+    dragOn()
     val picked = shownPage()
     assertNotEquals("1 of 9", picked)
 
@@ -125,7 +105,7 @@ class ReaderSliderTest {
     compose.setContent {
       VoiceTheme { Pages(pageCount = pageCount, currentIndex = 0) { jumpedTo = it } }
     }
-    dragToMiddle()
+    dragOn()
     assertNotEquals("1 of 9", shownPage())
 
     pageCount = 4
@@ -143,11 +123,10 @@ class ReaderSliderTest {
         useUnmergedTree = true,
       )
 
-  private fun dragToMiddle() {
+  private fun dragOn() {
     slider.performTouchInput {
-      down(centerLeft)
-      // platform: the slider only starts to move once the finger moved a bit
-      repeat(DRAG_STEPS) { moveBy(Offset(centerX / DRAG_STEPS, 0F)) }
+      down(center)
+      moveBy(Offset(width / 5F, 0F))
     }
   }
 
@@ -196,9 +175,5 @@ class ReaderSliderTest {
       confirmJumpPages = null,
       onJump = onJump,
     )
-  }
-
-  private companion object {
-    const val DRAG_STEPS = 10
   }
 }
