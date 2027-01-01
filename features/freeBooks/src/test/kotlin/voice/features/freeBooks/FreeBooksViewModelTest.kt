@@ -1166,7 +1166,7 @@ class FreeBooksViewModelTest {
       }
     }
 
-  private fun FreeBooksContent.hasBooks(count: Int) =
+  private fun FreeBooksContent?.hasBooks(count: Int) =
     (this as? FreeBooksContent.Books)?.books?.size == count
 
   private val none = FreeBooksContent.More.None
