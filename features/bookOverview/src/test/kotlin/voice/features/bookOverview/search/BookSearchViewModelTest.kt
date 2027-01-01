@@ -663,7 +663,7 @@ class BookSearchViewModelTest {
     testState(viewModel) {
       viewModel.onRecentSearchClick("misery")
 
-      val result = awaitState<BookSearchViewState.Results>().topResult
+      val result = checkNotNull(awaitState<BookSearchViewState.Results>().topResult)
       assertEquals(expected = misery.bookId, actual = result.id)
       assertEquals(expected = "Stephen King", actual = result.author?.text)
       assertEquals(expected = true, actual = result.isEbook)
