@@ -234,4 +234,3 @@ private fun parsePublished(text: String): ZonedDateTime? =
   } catch (_: DateTimeParseException) {
     null
   }
-}
