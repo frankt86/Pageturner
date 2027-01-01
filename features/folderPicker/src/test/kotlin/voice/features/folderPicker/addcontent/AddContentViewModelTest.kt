@@ -29,6 +29,20 @@ class AddContentViewModelTest {
   private val uri = mockk<Uri>()
 
   @Test
+  fun `setup and add books open the free books and RSS feeds`() = runTest {
+    for (origin in Origin.entries) {
+      val model = viewModel(origin)
+
+      model.findFreeBooks()
+      model.addRssFeed()
+      verifyOrder {
+        navigator.goTo(Destination.FreeBooks(origin))
+        navigator.goTo(Destination.AddRssFeed(origin))
+      }
+    }
+  }
+
+  @Test
   fun `each answer to why no audiobooks were found is logged`() = runTest {
     val viewModel = viewModel()
 
@@ -77,13 +91,13 @@ class AddContentViewModelTest {
     verify { navigator.goTo(destination) }
   }
 
-  private fun TestScope.viewModel() =
+  private fun TestScope.viewModel(origin: Origin = Origin.Onboarding) =
     AddContentViewModel(
       audiobookFolders = audiobookFolders,
       navigator = navigator,
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = Origin.Onboarding,
+      origin = origin,
     )
 }

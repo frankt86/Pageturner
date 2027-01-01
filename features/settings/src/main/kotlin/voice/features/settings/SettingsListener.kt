@@ -48,6 +48,10 @@ interface SettingsListener {
 
   fun openOpdsCatalogs()
 
+  fun openDiscover()
+
+  fun toggleDiscover()
+
   fun onAppVersionClick()
 
   fun openDeveloperMenu()
@@ -96,6 +100,10 @@ interface SettingsListener {
         override fun openFolderPicker() {}
 
         override fun openOpdsCatalogs() {}
+
+        override fun openDiscover() {}
+
+        override fun toggleDiscover() {}
 
         override fun onAppVersionClick() {}
 

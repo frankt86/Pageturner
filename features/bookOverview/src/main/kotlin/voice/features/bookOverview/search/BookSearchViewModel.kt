@@ -34,12 +34,14 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
 import voice.features.bookOverview.di.BookOverviewScope
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.overview.AuthorGroup
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.LibraryBook
@@ -67,6 +69,8 @@ class BookSearchViewModel(
   private val currentBookStore: CurrentBookStore,
   private val lastResults: LastBookSearchResults,
   private val ebooksStore: EbooksStore,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val ebookCatalogs: EbookCatalogSources,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -100,6 +104,13 @@ class BookSearchViewModel(
     }
       .collectAsState(initial = PlayStateManager.PlayState.Paused)
       .value
+    val savedSources = remember {
+      combine(freeBookLibrary.rssSources, ebookCatalogs.sources) { feeds, catalogs ->
+        feeds.toSearchSources(catalog = false) + catalogs.toSearchSources(catalog = true)
+      }
+    }
+      .collectAsState(initial = emptyList())
+      .value
 
     val queryText = query.text.toString().trim()
     val results = remember {
@@ -111,9 +122,11 @@ class BookSearchViewModel(
       ?.takeIf { queryText.isNotEmpty() }
 
     if (results == null) return BookSearchViewState.Idle(recentSearches)
-    if (results.results.isEmpty()) return BookSearchViewState.NoResults(results.query)
-
+    val sources =
+      remember(savedSources, results.query) { savedSources.matchingSources(results.query) }
     val matches = results.results
+    if (matches.isEmpty() && sources.isEmpty()) return BookSearchViewState.NoResults(results.query)
+
     val live =
       matches.liveBook(currentBookId, playerController) {
         (it as? BookSearchResult.Audiobook)?.book
@@ -121,11 +134,14 @@ class BookSearchViewModel(
     val stored = remember(matches) { matches.map { it.toViewState() } }
     val rows =
       live?.replaceIn(stored, matches[live.index].toViewState(liveBook = live.book)) ?: stored
+    val topResult = rows.firstOrNull()
     return BookSearchViewState.Results(
-      topResult = rows.first(),
-      topResultPlaying = playState == PlayStateManager.PlayState.Playing(rows.first().id),
+      topResult = topResult,
+      topResultPlaying =
+        topResult != null && playState == PlayStateManager.PlayState.Playing(topResult.id),
       groups = results.groups,
-      otherResults = rows.subList(1, rows.size),
+      sources = sources,
+      otherResults = if (topResult == null) emptyList() else rows.subList(1, rows.size),
     )
   }
 
@@ -212,6 +228,11 @@ class BookSearchViewModel(
     }
   }
 
+  fun onSourceClick(id: String) {
+    saveRecentSearch(query.text.toString())
+    scope.launch { navigator.goTo(ebookCatalogs.destination(id)) }
+  }
+
   fun onFoldersClick() {
     navigator.goTo(Destination.FolderPicker)
   }
@@ -251,6 +272,18 @@ class LastBookSearchResults {
 
 private const val MIN_GROUP_BOOKS = 2
 private const val MAX_GROUPS = 3
+
+private fun Map<String, String>.toSearchSources(catalog: Boolean): List<SearchSourceViewState> =
+  map { (id, name) ->
+    SearchSourceViewState(id, name, catalog)
+  }
+
+private fun List<SearchSourceViewState>.matchingSources(
+  query: String,
+): List<SearchSourceViewState> {
+  val key = nameKey(query) ?: return emptyList()
+  return filter { "://" !in it.name && nameKey(it.name)?.contains(key) == true }
+}
 
 private fun groups(
   results: List<BookSearchResult>,

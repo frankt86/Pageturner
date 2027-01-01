@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Jelajahi</string>
+    <string name="audio_series.show_discover">Tampilkan “Jelajahi” di bilah navigasi</string>
+    <string name="audio_series.sources">Sumber Anda</string>
     <string name="author.wikipedia">Baca selengkapnya di Wikipedia</string>
     <string name="book.category.action.mark_completed">Tandai selesai</string>
     <string name="book.category.action.mark_current">Tandai sedang didengarkan</string>
@@ -192,7 +195,6 @@
     <string name="free_books.error.message">Tidak dapat memuat buku gratis. Periksa koneksi Anda dan coba lagi.</string>
     <string name="free_books.error.retry">Coba lagi</string>
     <string name="free_books.find">Cari buku gratis</string>
-    <string name="free_books.find_more">Cari lebih banyak buku gratis</string>
     <string name="free_books.genre.adventure">Petualangan</string>
     <string name="free_books.genre.children">Anak-anak</string>
     <string name="free_books.genre.horror">Horor</string>
@@ -461,6 +463,7 @@
     <string name="opds.entry.unsupported">Pageturner membaca EPUB, PDF, MOBI, dan AZW3. Buku ini hanya tersedia sebagai %s.</string>
     <string name="opds.feed.error">Halaman ini tidak dapat dimuat</string>
     <string name="opds.feed.search">Cari di katalog ini</string>
+    <string name="opds.more_from">Lainnya dari %s</string>
     <string name="opds.title">Katalog e-book</string>
     <string name="playback.action.fast_forward">Maju cepat</string>
     <string name="playback.action.pause">Jeda</string>
@@ -743,6 +746,46 @@
     <string name="reader.voice.update.needed">Fitur bacakan memerlukan versi terbaru aplikasi ucapan dari Google.</string>
     <string name="reader.volume_keys">Balik halaman dengan tombol volume</string>
     <string name="reader.word_spacing">Spasi kata</string>
+    <string name="rss.add">Tambah feed RSS</string>
+    <string name="rss.add_chapters">Tambah bab</string>
+    <string name="rss.add_existing">Tambahkan ke buku yang sudah ada</string>
+    <string name="rss.added">Sudah ditambahkan ke pustaka Anda</string>
+    <plurals name="rss.append">
+        <item quantity="other">Tambahkan %d bab</item>
+    </plurals>
+    <string name="rss.changes">Bab baru: %1$d · Musim baru: %2$d · Cerita lain: %3$d</string>
+    <string name="rss.choose">Pilih episode</string>
+    <string name="rss.create">Buat buku</string>
+    <string name="rss.each_season">Setiap musim menjadi buku tersendiri.</string>
+    <string name="rss.entire">Seluruh serial</string>
+    <string name="rss.existing">Sudah ada di pustaka Anda</string>
+    <string name="rss.follow_season">Sertakan episode baru di musim ini</string>
+    <string name="rss.follow_series">Sertakan episode dan musim baru</string>
+    <string name="rss.in_book">Dalam buku “%s”</string>
+    <string name="rss.inherited">Untuk mengubahnya, pilih “Seluruh serial”.</string>
+    <string name="rss.invalid">Tempel tautan feed RSS, bukan tautan halaman acara.</string>
+    <string name="rss.link">URL feed RSS</string>
+    <string name="rss.manual">Hanya saat Anda memperbarui feed.</string>
+    <string name="rss.more_from">Lainnya dari %s</string>
+    <string name="rss.move_up">Pindahkan ke atas</string>
+    <string name="rss.no_episodes">Tidak ada episode yang dapat diputar.</string>
+    <string name="rss.no_results">Tidak ada hasil yang cocok di feed ini</string>
+    <string name="rss.open">Buka buku</string>
+    <string name="rss.open_series">Buka serial</string>
+    <string name="rss.paste">Tempel tautan RSS buku audio atau serial audio.</string>
+    <string name="rss.preview">Pratinjau</string>
+    <string name="rss.refresh">Perbarui feed</string>
+    <string name="rss.refresh.failed">Feed tidak dapat diperbarui.</string>
+    <string name="rss.replace.link">Ganti tautan feed</string>
+    <string name="rss.save_failed">Pilihan Anda tidak dapat disimpan.</string>
+    <string name="rss.search">Cari di feed ini</string>
+    <string name="rss.season">Musim %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="other">%d musim</item>
+    </plurals>
+    <string name="rss.show_open">Tampilkan dan buka</string>
+    <string name="rss.source">Feed RSS</string>
+    <string name="rss.unavailable">Feed tidak dapat dimuat.</string>
     <string name="series.continue">Lanjutkan</string>
     <string name="series.continue_book">Lanjutkan buku %s</string>
     <string name="series.join.action">Gabungkan menjadi satu buku</string>

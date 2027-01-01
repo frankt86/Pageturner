@@ -18,6 +18,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,10 +33,13 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.OpdsSource
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.opds.OpdsCatalog
+import voice.core.opds.OpdsCatalogStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -45,11 +49,13 @@ import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
 import voice.core.store.Store
 import voice.features.bookOverview.book
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class BookSearchViewModelTest {
 
@@ -96,6 +102,8 @@ class BookSearchViewModelTest {
       progress = 1F,
       lastOpened = 1,
     )
+  private val savedSources = MutableStateFlow<Map<String, String>>(emptyMap())
+  private val catalogs = Store(emptyList<OpdsCatalog>())
   private val search =
     mockk<BookSearch> {
       coEvery { search(any()) } returns emptyList()
@@ -108,6 +116,74 @@ class BookSearchViewModelTest {
     }
 
   @Test
+  fun `a source name finds a saved feed even when no book matches and opens it without playback`() =
+    runTest {
+      savedSources.value =
+        mapOf(
+          "one" to "Märchen aus Berlin",
+          "marchen" to "Other stories",
+          "two" to "http://example.org/marchen",
+        )
+      val viewModel = viewModel(herbert)
+
+      testState(viewModel) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(" marchen ")
+        val state = awaitState<BookSearchViewState.Results>()
+        assertNull(state.topResult)
+        assertEquals(false, state.topResultPlaying)
+        assertEquals(emptyList(), state.otherResults)
+        assertEquals(listOf(SearchSourceViewState("one", "Märchen aus Berlin")), state.sources)
+        viewModel.onSourceClick(state.sources.single().id)
+      }
+
+      verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "one")) }
+      coVerify { recentBookSearchRepo.add("marchen") }
+      verify { playerController wasNot Called }
+    }
+
+  @Test
+  fun `a catalog name finds the catalog of an ebook in the library and opens it`() = runTest {
+    catalogs.updateData {
+      listOf(
+        OpdsCatalog(id = "calibre", name = "Herbert's Calibre", url = "https://books.test"),
+        OpdsCatalog(id = "unused", name = "Herbert archive", url = "https://archive.test"),
+      )
+    }
+    ebooks.updateData {
+      listOf(misery.copy(opdsSource = OpdsSource("calibre", "entry", "https://books.test/misery")))
+    }
+    val viewModel = viewModel(herbert)
+
+    testState(viewModel) {
+      viewModel.query.setTextAndPlaceCursorAtEnd("herbert")
+      val state = awaitState<BookSearchViewState.Results> { it.sources.isNotEmpty() }
+      assertEquals(
+        listOf(SearchSourceViewState("calibre", "Herbert's Calibre", catalog = true)),
+        state.sources,
+      )
+      viewModel.onSourceClick("calibre")
+    }
+
+    verify { navigator.goTo(Destination.OpdsFeed("calibre")) }
+  }
+
+  @Test
+  fun `removing the last matching feed clears the results without changing the query`() = runTest {
+    savedSources.value = mapOf("one" to "Berlin stories")
+    val viewModel = viewModel()
+
+    testState(viewModel) {
+      viewModel.query.setTextAndPlaceCursorAtEnd("berlin")
+      awaitState<BookSearchViewState.Results>()
+      savedSources.value = emptyMap()
+      assertEquals(
+        BookSearchViewState.NoResults("berlin"),
+        awaitState<BookSearchViewState.NoResults>(),
+      )
+    }
+  }
+
+  @Test
   fun `query shows the top result and the other results`() = runTest {
     val viewModel = viewModel()
 
@@ -115,7 +191,7 @@ class BookSearchViewModelTest {
       viewModel.onRecentSearchClick("king")
 
       val state = awaitState<BookSearchViewState.Results>()
-      assertEquals(expected = shining.id, actual = state.topResult.id)
+      assertEquals(expected = shining.id, actual = state.topResult?.id)
       assertEquals(
         expected = listOf(carrie.id, kingkiller.id),
         actual = state.otherResults.map { it.id },
@@ -147,7 +223,7 @@ class BookSearchViewModelTest {
     runTest {
       val state = results("herbert", herbert + expanse)
 
-      assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+      assertEquals(expected = herbert.first().id, actual = state.topResult?.id)
       assertEquals(expected = listOf(author("Frank Herbert", bookCount = 7)), actual = state.rows)
       assertEquals(
         expected = herbert.drop(1).map { it.id },
@@ -193,7 +269,7 @@ class BookSearchViewModelTest {
     runTest {
       val state = results("expanse", herbert + expanse)
 
-      assertEquals(expected = expanse.first().id, actual = state.topResult.id)
+      assertEquals(expected = expanse.first().id, actual = state.topResult?.id)
       assertEquals(expected = listOf(series("The Expanse", bookCount = 4)), actual = state.rows)
       assertEquals(
         expected = expanse.drop(1).map { it.id },
@@ -230,7 +306,7 @@ class BookSearchViewModelTest {
 
       val state = results("king", kingkiller + king)
 
-      assertEquals(expected = king.first().id, actual = state.topResult.id)
+      assertEquals(expected = king.first().id, actual = state.topResult?.id)
       assertEquals(
         expected =
           listOf(
@@ -249,7 +325,7 @@ class BookSearchViewModelTest {
   fun `searching herbert with one book by Frank Herbert shows the book and no row`() = runTest {
     val state = results("herbert", herbert.take(1) + expanse)
 
-    assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+    assertEquals(expected = herbert.first().id, actual = state.topResult?.id)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -258,7 +334,7 @@ class BookSearchViewModelTest {
   fun `searching the series of one book shows the book and no row`() = runTest {
     val state = results("expanse", herbert + expanse.take(1))
 
-    assertEquals(expected = expanse.first().id, actual = state.topResult.id)
+    assertEquals(expected = expanse.first().id, actual = state.topResult?.id)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -267,7 +343,7 @@ class BookSearchViewModelTest {
   fun `searching herbert dune shows Dune and no row`() = runTest {
     val state = results("herbert dune", herbert)
 
-    assertEquals(expected = "Dune", actual = state.topResult.title.text)
+    assertEquals(expected = "Dune", actual = state.topResult?.title?.text)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -276,7 +352,7 @@ class BookSearchViewModelTest {
   fun `searching herbart shows the first result, then Frank Herbert, then the books`() = runTest {
     val state = results("herbart", herbert + expanse)
 
-    assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+    assertEquals(expected = herbert.first().id, actual = state.topResult?.id)
     assertEquals(expected = listOf(author("Frank Herbert", bookCount = 7)), actual = state.rows)
     assertEquals(
       expected = herbert.drop(1).map { it.id },
@@ -318,7 +394,7 @@ class BookSearchViewModelTest {
     val state = results("stephen king", books)
 
     assertEquals(expected = listOf(author("Stephen King", bookCount = 2)), actual = state.rows)
-    assertEquals(expected = false, actual = state.topResult.hidden)
+    assertEquals(expected = false, actual = state.topResult?.hidden)
     assertEquals(expected = listOf(true), actual = state.otherResults.map { it.hidden })
   }
 
@@ -407,7 +483,7 @@ class BookSearchViewModelTest {
       verify { playerController wasNot Called }
 
       viewModel.onRecentSearchClick("king")
-      val before = awaitState<BookSearchViewState.Results> { it.topResult.id == shining.id }
+      val before = awaitState<BookSearchViewState.Results> { it.topResult?.id == shining.id }
       val live = LivePlaybackState(carrie.id, carrie.currentChapter.id, 5_000, true, 1F)
       playback.value = live
       val during =
@@ -421,7 +497,7 @@ class BookSearchViewModelTest {
       assertEquals(expected = before, actual = awaitItem())
 
       viewModel.onRecentSearchClick("wind")
-      awaitState<BookSearchViewState.Results> { it.topResult.id == kingkiller.id }
+      awaitState<BookSearchViewState.Results> { it.topResult?.id == kingkiller.id }
       assertEquals(expected = 0, actual = playback.subscriptionCount.value)
     }
   }
@@ -446,8 +522,8 @@ class BookSearchViewModelTest {
 
       val expected = shining.overlay(livePlaybackState).toItemViewState()
       val state =
-        awaitState<BookSearchViewState.Results> { it.topResult.progress == expected.progress }
-      assertEquals(expected = expected.time, actual = state.topResult.time)
+        awaitState<BookSearchViewState.Results> { it.topResult?.progress == expected.progress }
+      assertEquals(expected = expected.time, actual = state.topResult?.time)
       assertEquals(
         expected = carrie.toItemViewState().progress,
         actual = state.otherResults.first().progress,
@@ -470,7 +546,7 @@ class BookSearchViewModelTest {
       val state = awaitItem()
       assertEquals(expected = "king", actual = restored.query.text.toString())
       assertIs<BookSearchViewState.Results>(state)
-      assertEquals(expected = shining.id, actual = state.topResult.id)
+      assertEquals(expected = shining.id, actual = state.topResult?.id)
     }
   }
 
@@ -500,7 +576,7 @@ class BookSearchViewModelTest {
             BookSearchField.Chapters,
             HighlightedText("The Red-Headed League", listOf(4..6, 8..13)),
           ),
-        actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+        actual = awaitState<BookSearchViewState.Results>().topResult?.matchTag,
       )
     }
   }
@@ -523,7 +599,7 @@ class BookSearchViewModelTest {
               BookSearchField.Chapters,
               HighlightedText("…meet the clockmaker", listOf(10..19)),
             ),
-          actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+          actual = awaitState<BookSearchViewState.Results>().topResult?.matchTag,
         )
       }
     }
@@ -543,7 +619,7 @@ class BookSearchViewModelTest {
 
       assertEquals(
         expected = MatchTag(BookSearchField.Series, HighlightedText("Kingkiller", listOf(0..9))),
-        actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+        actual = awaitState<BookSearchViewState.Results>().topResult?.matchTag,
       )
     }
   }
@@ -558,7 +634,7 @@ class BookSearchViewModelTest {
       viewModel.onRecentSearchClick("red headed")
       val state = awaitState<BookSearchViewState.Results>()
 
-      viewModel.onBookClick(state.topResult.id)
+      viewModel.onBookClick(requireNotNull(state.topResult).id)
 
       verify { navigator.goTo(Destination.Playback(shining.id)) }
       verify { playerController wasNot Called }
@@ -671,6 +747,8 @@ class BookSearchViewModelTest {
       currentBookStore = CurrentBookStore(currentBookStore) { true },
       lastResults = lastResults,
       ebooksStore = EbooksStore(ebooks),
+      freeBookLibrary = mockk { every { rssSources } returns savedSources },
+      ebookCatalogs = EbookCatalogSources(OpdsCatalogStore(catalogs), EbooksStore(ebooks)),
       dispatcherProvider = dispatcherProvider,
     )
   }

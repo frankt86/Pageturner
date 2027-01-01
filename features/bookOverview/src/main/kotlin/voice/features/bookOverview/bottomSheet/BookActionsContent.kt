@@ -92,6 +92,9 @@ private val EditItems =
     BottomSheetItem.StopDownload,
     BottomSheetItem.RetryDownload,
     BottomSheetItem.RemoveDownload,
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.MoreFromCatalog,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.Select,
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
@@ -116,6 +119,7 @@ internal fun BookActionsContent(
   book: BookOverviewItemViewState,
   category: BookCategory,
   items: List<BottomSheetItem>,
+  feedName: String?,
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
@@ -155,6 +159,13 @@ internal fun BookActionsContent(
             shape = segmentedShape(index, edits.size),
             onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
+            title =
+              when (item) {
+                BottomSheetItem.MoreFromFeed,
+                BottomSheetItem.MoreFromCatalog ->
+                  stringResource(item.titleRes, requireNotNull(feedName))
+                else -> stringResource(item.titleRes)
+              },
             supportingText = item.supportingText(download, bookSize),
             progress =
               (download as? BookDownloadState.Downloading)?.progress?.takeIf {
@@ -280,10 +291,15 @@ private fun SourceLine(source: BookSource) {
       is BookSource.AudioSeries ->
         freeSource(StringsR.string.book_source_audio_series, source.download)
       BookSource.Gutenberg -> stringResource(StringsR.string.book_source_gutenberg)
+      is BookSource.RssFeed -> freeSource(StringsR.string.rss_source, source.download)
+      is BookSource.Catalog -> source.name
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Icon(
-      painter = painterResource(UiR.drawable.ic_cloud),
+      painter =
+        painterResource(
+          if (source is BookSource.RssFeed) UiR.drawable.ic_rss_feed else UiR.drawable.ic_cloud,
+        ),
       contentDescription = null,
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(16.dp),
@@ -505,6 +521,9 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Select ->
       ActionStyle(MaterialShapes.Clover8Leaf, colors.primaryContainer, colors.onPrimaryContainer)
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.MoreFromCatalog,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.SplitOrJoin ->
       ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->

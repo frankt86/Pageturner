@@ -54,6 +54,7 @@ internal fun BookPlayView(
   onJumpBack: (id: Long) -> Unit,
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookPlayViewState.UpNextViewState) -> Unit,
+  onMoreFromFeedClick: () -> Unit,
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -116,6 +117,7 @@ internal fun BookPlayView(
             onJumpBack = onJumpBack,
             onJumpBackExpire = onJumpBackExpire,
             onUpNextClick = onUpNextClick,
+            onMoreFromFeedClick = onMoreFromFeedClick,
             onTimesChange = onTimesChange,
           )
         }
@@ -154,6 +156,7 @@ private fun BookPlayPreview(
         onJumpBack = {},
         onJumpBackExpire = {},
         onUpNextClick = {},
+        onMoreFromFeedClick = {},
         onTimesChange = {},
       )
     }
@@ -212,20 +215,28 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
         jumpBack = null,
       ),
     )
-    yield(
+    val finished =
       initial.copy(
         playing = false,
         playedTime = initial.duration,
         chapterNumber = initial.chapterCount,
         bookPlayedTime = initial.bookDuration,
         jumpBack = null,
-        upNext =
+      )
+    yield(
+      finished.copy(
+        endAction =
           BookPlayViewState.UpNextViewState(
             id = BookId("next"),
             title = "Interference",
             series = "The Signal Saga 3",
             cover = null,
           ),
+      ),
+    )
+    yield(
+      finished.copy(
+        endAction = BookPlayViewState.MoreFromFeed("MausHörspiel lang"),
       ),
     )
   }

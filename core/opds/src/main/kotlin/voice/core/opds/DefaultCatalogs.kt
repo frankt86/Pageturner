@@ -75,6 +75,10 @@ internal val defaultCatalogs: List<OpdsCatalog> =
     ),
   )
 
+/** Comes with the app, so the listener didn't add it. */
+public val OpdsCatalog.isDefault: Boolean
+  get() = defaultCatalogs.any { it.id == id }
+
 /**
  * The ids of the [defaultCatalogs] that were added once, so one the listener removed stays away.
  */

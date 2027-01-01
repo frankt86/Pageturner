@@ -30,6 +30,7 @@ internal fun SelectFolder(
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
   onOpenLibriVox: () -> Unit,
   onFindFreeBooks: () -> Unit,
+  onAddRssFeed: () -> Unit,
   origin: Origin,
   modifier: Modifier = Modifier,
 ) {
@@ -81,6 +82,7 @@ internal fun SelectFolder(
         onNoPicker = { help = FolderHelp.NoPicker },
         onOpenCatalogs = onOpenCatalogs,
         onFindFreeBooks = onFindFreeBooks,
+        onAddRssFeed = onAddRssFeed,
       )
     },
   )
@@ -98,7 +100,27 @@ private fun SelectFolderPreview() {
       onHelpAnswer = {},
       onOpenLibriVox = {},
       onFindFreeBooks = {},
+      onAddRssFeed = {},
       origin = Origin.Onboarding,
+    )
+  }
+}
+
+@Composable
+@Preview
+@Preview(fontScale = 2F, name = "large text")
+private fun SelectFolderAddPreview() {
+  VoiceTheme {
+    SelectFolder(
+      onBack = {},
+      onAdd = { _, _ -> },
+      onOpenCatalogs = {},
+      onFolderPickerCancel = {},
+      onHelpAnswer = {},
+      onOpenLibriVox = {},
+      onFindFreeBooks = {},
+      onAddRssFeed = {},
+      origin = Origin.Default,
     )
   }
 }

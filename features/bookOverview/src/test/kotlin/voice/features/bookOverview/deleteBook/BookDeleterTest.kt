@@ -26,6 +26,7 @@ import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
 import voice.core.data.OpdsSource
+import voice.core.data.audioSeriesId
 import voice.core.data.freeBookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
@@ -38,6 +39,7 @@ import voice.core.playback.EbookPlayback
 import voice.core.playback.EbookPlaybackState
 import voice.core.scanner.MediaScanTrigger
 import voice.core.store.Store
+import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.bookId
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -72,6 +74,7 @@ class BookDeleterTest {
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val freeBookLibrary = mockk<FreeBookLibrary>(relaxUnitFun = true)
   private val freeEbookLibrary = mockk<FreeEbookLibrary>(relaxed = true)
+  private val bookHider = mockk<BookHider>(relaxUnitFun = true)
   private val readAloud = MutableStateFlow<EbookPlaybackState?>(null)
   private val ebookPlayback =
     mockk<EbookPlayback>(relaxUnitFun = true) { every { state } returns readAloud }
@@ -89,6 +92,7 @@ class BookDeleterTest {
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       freeBookLibrary = freeBookLibrary,
       freeEbookLibrary = freeEbookLibrary,
+      bookHider = bookHider,
     )
 
   private suspend fun storedUris() = ebooksStore.data.first().map { it.uri }
@@ -113,6 +117,17 @@ class BookDeleterTest {
     coVerify { freeBookLibrary.remove(freeBook) }
     assertEquals(4, files.files.size)
     verify(exactly = 0) { mediaScanTrigger.scan(any()) }
+  }
+
+  @Test
+  fun `a book from a feed is hidden, so its feed can show it again`() = scope.runTest {
+    val season = audioSeriesId("rss/berlin/2")
+
+    deleter.delete(listOf(season))
+
+    coVerify { bookHider.hide(listOf(season)) }
+    coVerify(exactly = 0) { freeBookLibrary.remove(any()) }
+    assertEquals(4, files.files.size)
   }
 
   @Test

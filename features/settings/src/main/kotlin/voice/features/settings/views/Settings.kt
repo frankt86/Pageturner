@@ -148,9 +148,12 @@ private fun LazyListScope.sections(
       modifier = modifier,
       folderNames = viewState.folderNames,
       foldersWithoutAccess = viewState.foldersWithoutAccess,
+      showDiscover = viewState.showDiscover,
       useGrid = viewState.useGrid,
       onFoldersClick = listener::openFolderPicker,
       onOpdsClick = listener::openOpdsCatalogs,
+      onDiscoverClick = listener::openDiscover,
+      onDiscoverToggle = listener::toggleDiscover,
       onUseGridChange = listener::setUseGrid,
     )
   }

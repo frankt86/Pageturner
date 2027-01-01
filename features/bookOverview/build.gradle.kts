@@ -13,6 +13,7 @@ dependencies {
   implementation(projects.core.featureflag)
   implementation(projects.core.kioskmode)
   implementation(projects.core.freebooks)
+  implementation(projects.core.opds)
 
   implementation(libs.lifecycle)
   implementation(libs.lifecycle.compose)

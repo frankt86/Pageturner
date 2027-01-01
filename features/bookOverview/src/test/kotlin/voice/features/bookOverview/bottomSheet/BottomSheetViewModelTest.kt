@@ -20,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
 import voice.core.freebooks.download.BookDownloadState
 import voice.core.freebooks.download.FreeBookDownloads
@@ -55,6 +57,7 @@ class BottomSheetViewModelTest {
   private val storedBook = MutableStateFlow<Book?>(book)
   private val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
   private val audioSeries = book(time = 0, id = BookId("podcast://series/serial"))
+  private val season = book(time = 1_000, id = audioSeriesId("rss/berlin/2"))
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
   private val downloads =
     mockk<FreeBookDownloads>(relaxUnitFun = true) {
@@ -68,6 +71,7 @@ class BottomSheetViewModelTest {
       every { flow(book.id) } returns storedBook
       every { flow(freeBook.id) } returns MutableStateFlow(freeBook)
       every { flow(audioSeries.id) } returns MutableStateFlow(audioSeries)
+      every { flow(season.id) } returns MutableStateFlow(season)
     }
   private val playerController =
     mockk<PlayerController> {
@@ -176,6 +180,51 @@ class BottomSheetViewModelTest {
         .onItemClick(BottomSheetItem.Edit)
 
       assertEquals(BottomSheetItem.Edit, handledItem)
+    }
+
+  @Test
+  fun `more from the book opens its feed and add chapters selects the book`() =
+    runTest(dispatcher) {
+      val model = bottomSheetViewModel(bookId = season.id)
+      backgroundScope
+        .launchStartedMolecule { model.state() }
+        .test {
+          val state = awaitLoaded()
+          assertEquals("Berlin", state.feedName)
+          assertTrue(BottomSheetItem.MoreFromFeed in state.items)
+          assertTrue(BottomSheetItem.AddChapters in state.items)
+
+          model.onItemClick(BottomSheetItem.MoreFromFeed)
+          verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "berlin")) }
+          model.onItemClick(BottomSheetItem.AddChapters)
+          verify {
+            navigator.goTo(
+              Destination.AddRssFeed(Origin.Default, sourceId = "berlin", appendTo = season.id),
+            )
+          }
+        }
+    }
+
+  @Test
+  fun `remove the download of season 2 and the book can still stream`() =
+    runTest(dispatcher) {
+      val model = bottomSheetViewModel(bookId = season.id)
+      downloadStates.value = mapOf(season.id to BookDownloadState.Downloaded(bytes = 10))
+      backgroundScope
+        .launchStartedMolecule { model.state() }
+        .test {
+          val downloaded = awaitLoaded()
+          assertEquals(BookSource.RssFeed(BookSource.Download.Done), downloaded.source)
+          assertTrue(BottomSheetItem.RemoveDownload in downloaded.items)
+
+          model.onItemClick(BottomSheetItem.RemoveDownload)
+          coVerify { downloads.remove(season.id) }
+          downloadStates.value = emptyMap()
+          val streaming = awaitItem()!!
+          assertEquals(BookSource.RssFeed(BookSource.Download.None), streaming.source)
+          assertEquals(downloaded.book, streaming.book)
+          assertTrue(BottomSheetItem.Download in streaming.items)
+        }
     }
 
   @Test
@@ -341,6 +390,7 @@ class BottomSheetViewModelTest {
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
       foundBookLocator = foundBookLocator,
+      freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("berlin" to "Berlin")) },
     )
 
   private fun TestScope.viewModel(

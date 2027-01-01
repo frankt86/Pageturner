@@ -20,6 +20,6 @@ class RemoveFreeBookViewModel(private val freeBooks: LibraryFreeBooks) : BottomS
     bookId: BookId,
     item: BottomSheetItem,
   ) {
-    if (item == BottomSheetItem.RemoveFromLibrary) freeBooks.remove(bookId)
+    if (item == BottomSheetItem.RemoveFromLibrary && bookId.isFreeBook) freeBooks.remove(bookId)
   }
 }

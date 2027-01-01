@@ -76,6 +76,7 @@ const ICONS: [string, ...Option[]][] = [
   ["play_arrow", "rounded", "filled"],
   ["remove"],
   ["replay"],
+  ["rss_feed"],
   ["schedule"],
   ["search"],
   ["search_off"],

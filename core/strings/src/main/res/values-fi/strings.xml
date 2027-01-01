@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Löydä</string>
+    <string name="audio_series.show_discover">Näytä ”Löydä” navigointipalkissa</string>
+    <string name="audio_series.sources">Omat lähteet</string>
     <string name="author.wikipedia">Lue lisää Wikipediasta</string>
     <string name="book.category.action.mark_completed">Merkitse kuunnelluksi</string>
     <string name="book.category.action.mark_current">Merkitse nykyiseksi</string>
@@ -208,7 +211,6 @@
     <string name="free_books.error.message">Ilmaisia kirjoja ei voitu ladata. Tarkista verkkoyhteys ja yritä uudelleen.</string>
     <string name="free_books.error.retry">Yritä uudelleen</string>
     <string name="free_books.find">Etsi ilmaisia kirjoja</string>
-    <string name="free_books.find_more">Etsi lisää ilmaisia kirjoja</string>
     <string name="free_books.genre.adventure">Seikkailu</string>
     <string name="free_books.genre.children">Lapset</string>
     <string name="free_books.genre.horror">Kauhu</string>
@@ -494,6 +496,7 @@
     <string name="opds.entry.unsupported">Pageturner lukee EPUB-, PDF-, MOBI- ja AZW3-tiedostoja. Tämä kirja on saatavana vain muodossa %s.</string>
     <string name="opds.feed.error">Sivu ei latautunut</string>
     <string name="opds.feed.search">Hae tästä luettelosta</string>
+    <string name="opds.more_from">Lisää luettelosta ”%s”</string>
     <string name="opds.title">E-kirjaluettelot</string>
     <string name="playback.action.fast_forward">Pikakelaus</string>
     <string name="playback.action.pause">Tauko</string>
@@ -782,6 +785,48 @@
     <string name="reader.voice.update.needed">Ääneen lukeminen vaatii Googlen puhesovelluksen uusimman version.</string>
     <string name="reader.volume_keys">Käännä sivuja äänenvoimakkuuspainikkeilla</string>
     <string name="reader.word_spacing">Sanaväli</string>
+    <string name="rss.add">Lisää RSS-syöte</string>
+    <string name="rss.add_chapters">Lisää lukuja</string>
+    <string name="rss.add_existing">Lisää olemassa olevaan kirjaan</string>
+    <string name="rss.added">Lisätty kirjastoosi</string>
+    <plurals name="rss.append">
+        <item quantity="one">Lisää %d luku</item>
+        <item quantity="other">Lisää %d lukua</item>
+    </plurals>
+    <string name="rss.changes">Uusia lukuja: %1$d · Uusia kausia: %2$d · Muita tarinoita: %3$d</string>
+    <string name="rss.choose">Valitse jaksot</string>
+    <string name="rss.create">Luo kirja</string>
+    <string name="rss.each_season">Jokaisesta kaudesta tulee oma kirja.</string>
+    <string name="rss.entire">Koko sarja</string>
+    <string name="rss.existing">Jo kirjastossasi</string>
+    <string name="rss.follow_season">Lisää tämän kauden uudet jaksot</string>
+    <string name="rss.follow_series">Lisää uudet jaksot ja kaudet</string>
+    <string name="rss.in_book">Kirjassa ”%s”</string>
+    <string name="rss.inherited">Jos haluat muuttaa tätä, valitse ”Koko sarja”.</string>
+    <string name="rss.invalid">Liitä RSS-syötteen linkki, älä sarjan verkkosivun linkkiä.</string>
+    <string name="rss.link">RSS-syötteen osoite</string>
+    <string name="rss.manual">Vain kun päivität syötteen.</string>
+    <string name="rss.more_from">Lisää syötteestä ”%s”</string>
+    <string name="rss.move_up">Siirrä ylös</string>
+    <string name="rss.no_episodes">Toistettavia jaksoja ei löytynyt.</string>
+    <string name="rss.no_results">Tästä syötteestä ei löytynyt osumia</string>
+    <string name="rss.open">Avaa kirja</string>
+    <string name="rss.open_series">Avaa sarja</string>
+    <string name="rss.paste">Liitä äänikirjan tai kuunnelmasarjan RSS-linkki.</string>
+    <string name="rss.preview">Esikatselu</string>
+    <string name="rss.refresh">Päivitä syöte</string>
+    <string name="rss.refresh.failed">Syötteen päivittäminen ei onnistunut.</string>
+    <string name="rss.replace.link">Vaihda syötteen linkki</string>
+    <string name="rss.save_failed">Valintasi tallentaminen ei onnistunut.</string>
+    <string name="rss.search">Hae tästä syötteestä</string>
+    <string name="rss.season">Kausi %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d kausi</item>
+        <item quantity="other">%d kautta</item>
+    </plurals>
+    <string name="rss.show_open">Näytä ja avaa</string>
+    <string name="rss.source">RSS-syöte</string>
+    <string name="rss.unavailable">Syötteen lataaminen ei onnistunut.</string>
     <string name="series.continue">Jatka</string>
     <string name="series.continue_book">Jatka kirjaa %s</string>
     <string name="series.join.action">Yhdistä yhdeksi kirjaksi</string>

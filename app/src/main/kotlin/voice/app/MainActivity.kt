@@ -20,6 +20,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retainRetainedValuesStoreRegistry
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
@@ -143,6 +146,8 @@ class MainActivity : AppCompatActivity() {
         val density = LocalDensity.current
         val windowWidth = LocalWindowInfo.current.containerSize.width
         val playerDrag = remember { PlayerDrag() }
+        val tabState = rememberSaveableStateHolder()
+        val tabModels = retainRetainedValuesStoreRegistry()
 
         SharedTransitionLayout(Modifier.semantics { testTagsAsResourceId = true }) {
           CompositionLocalProvider(
@@ -158,9 +163,7 @@ class MainActivity : AppCompatActivity() {
               sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy, overlayStrategy),
               sharedTransitionScope = this,
               transitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedXAxisEnterTransition(windowWidth) togetherWith
@@ -168,9 +171,7 @@ class MainActivity : AppCompatActivity() {
                 }
               },
               popTransitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
@@ -179,9 +180,7 @@ class MainActivity : AppCompatActivity() {
               predictivePopTransitionSpec = {
                 if (playerDrag.active) {
                   dragDownTransform()
-                } else if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                } else if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
@@ -193,7 +192,15 @@ class MainActivity : AppCompatActivity() {
                 }
               },
               entryProvider = { key ->
-                navEntryResolver.create(key)
+                val entry = navEntryResolver.create(key)
+                // ux: switching to Library would clear the Discover search and scroll position
+                if (key.isDiscoverTab()) {
+                  NavEntry(navEntry = entry) {
+                    tabModels.LocalRetainedValuesStoreProvider(entry.contentKey) {
+                      tabState.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                    }
+                  }
+                } else entry
               },
             )
           }

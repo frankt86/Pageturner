@@ -9,12 +9,21 @@ data class SeriesViewState(
   val key: String,
   val name: String,
   val author: String?,
+  val feed: Feed?,
   val covers: List<String?>,
   val bookCount: Int,
   val finishedCount: Int,
   val action: Action?,
   val books: List<Book>,
 ) {
+
+  /** The RSS feed of the series, or its ebook catalog with [catalog]. */
+  @Immutable
+  data class Feed(
+    val id: String,
+    val name: String,
+    val catalog: Boolean = false,
+  )
 
   @Immutable
   data class Action(

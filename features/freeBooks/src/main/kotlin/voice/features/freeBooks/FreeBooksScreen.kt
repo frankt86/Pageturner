@@ -5,12 +5,15 @@ package voice.features.freeBooks
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +50,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,12 +66,14 @@ import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
+import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.NavEntryProvider
-import voice.navigation.Origin
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -77,24 +84,34 @@ object FreeBooksProvider {
   fun freeBooksNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.FreeBooks> { key ->
       NavEntry(key) {
-        FreeBooksScreen(origin = key.origin)
+        FreeBooksScreen(key)
       }
     }
 }
 
 @Composable
-fun FreeBooksScreen(origin: Origin) {
+private fun FreeBooksScreen(destination: Destination.FreeBooks) {
+  var tab by rememberSaveable { mutableStateOf(FreeBooksTab.Audiobooks) }
   val viewModel =
-    retain(origin.name) {
-      rootGraphAs<FreeBooksViewModel.Factory.Provider>().freeBooksViewModelFactory.create(origin)
+    retain(destination) {
+      rootGraphAs<FreeBooksViewModel.Factory.Provider>()
+        .freeBooksViewModelFactory
+        .create(destination)
+        .also { it.restoreTab(tab) }
     }
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
+    entry = destination.entry,
     query = viewModel.query,
     onBack = viewModel::onBack,
+    onFeedClick = viewModel::onFeedClick,
+    onCatalogClick = viewModel::onCatalogClick,
     onLanguageSelect = viewModel::onLanguageSelect,
-    onTabSelect = viewModel::onTabSelect,
+    onTabSelect = {
+      tab = it
+      viewModel.onTabSelect(it)
+    },
     onGenreSelect = viewModel::onGenreSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
@@ -110,8 +127,11 @@ fun FreeBooksScreen(origin: Origin) {
 @Composable
 internal fun FreeBooks(
   viewState: FreeBooksViewState,
+  entry: Entry,
   query: TextFieldState,
   onBack: () -> Unit,
+  onFeedClick: (String?) -> Unit,
+  onCatalogClick: (String?) -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
   onTabSelect: (FreeBooksTab) -> Unit,
   onGenreSelect: (FreeBookGenre?) -> Unit,
@@ -127,20 +147,35 @@ internal fun FreeBooks(
 ) {
   var showLanguages by rememberSaveable { mutableStateOf(false) }
   val keyboard = LocalSoftwareKeyboardController.current
+  val withSources = entry.withSources
   Scaffold(
     modifier = modifier,
     topBar = {
       TopAppBar(
-        title = { Text(stringResource(StringsR.string.free_books_title)) },
+        title = {
+          Text(
+            stringResource(
+              if (withSources) StringsR.string.audio_series_discover
+              else StringsR.string.free_books_title,
+            ),
+          )
+        },
         navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              painter = painterResource(UiR.drawable.ic_arrow_back),
-              contentDescription = stringResource(StringsR.string.common_action_back),
-            )
+          if (entry != Entry.Tab) {
+            IconButton(onClick = onBack) {
+              Icon(
+                painter = painterResource(UiR.drawable.ic_arrow_back),
+                contentDescription = stringResource(StringsR.string.common_action_back),
+              )
+            }
           }
         },
       )
+    },
+    bottomBar = {
+      if (entry == Entry.Tab) {
+        LibraryNavigationBar(discoverSelected = true, onSwitch = onBack)
+      }
     },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
@@ -153,48 +188,63 @@ internal fun FreeBooks(
           end = contentPadding.calculateEndPadding(layoutDirection),
         ),
     ) {
-      Row(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        FreeBooksSearchField(
-          query = query,
-          onSearch = { keyboard?.hide() },
-          modifier = Modifier.weight(1F),
-        )
-        val language = viewState.language
-        if (language != null) {
-          Spacer(Modifier.width(8.dp))
-          LanguageChip(language = language, onClick = { showLanguages = true })
+      if (!withSources) {
+        Row(
+          modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          FreeBooksSearchField(
+            query = query,
+            onSearch = { keyboard?.hide() },
+            modifier = Modifier.weight(1F),
+          )
+          val language = viewState.language
+          if (language != null) {
+            Spacer(Modifier.width(8.dp))
+            LanguageChip(language = language, onClick = { showLanguages = true })
+          }
         }
       }
       Tabs(selected = viewState.tab, onSelect = onTabSelect)
-      Text(
-        text =
-          stringResource(
-            when (viewState.tab) {
-              FreeBooksTab.Series -> StringsR.string.free_books_series_subtitle
-              FreeBooksTab.Audiobooks -> StringsR.string.free_books_subtitle
-              FreeBooksTab.Ebooks -> StringsR.string.free_books_ebooks_subtitle
-            },
-          ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-      )
-      if (viewState.tab != FreeBooksTab.Series) {
-        GenreChips(selected = viewState.genre, onSelect = onGenreSelect)
+      if (!withSources) {
+        Subtitle(
+          tab = viewState.tab,
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (viewState.tab != FreeBooksTab.Series) {
+          GenreChips(
+            selected = viewState.genre,
+            onSelect = onGenreSelect,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+          )
+        }
       }
-      FreeBooksContent(
-        content = viewState.content,
-        tab = viewState.tab,
-        onBookClick = { identifier ->
-          keyboard?.hide()
-          onBookClick(identifier)
-        },
-        onRetry = onRetry,
-        onLoadMore = onLoadMore,
-      )
+      // ux: each tab of Discover starts at its top
+      key(if (withSources) viewState.tab else null) {
+        FreeBooksContent(
+          content = viewState.content ?: FreeBooksContent.Loading,
+          tab = viewState.tab,
+          bottomBarHeight = contentPadding.calculateBottomPadding(),
+          sources = viewState.sources,
+          onFeedClick = onFeedClick,
+          onCatalogClick = onCatalogClick,
+          header = {
+            DiscoverHeader(
+              viewState = viewState,
+              query = query,
+              onSearch = { keyboard?.hide() },
+              onLanguageClick = { showLanguages = true },
+              onGenreSelect = onGenreSelect,
+            )
+          },
+          onBookClick = { identifier ->
+            keyboard?.hide()
+            onBookClick(identifier)
+          },
+          onRetry = onRetry,
+          onLoadMore = onLoadMore,
+        )
+      }
     }
   }
   val language = viewState.language
@@ -216,6 +266,61 @@ internal fun FreeBooks(
       onDismiss = onSheetDismiss,
     )
   }
+}
+
+@Composable
+private fun DiscoverHeader(
+  viewState: FreeBooksViewState,
+  query: TextFieldState,
+  onSearch: () -> Unit,
+  onLanguageClick: () -> Unit,
+  onGenreSelect: (FreeBookGenre?) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier) {
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(StringsR.string.free_books_title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(end = 8.dp).semantics { heading() },
+      )
+      val language = viewState.language
+      if (language != null) LanguageChip(language = language, onClick = onLanguageClick)
+    }
+    Subtitle(tab = viewState.tab, modifier = Modifier.padding(bottom = 16.dp))
+    FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
+    if (viewState.tab != FreeBooksTab.Series) {
+      GenreChips(
+        selected = viewState.genre,
+        onSelect = onGenreSelect,
+        contentPadding = PaddingValues(top = 8.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun Subtitle(
+  tab: FreeBooksTab,
+  modifier: Modifier = Modifier,
+) {
+  Text(
+    text =
+      stringResource(
+        when (tab) {
+          FreeBooksTab.Series -> StringsR.string.free_books_series_subtitle
+          FreeBooksTab.Audiobooks -> StringsR.string.free_books_subtitle
+          FreeBooksTab.Ebooks -> StringsR.string.free_books_ebooks_subtitle
+        },
+      ),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier,
+  )
 }
 
 @Composable
@@ -299,11 +404,10 @@ private fun Tabs(
 private fun GenreChips(
   selected: FreeBookGenre?,
   onSelect: (FreeBookGenre?) -> Unit,
+  contentPadding: PaddingValues,
 ) {
   Row(
-    modifier =
-      Modifier.horizontalScroll(rememberScrollState())
-        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     FreeBookGenre.entries.forEach { genre ->
@@ -376,18 +480,23 @@ private val previewBooks =
 private fun FreeBooksPreview(
   content: FreeBooksContent,
   tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+  sources: FreeBookSources? = null,
 ) {
   VoiceTheme {
     FreeBooks(
+      entry = if (sources == null) Entry.Catalog else Entry.Tab,
       viewState =
         FreeBooksViewState(
           language = FreeBookLanguage.English,
           content = content,
           sheet = null,
           tab = tab,
+          sources = sources,
         ),
       query = TextFieldState(),
       onBack = {},
+      onFeedClick = {},
+      onCatalogClick = {},
       onLanguageSelect = {},
       onTabSelect = {},
       onGenreSelect = {},
@@ -409,6 +518,29 @@ private fun FreeBooksPreview(
 @Preview(device = "spec:width=891dp,height=411dp", name = "landscape")
 private fun FreeBooksBooksPreview() {
   FreeBooksPreview(FreeBooksContent.Books(previewBooks, FreeBooksContent.More.Loading))
+}
+
+@Composable
+@PreviewLightDark
+@Preview(fontScale = 2F, name = "large text")
+private fun DiscoverSeriesPreview() {
+  FreeBooksPreview(
+    content = FreeBooksContent.Books(previewBooks, FreeBooksContent.More.None),
+    tab = FreeBooksTab.Series,
+    sources = FreeBookSources.Feeds(listOf(RssSource("first", "MausHörspiel lang", "WDR", 2))),
+  )
+}
+
+@Composable
+@PreviewLightDark
+@Preview(fontScale = 2F, name = "large text")
+private fun DiscoverEbooksPreview() {
+  FreeBooksPreview(
+    content = FreeBooksContent.Books(previewBooks, FreeBooksContent.More.Available),
+    tab = FreeBooksTab.Ebooks,
+    sources =
+      FreeBookSources.Catalogs(listOf(FreeBookSources.Catalog("first", "Home Calibre-Web"))),
+  )
 }
 
 @Composable

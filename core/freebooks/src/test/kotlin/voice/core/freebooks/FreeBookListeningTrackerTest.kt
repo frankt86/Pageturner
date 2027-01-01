@@ -38,6 +38,15 @@ class FreeBookListeningTrackerTest {
   }
 
   @Test
+  fun `listening to a personal feed does not count as a free book`() = runTest {
+    val book = BookId("podcast://series/rss/one/1")
+    currentBookStore.selectPlaying(book)
+    start()
+    listened(session(book, 31.minutes))
+    verify(exactly = 0) { analytics.event(any(), any()) }
+  }
+
+  @Test
   fun `a free book under 30 minutes doesn't count`() = runTest {
     start()
 

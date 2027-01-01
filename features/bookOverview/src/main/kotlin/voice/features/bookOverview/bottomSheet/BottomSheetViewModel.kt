@@ -22,6 +22,8 @@ import voice.core.data.isAudioSeries
 import voice.core.data.isFreeBook
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
+import voice.core.data.rssFeedId
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.download.BookDownloadState
 import voice.core.freebooks.download.FreeBookDownloads
 import voice.core.playback.PlayerController
@@ -46,6 +48,7 @@ class BottomSheetViewModel(
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
+  private val freeBookLibrary: FreeBookLibrary,
 ) {
 
   private val scope = MainScope()
@@ -76,6 +79,14 @@ class BottomSheetViewModel(
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
+    val feedId = bookId.rssFeedId
+    val feedName =
+      if (feedId != null) {
+        val sources =
+          remember { freeBookLibrary.rssSources }.collectAsState(initial = null).value
+            ?: return null
+        sources[feedId]
+      } else null
     val location =
       produceState<Located?>(initialValue = null) {
           value = Located(foundBookLocator.locate(bookId))
@@ -90,15 +101,18 @@ class BottomSheetViewModel(
     ) {
       return null
     }
-    val select =
+    val actions =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { canSelect },
         BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
+        BottomSheetItem.MoreFromFeed.takeIf { feedName != null },
+        BottomSheetItem.AddChapters.takeIf { feedName != null },
       )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
-      items = (items + download?.items().orEmpty() + select).toSet().sorted(),
+      items = (items + download?.items().orEmpty() + actions).toSet().sorted(),
+      feedName = feedName,
       source = source(download),
       download = download,
       bookSize =
@@ -114,6 +128,7 @@ class BottomSheetViewModel(
       if (download is BookDownloadState.Downloaded) BookSource.Download.Done
       else BookSource.Download.None
     return when {
+      bookId.rssFeedId != null -> BookSource.RssFeed(downloaded)
       bookId.isAudioSeries -> BookSource.AudioSeries(downloaded)
       bookId.isFreeBook -> BookSource.LibriVox(downloaded)
       else -> null
@@ -148,6 +163,15 @@ class BottomSheetViewModel(
           BottomSheetItem.RetryDownload -> downloads.download(bookId)
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> downloads.remove(bookId)
+          BottomSheetItem.MoreFromFeed,
+          BottomSheetItem.AddChapters ->
+            navigator.goTo(
+              Destination.AddRssFeed(
+                origin = Origin.Default,
+                sourceId = bookId.rssFeedId,
+                appendTo = bookId.takeIf { item == BottomSheetItem.AddChapters },
+              ),
+            )
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }

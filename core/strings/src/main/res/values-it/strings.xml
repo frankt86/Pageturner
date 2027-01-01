@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Scopri</string>
+    <string name="audio_series.show_discover">Mostra «Scopri» nella barra di navigazione</string>
+    <string name="audio_series.sources">Le tue fonti</string>
     <string name="author.wikipedia">Leggi di più su Wikipedia</string>
     <string name="book.category.action.mark_completed">Segna come completato</string>
     <string name="book.category.action.mark_current">Segna come in corso</string>
@@ -224,7 +227,6 @@
     <string name="free_books.error.message">Impossibile caricare i libri gratuiti. Controlla la connessione e riprova.</string>
     <string name="free_books.error.retry">Riprova</string>
     <string name="free_books.find">Trova libri gratuiti</string>
-    <string name="free_books.find_more">Trova altri libri gratuiti</string>
     <string name="free_books.genre.adventure">Avventura</string>
     <string name="free_books.genre.children">Bambini</string>
     <string name="free_books.genre.horror">Horror</string>
@@ -527,6 +529,7 @@
     <string name="opds.entry.unsupported">Pageturner legge EPUB, PDF, MOBI e AZW3. Questo libro è disponibile solo come %s.</string>
     <string name="opds.feed.error">Impossibile caricare questa pagina</string>
     <string name="opds.feed.search">Cerca in questo catalogo</string>
+    <string name="opds.more_from">Altro da %s</string>
     <string name="opds.title">Cataloghi di ebook</string>
     <string name="playback.action.fast_forward">Avanti veloce</string>
     <string name="playback.action.pause">Pausa</string>
@@ -821,6 +824,50 @@
     <string name="reader.voice.update.needed">La lettura ad alta voce richiede l\'ultima versione dell\'app vocale di Google.</string>
     <string name="reader.volume_keys">Gira le pagine con i tasti del volume</string>
     <string name="reader.word_spacing">Spaziatura parole</string>
+    <string name="rss.add">Aggiungi feed RSS</string>
+    <string name="rss.add_chapters">Aggiungi capitoli</string>
+    <string name="rss.add_existing">Aggiungi a un libro esistente</string>
+    <string name="rss.added">Ora è nella tua libreria</string>
+    <plurals name="rss.append">
+        <item quantity="one">Aggiungi %d capitolo</item>
+        <item quantity="many">Aggiungi %d capitoli</item>
+        <item quantity="other">Aggiungi %d capitoli</item>
+    </plurals>
+    <string name="rss.changes">Nuovi capitoli: %1$d · Nuove stagioni: %2$d · Altri racconti: %3$d</string>
+    <string name="rss.choose">Scegli gli episodi</string>
+    <string name="rss.create">Crea libro</string>
+    <string name="rss.each_season">Ogni stagione diventa un libro a sé.</string>
+    <string name="rss.entire">Serie completa</string>
+    <string name="rss.existing">Già nella tua libreria</string>
+    <string name="rss.follow_season">Includi i nuovi episodi di questa stagione</string>
+    <string name="rss.follow_series">Includi i nuovi episodi e le nuove stagioni</string>
+    <string name="rss.in_book">In %s</string>
+    <string name="rss.inherited">Per cambiare questa opzione, seleziona «Serie completa».</string>
+    <string name="rss.invalid">Incolla il link del feed RSS, non quello della pagina del programma.</string>
+    <string name="rss.link">URL del feed RSS</string>
+    <string name="rss.manual">Solo quando aggiorni il feed.</string>
+    <string name="rss.more_from">Altro da %s</string>
+    <string name="rss.move_up">Sposta su</string>
+    <string name="rss.no_episodes">Nessun episodio riproducibile.</string>
+    <string name="rss.no_results">Nessun risultato in questo feed</string>
+    <string name="rss.open">Apri libro</string>
+    <string name="rss.open_series">Apri serie</string>
+    <string name="rss.paste">Incolla il link RSS di un audiolibro o di una serie audio.</string>
+    <string name="rss.preview">Anteprima</string>
+    <string name="rss.refresh">Aggiorna feed</string>
+    <string name="rss.refresh.failed">Impossibile aggiornare il feed.</string>
+    <string name="rss.replace.link">Sostituisci il link del feed</string>
+    <string name="rss.save_failed">Impossibile salvare la tua selezione.</string>
+    <string name="rss.search">Cerca in questo feed</string>
+    <string name="rss.season">Stagione %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d stagione</item>
+        <item quantity="many">%d stagioni</item>
+        <item quantity="other">%d stagioni</item>
+    </plurals>
+    <string name="rss.show_open">Mostra e apri</string>
+    <string name="rss.source">Feed RSS</string>
+    <string name="rss.unavailable">Impossibile caricare il feed.</string>
     <string name="series.continue">Continua</string>
     <string name="series.continue_book">Continua il libro %s</string>
     <string name="series.join.action">Unisci in un solo libro</string>

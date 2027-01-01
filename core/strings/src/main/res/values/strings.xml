@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
+    <!-- Bottom tab and screen title for finding audio series and adding or revisiting RSS feeds. -->
+    <string name="audio_series.discover">Discover</string>
+    <!-- Settings switch. Turning it off hides both bottom tabs. Listeners can still open Discover from Settings. -->
+    <string name="audio_series.show_discover">Show Discover in navigation</string>
+    <!-- Heading above the feeds and catalogs from which the listener added books. -->
+    <string name="audio_series.sources">Your sources</string>
     <!-- Button below the short text about an author on the author's screen. Opens the author's Wikipedia article in the browser. Write Wikipedia the way the language does, e.g. Википедия in Russian. -->
     <string name="author.wikipedia">Read more on Wikipedia</string>
     <!-- Bottom-sheet action for moving a book to the completed category. -->
@@ -338,8 +344,6 @@
     <string name="free_books.error.retry">Try again</string>
     <!-- Button that opens a list of free public domain audiobooks and ebooks to add to the library. On the add content screen, in its tips, and in a library with no books. -->
     <string name="free_books.find">Find free books</string>
-    <!-- Text button under the books in the library. Opens the list of free audiobooks and ebooks. -->
-    <string name="free_books.find_more">Find more free books</string>
     <!-- Filter chip on the free audiobooks screen. Shows only adventure stories. -->
     <string name="free_books.genre.adventure">Adventure</string>
     <!-- Filter chip on the free audiobooks screen. Shows only books for children, like fairy tales. -->
@@ -850,6 +854,8 @@
     <string name="opds.feed.error">This page didn\'t load</string>
     <!-- Placeholder of the field that searches the books of a catalog. -->
     <string name="opds.feed.search">Search this catalog</string>
+    <!-- Link from an ebook or a series to the catalog it came from. %s is the catalog name. -->
+    <string name="opds.more_from">More from %s</string>
     <!-- Title of the screen with the ebook catalogs (OPDS), online libraries like Calibre-Web or Komga to download ebooks from. Also the name of the entry in the settings. -->
     <string name="opds.title">Ebook catalogs</string>
     <!-- Label for the playback action that skips forward. -->
@@ -1406,6 +1412,84 @@
     <string name="reader.volume_keys">Turn pages with the volume keys</string>
     <!-- Label of the slider in the display sheet of the ebook reader that sets the space between words. -->
     <string name="reader.word_spacing">Word spacing</string>
+    <!-- Button in setup and on the screen for adding books. Also the title of the screen it opens. -->
+    <string name="rss.add">Add RSS feed</string>
+    <!-- In a book menu, choose episodes to append to this book. -->
+    <string name="rss.add_chapters">Add chapters</string>
+    <!-- Pick a book for the chosen episodes. -->
+    <string name="rss.add_existing">Add to existing book</string>
+    <!-- Confirmation after adding a book or a series from a feed. -->
+    <string name="rss.added">Added to your library</string>
+    <!-- Confirmation on the preview of chapters to append to a book. -->
+    <plurals name="rss.append">
+        <item quantity="one">Add %d chapter</item>
+        <item quantity="other">Add %d chapters</item>
+    </plurals>
+    <!-- After refresh. Chapters added to existing books, new season books and new stories still in the feed. -->
+    <string name="rss.changes">New chapters: %1$d · New seasons: %2$d · Other stories: %3$d</string>
+    <!-- In a feed, choose individual episodes to make one book. -->
+    <string name="rss.choose">Choose episodes</string>
+    <!-- Preview a new book made from the chosen episodes. -->
+    <string name="rss.create">Create book</string>
+    <!-- Above the choice between one season and the entire series. -->
+    <string name="rss.each_season">Each season becomes a separate book.</string>
+    <!-- Radio button next to individual seasons. -->
+    <string name="rss.entire">Entire series</string>
+    <!-- The listener entered a feed link that belongs to a book in the library. -->
+    <string name="rss.existing">Already in your library</string>
+    <!-- Checkbox when adding one season. -->
+    <string name="rss.follow_season">Include new episodes in this season</string>
+    <!-- Checkbox when adding an entire series. -->
+    <string name="rss.follow_series">Include new episodes and seasons</string>
+    <!-- Below an episode that is already a chapter in the book named %s. -->
+    <string name="rss.in_book">In %s</string>
+    <!-- Explains why the checkbox for one season is locked. -->
+    <string name="rss.inherited">To change this, select “Entire series”.</string>
+    <!-- Error under the link field when the link opens a web page instead of an RSS feed. -->
+    <string name="rss.invalid">Paste the RSS feed link, not the show page.</string>
+    <!-- Label for the link field. An RSS feed can be a private subscription. -->
+    <string name="rss.link">RSS feed URL</string>
+    <!-- Below the checkbox that adds future episodes. -->
+    <string name="rss.manual">Only when you refresh the feed.</string>
+    <!-- Link from a book or series to its source. %s is the feed name. -->
+    <string name="rss.more_from">More from %s</string>
+    <!-- Read out for a button that moves a chapter one position earlier. -->
+    <string name="rss.move_up">Move up</string>
+    <!-- Error under the link field when no episode has audio Pageturner can play. -->
+    <string name="rss.no_episodes">No playable episodes found.</string>
+    <!-- Empty result when searching the stories or episodes of a feed. -->
+    <string name="rss.no_results">No matches in this feed</string>
+    <!-- Button when a book from the feed is already in the library. -->
+    <string name="rss.open">Open book</string>
+    <!-- Open the series just added to the library. -->
+    <string name="rss.open_series">Open series</string>
+    <!-- Instructions above the feed link field. -->
+    <string name="rss.paste">Paste the RSS link for an audiobook or audio series.</string>
+    <!-- Button that loads the feed to show the books in it before adding them. -->
+    <string name="rss.preview">Preview</string>
+    <!-- Check the feed for new episodes and stories. -->
+    <string name="rss.refresh">Refresh feed</string>
+    <!-- Shown below Refresh feed if the provider is unavailable or the link has expired. -->
+    <string name="rss.refresh.failed">Couldn\'t refresh the feed.</string>
+    <!-- Action after a failed refresh. Enter a new link for the same feed. -->
+    <string name="rss.replace.link">Replace feed link</string>
+    <!-- Failure to save a book or the choice of future episodes. -->
+    <string name="rss.save_failed">Couldn\'t save your selection.</string>
+    <!-- Search field for all stories in one RSS feed. -->
+    <string name="rss.search">Search this feed</string>
+    <!-- Name of a season of an audio series, followed by its number. -->
+    <string name="rss.season">Season %d</string>
+    <!-- How many seasons of one series the feed contains. -->
+    <plurals name="rss.seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
+    <!-- Restore a hidden book in the library and open it. -->
+    <string name="rss.show_open">Show and open</string>
+    <!-- Source in the book menu and the spoken label after the feed name in the library filter. -->
+    <string name="rss.source">RSS feed</string>
+    <!-- Error under the link field when the provider did not respond. -->
+    <string name="rss.unavailable">Couldn\'t load the feed.</string>
     <!-- Button on the screen of a series, for a book in progress that has no number in the series. Continues listening to it. -->
     <string name="series.continue">Continue</string>
     <!-- Button on the screen of a series, for a book in progress. %s is its number in the series, e.g. "Continue book 2". It may also be a number like 2.5 or a word. -->

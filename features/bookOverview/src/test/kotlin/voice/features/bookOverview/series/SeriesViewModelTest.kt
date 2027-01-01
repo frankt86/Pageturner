@@ -11,6 +11,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -26,9 +27,13 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Ebook
+import voice.core.data.OpdsSource
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.opds.OpdsCatalog
+import voice.core.opds.OpdsCatalogStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -36,11 +41,13 @@ import voice.core.playback.playstate.PlayStateManager
 import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.ebook
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.bookId
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SeriesViewModelTest {
 
@@ -67,6 +74,8 @@ class SeriesViewModelTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val ebooks = Store<List<Ebook>>(emptyList())
+  private val catalogs =
+    Store(listOf(OpdsCatalog(id = "calibre", name = "Calibre", url = "https://books.test")))
 
   @Test
   fun `the books are in order and the header names their author once`() = runTest {
@@ -296,6 +305,50 @@ class SeriesViewModelTest {
   }
 
   @Test
+  fun `a series of ebooks links to their catalog only when all books come from it`() = runTest {
+    val source = OpdsSource("calibre", "entry", "https://books.test/saga")
+    val first = ebook(series = "Saga").copy(opdsSource = source)
+    ebooks.updateData { listOf(first) }
+    val model = viewModel()
+
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        assertNull(awaitItem())
+        val feed = assertNotNull(awaitItem()!!.feed)
+        assertEquals(SeriesViewState.Feed("calibre", "Calibre", catalog = true), feed)
+        model.onFeedClick(feed.id)
+        verify { navigator.goTo(Destination.OpdsFeed("calibre")) }
+
+        books.value = listOf(book(series = "Saga"))
+        assertNull(awaitItem()!!.feed)
+      }
+  }
+
+  @Test
+  fun `a series links to the feed only when all books come from it`() = runTest {
+    val first = book(series = "Saga", id = audioSeriesId("rss/one/1"))
+    val second = book(series = "Saga", id = audioSeriesId("rss/one/2"))
+    books.value = listOf(first, second)
+    val model = viewModel()
+
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        assertNull(awaitItem())
+        val feed = assertNotNull(awaitItem()!!.feed)
+        assertEquals("Stories", feed.name)
+        model.onFeedClick(feed.id)
+        verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "one")) }
+
+        books.value += book(series = "Saga", id = audioSeriesId("rss/two/1"))
+        assertNull(awaitItem()!!.feed)
+        books.value = listOf(first, second, book(series = "Saga"))
+        assertNull(awaitItem()!!.feed)
+      }
+  }
+
+  @Test
   fun `more options open the actions of the series`() = runTest {
     viewModel().onMoreClick()
 
@@ -392,6 +445,8 @@ class SeriesViewModelTest {
       playerController = playerController,
       currentBookStore = CurrentBookStore(currentBookStore) { true },
       playStateManager = PlayStateManager(playState),
+      freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("one" to "Stories")) },
+      ebookCatalogs = EbookCatalogSources(OpdsCatalogStore(catalogs), EbooksStore(ebooks)),
       dispatcherProvider = dispatcherProvider,
       name = "Saga",
     )

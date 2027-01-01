@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Descobreix</string>
+    <string name="audio_series.show_discover">Mostra «Descobreix» a la barra de navegació</string>
+    <string name="audio_series.sources">Les vostres fonts</string>
     <string name="author.wikipedia">Llegeix-ne més a la Viquipèdia</string>
     <string name="book.category.action.mark_completed">Marca com a completat</string>
     <string name="book.category.action.mark_current">Marca com en curs</string>
@@ -224,7 +227,6 @@
     <string name="free_books.error.message">No s\'han pogut carregar els llibres de franc. Comproveu la connexió i torneu-ho a provar.</string>
     <string name="free_books.error.retry">Torna-ho a provar</string>
     <string name="free_books.find">Troba llibres de franc</string>
-    <string name="free_books.find_more">Troba més llibres de franc</string>
     <string name="free_books.genre.adventure">Aventures</string>
     <string name="free_books.genre.children">Infantil</string>
     <string name="free_books.genre.horror">Terror</string>
@@ -527,6 +529,7 @@
     <string name="opds.entry.unsupported">Pageturner llegeix EPUB, PDF, MOBI i AZW3. Aquest llibre només està disponible en %s.</string>
     <string name="opds.feed.error">Aquesta pàgina no s\'ha carregat</string>
     <string name="opds.feed.search">Cerca en aquest catàleg</string>
+    <string name="opds.more_from">Més de %s</string>
     <string name="opds.title">Catàlegs de llibres electrònics</string>
     <string name="playback.action.fast_forward">Avança ràpidament</string>
     <string name="playback.action.pause">Pausa</string>
@@ -821,6 +824,50 @@
     <string name="reader.voice.update.needed">La lectura en veu alta necessita l\'última versió de l\'aplicació de veu de Google.</string>
     <string name="reader.volume_keys">Passa les pàgines amb els botons de volum</string>
     <string name="reader.word_spacing">Espaiat entre paraules</string>
+    <string name="rss.add">Afegeix un canal RSS</string>
+    <string name="rss.add_chapters">Afegeix capítols</string>
+    <string name="rss.add_existing">Afegeix a un llibre existent</string>
+    <string name="rss.added">S\'ha afegit a la vostra biblioteca</string>
+    <plurals name="rss.append">
+        <item quantity="one">Afegeix %d capítol</item>
+        <item quantity="many">Afegeix %d capítols</item>
+        <item quantity="other">Afegeix %d capítols</item>
+    </plurals>
+    <string name="rss.changes">Capítols nous: %1$d · Temporades noves: %2$d · Altres històries: %3$d</string>
+    <string name="rss.choose">Tria els episodis</string>
+    <string name="rss.create">Crea un llibre</string>
+    <string name="rss.each_season">Cada temporada es convertirà en un llibre independent.</string>
+    <string name="rss.entire">Tota la sèrie</string>
+    <string name="rss.existing">Ja és a la vostra biblioteca</string>
+    <string name="rss.follow_season">Inclou els episodis nous d\'aquesta temporada</string>
+    <string name="rss.follow_series">Inclou els nous episodis i les noves temporades</string>
+    <string name="rss.in_book">A %s</string>
+    <string name="rss.inherited">Per canviar-ho, seleccioneu «Tota la sèrie».</string>
+    <string name="rss.invalid">Enganxeu l\'enllaç del canal RSS, no el de la pàgina del programa.</string>
+    <string name="rss.link">URL del canal RSS</string>
+    <string name="rss.manual">Només quan actualitzeu el canal.</string>
+    <string name="rss.more_from">Més de %s</string>
+    <string name="rss.move_up">Mou amunt</string>
+    <string name="rss.no_episodes">No s\'ha trobat cap episodi que es pugui reproduir.</string>
+    <string name="rss.no_results">Cap coincidència en aquest canal</string>
+    <string name="rss.open">Obre el llibre</string>
+    <string name="rss.open_series">Obre la sèrie</string>
+    <string name="rss.paste">Enganxeu l\'enllaç RSS d\'un audiollibre o d\'una sèrie d\'àudio.</string>
+    <string name="rss.preview">Previsualitza</string>
+    <string name="rss.refresh">Actualitza el canal</string>
+    <string name="rss.refresh.failed">No s\'ha pogut actualitzar el canal.</string>
+    <string name="rss.replace.link">Canvia l\'enllaç del canal</string>
+    <string name="rss.save_failed">No s\'ha pogut desar la vostra selecció.</string>
+    <string name="rss.search">Cerqueu en aquest canal</string>
+    <string name="rss.season">Temporada %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="many">%d temporades</item>
+        <item quantity="other">%d temporades</item>
+    </plurals>
+    <string name="rss.show_open">Mostra i obre</string>
+    <string name="rss.source">Canal RSS</string>
+    <string name="rss.unavailable">No s\'ha pogut carregar el canal.</string>
     <string name="series.continue">Continua</string>
     <string name="series.continue_book">Continua el llibre %s</string>
     <string name="series.join.action">Uneix en un sol llibre</string>

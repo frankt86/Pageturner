@@ -39,6 +39,7 @@ import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
@@ -59,6 +60,7 @@ import voice.core.ui.ThemeMode
 import voice.core.ui.ThemeModeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SettingsViewModelTest {
 
@@ -91,6 +93,7 @@ class SettingsViewModelTest {
       every { useGridAsDefault() } returns true
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
+  private val showDiscoverStore = spyk(Store(true))
   private val dynamicColorAvailability =
     mockk<DynamicColorAvailability> {
       every { isSupported() } returns true
@@ -117,6 +120,7 @@ class SettingsViewModelTest {
       analyticsConsentStore = AnalyticsConsentStore(analyticsConsentStore),
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
+      showDiscoverStore = ShowDiscoverStore(showDiscoverStore),
       developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
@@ -240,6 +244,40 @@ class SettingsViewModelTest {
     verify(exactly = 1) {
       navigator.goTo(Destination.DeveloperSettings)
     }
+  }
+
+  @Test
+  fun `hiding Discover keeps it available in settings`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+      .filterNotNull()
+      .test {
+        assertTrue(awaitItem().showDiscover)
+
+        viewModel.toggleDiscover()
+        assertFalse(awaitItem().showDiscover)
+        assertFalse(showDiscoverStore.value)
+        viewModel.openDiscover()
+        verify {
+          navigator.goTo(
+            Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Settings),
+          )
+        }
+
+        viewModel.toggleDiscover()
+        assertTrue(awaitItem().showDiscover)
+        assertTrue(showDiscoverStore.value)
+      }
+  }
+
+  @Test
+  fun `a failed Discover toggle keeps the saved setting`() = scope.runTest {
+    coEvery { showDiscoverStore.updateData(any()) } throws IOException()
+
+    viewModel.toggleDiscover()
+    runCurrent()
+
+    assertTrue(showDiscoverStore.value)
   }
 
   @Test

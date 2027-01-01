@@ -16,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -37,13 +38,17 @@ import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBookPage
 import voice.core.freebooks.FreeBookRating
+import voice.core.freebooks.RssSource
 import voice.core.freebooks.ebooks.FreeEbook
 import voice.core.freebooks.ebooks.FreeEbookCatalog
 import voice.core.freebooks.ebooks.FreeEbookDetail
 import voice.core.freebooks.ebooks.FreeEbookLibrary
 import voice.core.freebooks.ebooks.FreeEbookPage
+import voice.core.opds.OpdsCatalog
+import voice.core.opds.OpdsCatalogStore
 import voice.core.store.Store
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
@@ -114,9 +119,11 @@ class FreeBooksViewModelTest {
       coEvery { detail(wolf) } returns wolfDetail
     }
   private val inLibrary = MutableStateFlow(emptySet<BookId>())
+  private val saved = MutableStateFlow(listOf(RssSource("first", "Radio", "WDR", 2)))
   private val library =
     mockk<FreeBookLibrary> {
       every { ids } returns inLibrary
+      every { savedFeeds } returns saved
       coEvery { add(any()) } answers
         {
           val id = firstArg<FreeBookDetail>().book.id
@@ -154,6 +161,85 @@ class FreeBooksViewModelTest {
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()
+  private val ownCatalog = OpdsCatalog(id = "own", name = "Calibre", url = "https://books.test")
+  private val defaultCatalog =
+    OpdsCatalog(id = "default-open-library", name = "Open Library", url = "https://openlibrary.org")
+  private val catalogs = Store(listOf(defaultCatalog, ownCatalog))
+
+  @Test
+  fun `Discover, the series tab opens a saved feed or adds a new one`() = runTest {
+    val viewModel = viewModel(tab = FreeBooksTab.Series, entry = Entry.Settings)
+    states(viewModel) {
+      val state = awaitState { it.content is FreeBooksContent.Books }
+      assertEquals(expected = FreeBookSources.Feeds(saved.value), actual = state.sources)
+      viewModel.onFeedClick("first")
+      viewModel.onFeedClick(null)
+      saved.value = emptyList()
+      val _ = awaitState { it.sources == FreeBookSources.Feeds(emptyList()) }
+    }
+    verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "first")) }
+    verify { navigator.goTo(Destination.AddRssFeed(Origin.Default)) }
+  }
+
+  @Test
+  fun `Discover, the ebooks tab has the catalogs the listener added, and all catalogs`() = runTest {
+    val viewModel = viewModel(tab = FreeBooksTab.Ebooks, entry = Entry.Tab)
+    states(viewModel) {
+      val state = awaitState { it.content is FreeBooksContent.Books }
+      assertEquals(
+        expected = FreeBookSources.Catalogs(listOf(FreeBookSources.Catalog("own", "Calibre"))),
+        actual = state.sources,
+      )
+      viewModel.onCatalogClick("own")
+      viewModel.onCatalogClick(null)
+    }
+    verify { navigator.goTo(Destination.OpdsFeed("own")) }
+    verify { navigator.goTo(Destination.OpdsCatalogs) }
+  }
+
+  @Test
+  fun `Discover, the audiobooks tab has no sources`() = runTest {
+    states(viewModel(entry = Entry.Tab)) {
+      assertEquals(
+        expected = FreeBookSources.None,
+        actual = awaitState { it.content is FreeBooksContent.Books }.sources,
+      )
+    }
+  }
+
+  @Test
+  fun `Discover waits for the saved feeds before it shows an add button`() = runTest {
+    val feeds = MutableSharedFlow<List<RssSource>>()
+    every { library.savedFeeds } returns feeds
+    states(viewModel(tab = FreeBooksTab.Series, entry = Entry.Tab)) {
+      testScheduler.runCurrent()
+      val loading = expectMostRecentItem()
+      assertNull(loading.sources)
+      assertNull(loading.content)
+      feeds.emit(saved.value)
+      val state = awaitState { it.content is FreeBooksContent.Books }
+      assertEquals(FreeBookSources.Feeds(saved.value), state.sources)
+    }
+  }
+
+  @Test
+  fun `the free books from the onboarding and add books have no sources`() = runTest {
+    states(viewModel(Origin.Onboarding, tab = FreeBooksTab.Series)) {
+      assertNull(awaitState { it.content is FreeBooksContent.Books }.sources)
+    }
+  }
+
+  @Test
+  fun `back from a feed, Discover is on the series again`() = runTest {
+    val viewModel = viewModel(entry = Entry.Settings)
+    viewModel.restoreTab(FreeBooksTab.Series)
+    states(viewModel) {
+      assertEquals(
+        expected = FreeBooksTab.Series,
+        actual = awaitState { it.content is FreeBooksContent.Books }.tab,
+      )
+    }
+  }
 
   @Test
   fun `add books, test group, find free audiobooks, the most popular books in the language of the phone`() =
@@ -1099,6 +1185,7 @@ class FreeBooksViewModelTest {
   private fun TestScope.viewModel(
     origin: Origin = Origin.Default,
     tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+    entry: Entry = Entry.Catalog,
   ) =
     FreeBooksViewModel(
         catalog = catalog,
@@ -1107,12 +1194,13 @@ class FreeBooksViewModelTest {
         ebookCatalog = ebookCatalog,
         ebookLibrary = ebookLibrary,
         languageStore = languageStore,
+        catalogStore = OpdsCatalogStore(catalogs),
         navigator = navigator,
         analytics = analytics,
         samplePlayer = samplePlayer,
         dispatcherProvider =
           DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-        origin = origin,
+        destination = Destination.FreeBooks(origin, entry),
       )
       .also { if (tab != FreeBooksTab.Audiobooks) it.onTabSelect(tab) }
 

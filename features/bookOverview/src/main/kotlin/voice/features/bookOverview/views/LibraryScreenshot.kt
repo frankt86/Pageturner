@@ -34,6 +34,7 @@ private fun LibraryScreenshot() {
       onPermissionBugCardClick = {},
       onShowFoldersClick = {},
       onChooseFolderClick = {},
+      onDiscoverClick = {},
       onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},

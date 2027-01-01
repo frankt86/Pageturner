@@ -178,9 +178,11 @@ private fun EbookActions(uri: Uri) {
           book = state.book,
           category = state.category,
           items = state.items,
+          feedName = state.catalog,
           source = state.source,
           onItemClick = { item ->
             when (item) {
+              BottomSheetItem.MoreFromCatalog -> hideThen(viewModel::onMoreFromCatalog)
               BottomSheetItem.Edit -> hideThen(viewModel::onEdit)
               BottomSheetItem.InternetCover -> hideThen(viewModel::onInternetCover)
               BottomSheetItem.FileCover ->
