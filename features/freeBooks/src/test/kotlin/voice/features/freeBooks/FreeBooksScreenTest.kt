@@ -1,6 +1,7 @@
 package voice.features.freeBooks
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -8,6 +9,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -24,7 +29,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 import voice.core.ui.VoiceTheme
+import voice.navigation.Destination.FreeBooks.Entry
 
 @RunWith(AndroidJUnit4::class)
 class FreeBooksScreenTest {
@@ -66,6 +73,117 @@ class FreeBooksScreenTest {
       inLibrary = false,
     )
   private val ebooks = FreeBooksContent.Books(listOf(frankenstein), FreeBooksContent.More.None)
+
+  @Test
+  fun `Discover, no feeds yet, add RSS feed without an empty sources heading`() {
+    var opened = false
+    setContent(
+      series,
+      tab = FreeBooksTab.Series,
+      sources = FreeBookSources.Feeds(emptyList()),
+      onFeedClick = { opened = it == null },
+    )
+
+    compose.onNodeWithText("Discover").assertExists()
+    compose.onNodeWithContentDescription("Back").assertExists()
+    compose.onNodeWithText("Library").assertDoesNotExist()
+    compose.onNodeWithText("Your sources").assertDoesNotExist()
+    compose
+      .onNodeWithText("Free books")
+      .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    compose.onNodeWithText("Add RSS feed").performClick()
+
+    assertEquals(expected = true, actual = opened)
+  }
+
+  @Test
+  fun `the Discover tab returns to the library only when library is tapped`() {
+    var backs = 0
+    setContent(books, sources = FreeBookSources.None, entry = Entry.Tab, onBack = { backs++ })
+
+    val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+    compose.onNodeWithText("Free books").assertExists()
+    compose.onNode(tab and hasText("Discover")).assertIsSelected().performClick()
+    assertEquals(expected = 0, actual = backs)
+    compose.onNode(tab and hasText("Library")).performClick()
+    assertEquals(expected = 1, actual = backs)
+  }
+
+  @Test
+  fun `Discover, the ebooks tab, a catalog of the listener and all catalogs open`() {
+    val opened = mutableListOf<String?>()
+    setContent(
+      ebooks,
+      tab = FreeBooksTab.Ebooks,
+      sources = FreeBookSources.Catalogs(listOf(FreeBookSources.Catalog("own", "Calibre"))),
+      onCatalogClick = { opened += it },
+    )
+
+    compose
+      .onNodeWithText("Your sources")
+      .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    compose.onNodeWithText("Calibre").performClick()
+    compose.onNodeWithText("Ebook catalogs").performClick()
+    compose.onNodeWithText("Add RSS feed").assertDoesNotExist()
+
+    assertEquals(expected = listOf("own", null), actual = opened)
+  }
+
+  @Test
+  fun `Discover, feeds with the same title, the publisher tells them apart`() {
+    var opened: String? = null
+    setContent(
+      series,
+      tab = FreeBooksTab.Series,
+      sources =
+        FreeBookSources.Feeds(
+          listOf(RssSource("first", "Radio", "ARD", 2), RssSource("second", "Radio", "WDR", 2)),
+        ),
+      onFeedClick = { opened = it },
+    )
+
+    compose.onNodeWithText("ARD · 2 books").assertExists()
+    compose.onNodeWithText("WDR · 2 books").performClick()
+
+    assertEquals(expected = "second", actual = opened)
+  }
+
+  @Test
+  fun `Discover offline, the saved feeds still open`() {
+    var opened: String? = null
+    setContent(
+      FreeBooksContent.Error,
+      tab = FreeBooksTab.Series,
+      sources = FreeBookSources.Feeds(listOf(RssSource("abc", "Radio", null, 2))),
+      onFeedClick = { opened = it },
+    )
+
+    compose.onNodeWithText("2 books").assertExists()
+    compose.onNodeWithText("Radio").performClick()
+
+    assertEquals(expected = "abc", actual = opened)
+  }
+
+  @Test
+  fun `Discover, the search has the full row below the language`() {
+    setContent(series, tab = FreeBooksTab.Series, sources = FreeBookSources.Feeds(emptyList()))
+
+    val add = compose.onNodeWithText("Add RSS feed").getUnclippedBoundsInRoot()
+    val language = compose.onNodeWithText("English").getUnclippedBoundsInRoot()
+    val search = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+    assertTrue(language.bottom <= search.top)
+    assertEquals(expected = add.left, actual = search.left)
+    assertEquals(expected = add.right, actual = search.right)
+  }
+
+  @Test
+  fun `the free books outside of Discover keep their title while they load`() {
+    setContent(null)
+
+    compose.onNodeWithText("Free books").assertExists()
+    compose.onNodeWithText("Discover").assertDoesNotExist()
+  }
 
   @Test
   fun `the free audiobooks have their title and say where the books come from`() {
@@ -405,9 +523,14 @@ class FreeBooksScreenTest {
   }
 
   private fun setContent(
-    content: FreeBooksContent,
+    content: FreeBooksContent?,
     language: FreeBookLanguage = FreeBookLanguage.English,
     tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+    sources: FreeBookSources? = null,
+    entry: Entry = if (sources == null) Entry.Catalog else Entry.Settings,
+    onBack: () -> Unit = {},
+    onFeedClick: (String?) -> Unit = {},
+    onCatalogClick: (String?) -> Unit = {},
     onRetry: () -> Unit = {},
     onTabSelect: (FreeBooksTab) -> Unit = {},
     onGenreSelect: (FreeBookGenre?) -> Unit = {},
@@ -416,9 +539,18 @@ class FreeBooksScreenTest {
       VoiceTheme {
         FreeBooks(
           viewState =
-            FreeBooksViewState(language = language, content = content, sheet = null, tab = tab),
+            FreeBooksViewState(
+              language = language,
+              content = content,
+              sheet = null,
+              tab = tab,
+              sources = sources,
+            ),
+          entry = entry,
           query = TextFieldState(),
-          onBack = {},
+          onBack = onBack,
+          onFeedClick = onFeedClick,
+          onCatalogClick = onCatalogClick,
           onLanguageSelect = {},
           onTabSelect = onTabSelect,
           onGenreSelect = onGenreSelect,

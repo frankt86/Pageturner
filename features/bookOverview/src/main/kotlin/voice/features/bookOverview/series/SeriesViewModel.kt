@@ -19,10 +19,13 @@ import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
+import voice.core.data.rssFeedId
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.overview.CurrentBook
 import voice.features.bookOverview.overview.LibraryBook
 import voice.features.bookOverview.overview.Series
@@ -42,6 +45,8 @@ class SeriesViewModel(
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
   private val playStateManager: PlayStateManager,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val ebookCatalogs: EbookCatalogSources,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
@@ -77,6 +82,11 @@ class SeriesViewModel(
       }
     }
     if (series == null) return null
+    val feeds =
+      remember { freeBookLibrary.rssSources }.collectAsState(initial = null).value ?: return null
+    val catalogs =
+      remember { ebookCatalogs.sources }.collectAsState(initial = null).value ?: return null
+    val feed = remember(series, feeds, catalogs) { series.feed(feeds, catalogs) }
     val live =
       series.books.liveBook(currentBookId, playerController) {
         (it as? LibraryBook.Audiobook)?.book
@@ -126,6 +136,7 @@ class SeriesViewModel(
       key = series.key,
       name = series.name,
       author = series.author,
+      feed = feed,
       covers = header.covers,
       bookCount = series.books.size,
       finishedCount = header.finishedCount,
@@ -172,6 +183,10 @@ class SeriesViewModel(
     navigator.goTo(Destination.SeriesActions(name))
   }
 
+  internal fun onFeedClick(feedId: String) {
+    scope.launch { navigator.goTo(ebookCatalogs.destination(feedId)) }
+  }
+
   internal fun onCloseClick() {
     navigator.goBack()
   }
@@ -185,4 +200,25 @@ class SeriesViewModel(
       val seriesViewModelFactory: Factory
     }
   }
+}
+
+// product: only when all books of the series come from one feed or catalog, as it can have more
+private fun Series.feed(
+  feeds: Map<String, String>,
+  catalogs: Map<String, String>,
+): SeriesViewState.Feed? {
+  val id =
+    books
+      .map { book ->
+        when (book) {
+          is LibraryBook.Audiobook -> book.id.rssFeedId
+          is LibraryBook.Ebook -> book.ebook.opdsSource?.catalogId
+        }
+      }
+      .distinct()
+      .singleOrNull() ?: return null
+  feeds[id]?.let {
+    return SeriesViewState.Feed(id, it)
+  }
+  return catalogs[id]?.let { SeriesViewState.Feed(id, it, catalog = true) }
 }

@@ -23,6 +23,7 @@ import voice.core.common.FeedbackLinks
 import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.logging.api.Logger
@@ -43,6 +44,7 @@ import voice.core.ui.ThemeMode
 import voice.core.ui.ThemeModeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @Inject
 class SettingsViewModel(
@@ -60,6 +62,7 @@ class SettingsViewModel(
   private val analyticsConsentStore: AnalyticsConsentStore,
   private val gridCount: GridCount,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
+  private val showDiscoverStore: ShowDiscoverStore,
   private val developerMenuUnlockedStore: DeveloperMenuUnlockedStore,
   private val dynamicColorAvailability: DynamicColorAvailability,
   private val audiobookFolders: AudiobookFolders,
@@ -127,6 +130,7 @@ class SettingsViewModel(
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
+    val showDiscover = remember { showDiscoverStore.data }.collectAsState(initial = null).value
     if (
       themeMode == null ||
         themeColorScheme == null ||
@@ -140,7 +144,8 @@ class SettingsViewModel(
         analyticsEnabled == null ||
         folderNames == null ||
         foldersWithoutAccess == null ||
-        showDeveloperMenu == null
+        showDeveloperMenu == null ||
+        showDiscover == null
     ) {
       return null
     }
@@ -171,6 +176,7 @@ class SettingsViewModel(
       showDeveloperMenu = showDeveloperMenu,
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
+      showDiscover = showDiscover,
     )
   }
 
@@ -232,30 +238,30 @@ class SettingsViewModel(
   }
 
   override fun seekAmountChanged(amount: Duration) {
-    seekTimeStore.saveInterval { amount.coerceIn(SEEK_TIME_RANGE) }
+    seekTimeStore.saveSetting { amount.coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun seekAmountStepped(step: Duration) {
     // guard: relative to the stored amount, so quick taps add up before the screen catches up
-    seekTimeStore.saveInterval { (it + step).coerceIn(SEEK_TIME_RANGE) }
+    seekTimeStore.saveSetting { (it + step).coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun autoRewindAmountChanged(amount: Duration) {
-    autoRewindAmountStore.saveInterval { amount.coerceIn(AUTO_REWIND_RANGE) }
+    autoRewindAmountStore.saveSetting { amount.coerceIn(AUTO_REWIND_RANGE) }
   }
 
   override fun autoRewindAmountStepped(step: Duration) {
-    autoRewindAmountStore.saveInterval { (it + step).coerceIn(AUTO_REWIND_RANGE) }
+    autoRewindAmountStore.saveSetting { (it + step).coerceIn(AUTO_REWIND_RANGE) }
   }
 
-  private fun Store<Duration>.saveInterval(change: suspend (Duration) -> Duration) {
+  private fun <T> Store<T>.saveSetting(change: suspend (T) -> T) {
     mainScope.launch {
       try {
         updateData(change)
       } catch (e: IOException) {
-        Logger.w(e, "Could not save playback interval")
+        Logger.w(e, "Could not save setting")
       } catch (e: SerializationException) {
-        Logger.w(e, "Could not decode playback interval")
+        Logger.w(e, "Could not decode setting")
       }
     }
   }
@@ -288,6 +294,14 @@ class SettingsViewModel(
 
   override fun openOpdsCatalogs() {
     navigator.goTo(Destination.OpdsCatalogs)
+  }
+
+  override fun openDiscover() {
+    navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Settings))
+  }
+
+  override fun toggleDiscover() {
+    showDiscoverStore.saveSetting { !it }
   }
 
   override fun setAutoSleepTimer(checked: Boolean) {

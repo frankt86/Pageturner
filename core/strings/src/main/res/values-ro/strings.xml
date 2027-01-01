@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Descoperă</string>
+    <string name="audio_series.show_discover">Afișează „Descoperă” în bara de navigare</string>
+    <string name="audio_series.sources">Sursele tale</string>
     <string name="author.wikipedia">Citește mai mult pe Wikipedia</string>
     <string name="book.category.action.mark_completed">Marchează ca terminată</string>
     <string name="book.category.action.mark_current">Marchează ca în curs</string>
@@ -224,7 +227,6 @@
     <string name="free_books.error.message">Cărțile gratuite nu au putut fi încărcate. Verifică-ți conexiunea și încearcă din nou.</string>
     <string name="free_books.error.retry">Reîncearcă</string>
     <string name="free_books.find">Găsește cărți gratuite</string>
-    <string name="free_books.find_more">Găsește mai multe cărți gratuite</string>
     <string name="free_books.genre.adventure">Aventură</string>
     <string name="free_books.genre.children">Copii</string>
     <string name="free_books.genre.horror">Horror</string>
@@ -527,6 +529,7 @@
     <string name="opds.entry.unsupported">Pageturner citește EPUB, PDF, MOBI și AZW3. Această carte există doar ca %s.</string>
     <string name="opds.feed.error">Pagina nu s-a încărcat</string>
     <string name="opds.feed.search">Caută în acest catalog</string>
+    <string name="opds.more_from">Mai multe din %s</string>
     <string name="opds.title">Cataloage de cărți electronice</string>
     <string name="playback.action.fast_forward">Derulare rapidă înainte</string>
     <string name="playback.action.pause">Pauză</string>
@@ -821,6 +824,50 @@
     <string name="reader.voice.update.needed">Citirea cu voce tare are nevoie de cea mai nouă versiune a aplicației de vorbire de la Google.</string>
     <string name="reader.volume_keys">Întoarce paginile cu butoanele de volum</string>
     <string name="reader.word_spacing">Spațiere între cuvinte</string>
+    <string name="rss.add">Adaugă un flux RSS</string>
+    <string name="rss.add_chapters">Adaugă capitole</string>
+    <string name="rss.add_existing">Adaugă la o carte existentă</string>
+    <string name="rss.added">Acum e în biblioteca ta</string>
+    <plurals name="rss.append">
+        <item quantity="one">Adaugă %d capitol</item>
+        <item quantity="few">Adaugă %d capitole</item>
+        <item quantity="other">Adaugă %d de capitole</item>
+    </plurals>
+    <string name="rss.changes">Capitole noi: %1$d · Sezoane noi: %2$d · Alte povești: %3$d</string>
+    <string name="rss.choose">Alege episoadele</string>
+    <string name="rss.create">Creează o carte</string>
+    <string name="rss.each_season">Fiecare sezon devine o carte separată.</string>
+    <string name="rss.entire">Tot serialul</string>
+    <string name="rss.existing">Este deja în biblioteca ta</string>
+    <string name="rss.follow_season">Include episoadele noi din acest sezon</string>
+    <string name="rss.follow_series">Include episoadele și sezoanele noi</string>
+    <string name="rss.in_book">În %s</string>
+    <string name="rss.inherited">Pentru a schimba această opțiune, selectează „Tot serialul”.</string>
+    <string name="rss.invalid">Lipește linkul către fluxul RSS, nu pe cel către pagina emisiunii.</string>
+    <string name="rss.link">Adresa URL a fluxului RSS</string>
+    <string name="rss.manual">Doar când actualizezi fluxul.</string>
+    <string name="rss.more_from">Mai multe din %s</string>
+    <string name="rss.move_up">Mută în sus</string>
+    <string name="rss.no_episodes">Nu s-a găsit niciun episod care să poată fi redat.</string>
+    <string name="rss.no_results">Niciun rezultat în acest flux</string>
+    <string name="rss.open">Deschide cartea</string>
+    <string name="rss.open_series">Deschide serialul</string>
+    <string name="rss.paste">Lipește linkul RSS al unei cărți audio sau al unui serial audio.</string>
+    <string name="rss.preview">Previzualizare</string>
+    <string name="rss.refresh">Actualizează fluxul</string>
+    <string name="rss.refresh.failed">Nu s-a putut actualiza fluxul.</string>
+    <string name="rss.replace.link">Înlocuiește linkul fluxului</string>
+    <string name="rss.save_failed">Nu s-a putut salva selecția ta.</string>
+    <string name="rss.search">Caută în acest flux</string>
+    <string name="rss.season">Sezonul %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d sezon</item>
+        <item quantity="few">%d sezoane</item>
+        <item quantity="other">%d de sezoane</item>
+    </plurals>
+    <string name="rss.show_open">Afișează și deschide</string>
+    <string name="rss.source">Flux RSS</string>
+    <string name="rss.unavailable">Nu s-a putut încărca fluxul.</string>
     <string name="series.continue">Continuă</string>
     <string name="series.continue_book">Continuă cartea %s</string>
     <string name="series.join.action">Unește într-o singură carte</string>

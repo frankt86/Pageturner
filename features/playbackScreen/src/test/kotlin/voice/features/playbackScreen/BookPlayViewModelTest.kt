@@ -21,8 +21,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -72,6 +75,7 @@ import voice.core.store.Store
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class BookPlayViewModelTest {
 
@@ -859,6 +863,53 @@ class BookPlayViewModelTest {
   }
 
   @Test
+  fun `a finished story can open the feed without playing anything`() = scope.runTest {
+    val story = book(id = BookId("podcast://series/rss/feed/story"))
+    val bookFlow = MutableStateFlow(story)
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val model = viewModel(book = story, bookFlow = bookFlow, navigator = navigator)
+
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        runCurrent()
+        assertNull(expectMostRecentItem()!!.endAction)
+
+        bookFlow.value = story.completed()
+        runCurrent()
+        assertEquals(BookPlayViewState.MoreFromFeed("Radio"), expectMostRecentItem()!!.endAction)
+        model.onMoreFromFeedClick()
+      }
+    verify(exactly = 1) {
+      navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "feed"))
+    }
+    verify(exactly = 0) { player.playBook(any()) }
+  }
+
+  @Test
+  fun `the next saved season takes priority over browsing its feed`() = scope.runTest {
+    val first =
+      book(id = BookId("podcast://series/rss/feed/one"), series = "Saga", part = "1").completed()
+    val second =
+      book(id = BookId("podcast://series/rss/feed/two"), series = "Saga", part = "2").notStarted()
+    val books = MutableSharedFlow<List<Book>>()
+    val model = viewModel(book = first, libraryFlow = books)
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        runCurrent()
+        assertNull(expectMostRecentItem()!!.endAction)
+
+        books.emit(listOf(first, second))
+        runCurrent()
+        assertEquals(
+          second.id,
+          assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+        )
+      }
+  }
+
+  @Test
   fun `book 2 of 3 ends and the player shows up next with book 3`() = scope.runTest {
     val second = book(series = "Saga", part = "2")
     val third = book(name = "Interference", series = "Saga", part = "3").notStarted()
@@ -871,7 +922,7 @@ class BookPlayViewModelTest {
       }
       .test {
         assertEquals(expected = null, actual = awaitItem())
-        assertNull(awaitItem()!!.upNext)
+        assertNull(awaitItem()!!.endAction)
 
         bookFlow.value = second.completed()
         runCurrent()
@@ -884,7 +935,7 @@ class BookPlayViewModelTest {
               series = "Saga 3",
               cover = null,
             ),
-          actual = expectMostRecentItem()!!.upNext,
+          actual = expectMostRecentItem()!!.endAction,
         )
       }
   }
@@ -905,12 +956,12 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
 
         playStateFlow.value = PlayStateManager.PlayState.Paused
         runCurrent()
 
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
       }
   }
 
@@ -953,7 +1004,11 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+        assertEquals(
+          expected = third.id,
+          actual =
+            assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+        )
       }
     viewModel.onUpNextClick(third.id)
     runCurrent()
@@ -981,7 +1036,11 @@ class BookPlayViewModelTest {
         }
         .test {
           runCurrent()
-          assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+          assertEquals(
+            expected = third.id,
+            actual =
+              assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+          )
         }
 
       viewModel.onUpNextClick(third.id)
@@ -1011,7 +1070,7 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
       }
   }
 
@@ -1043,7 +1102,8 @@ class BookPlayViewModelTest {
         }
         .test {
           runCurrent()
-          val upNext = expectMostRecentItem()!!.upNext!!
+          val upNext =
+            assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction)
           assertEquals(expected = "Interference", actual = upNext.title)
           assertEquals(expected = "Saga 3", actual = upNext.series)
           assertEquals(expected = uri, actual = upNext.ebook)
@@ -1074,7 +1134,7 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
       }
   }
 
@@ -1087,6 +1147,7 @@ class BookPlayViewModelTest {
     lastPlaybackSpeed: Float = 1F,
     bookFlow: MutableStateFlow<Book> = MutableStateFlow(book),
     library: List<Book> = listOf(book),
+    libraryFlow: Flow<List<Book>> = MutableStateFlow(library),
     navigator: Navigator = mockk(),
     ebooks: List<Ebook> = emptyList(),
     playerTimes: Store<PlayerTimes> = Store(PlayerTimes()),
@@ -1095,7 +1156,7 @@ class BookPlayViewModelTest {
       bookRepository =
         mockk {
           every { flow(book.id) } returns bookFlow
-          every { flow() } returns MutableStateFlow(library)
+          every { flow() } returns libraryFlow
         },
       currentBookResolver =
         mockk {
@@ -1119,6 +1180,7 @@ class BookPlayViewModelTest {
       seekTimeStore = SeekTimeStore(Store(20.seconds)),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
+      freeBookLibrary = mockk { every { moreFromFeed(any()) } returns flowOf("Radio") },
       dispatcherProvider =
         DispatcherProvider(
           main = scope.coroutineContext,

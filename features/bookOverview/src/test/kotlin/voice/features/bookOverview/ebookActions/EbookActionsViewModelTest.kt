@@ -32,6 +32,8 @@ import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.ebooks.FREE_EBOOKS_CATALOG
+import voice.core.opds.OpdsCatalog
+import voice.core.opds.OpdsCatalogStore
 import voice.core.playback.EbookPlayback
 import voice.core.store.Store
 import voice.features.bookOverview.book
@@ -39,6 +41,7 @@ import voice.features.bookOverview.bottomSheet.BookSource
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.deleteBook.BookDeleter
 import voice.features.bookOverview.editBook.NameSuggestion
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
@@ -85,10 +88,55 @@ class EbookActionsViewModelTest {
       bookDeleter = bookDeleter,
       freeBooks = freeBooks,
       ebookPlayback = ebookPlayback,
+      catalogs =
+        EbookCatalogSources(
+          OpdsCatalogStore(
+            Store(
+              listOf(OpdsCatalog(id = "calibre", name = "Calibre", url = "https://books.test")),
+            ),
+          ),
+          store,
+        ),
       uri = ebook.uri,
     )
 
   private suspend fun stored(): Ebook = store.data.first().single()
+
+  @Test
+  fun `the menu of a book from a catalog names the catalog and opens it`() = scope.runTest {
+    store.updateData { ebooks ->
+      ebooks.map { it.copy(opdsSource = OpdsSource("calibre", "entry", "https://books.test/1")) }
+    }
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.state() }
+      .test {
+        runCurrent()
+        val state = expectMostRecentItem()!!
+        assertEquals(BookSource.Catalog("Calibre"), state.source)
+        assertEquals("Calibre", state.catalog)
+        assertTrue(BottomSheetItem.MoreFromCatalog in state.items)
+      }
+
+    viewModel.onMoreFromCatalog()
+    runCurrent()
+
+    verify { navigator.goTo(Destination.OpdsFeed("calibre")) }
+  }
+
+  @Test
+  fun `the menu of a book from a folder or a removed catalog has no catalog`() = scope.runTest {
+    for (source in listOf(null, OpdsSource("removed", "entry", "https://books.test/1"))) {
+      store.updateData { ebooks -> ebooks.map { it.copy(opdsSource = source) } }
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) { viewModel.state() }
+        .test {
+          runCurrent()
+          val state = expectMostRecentItem()!!
+          assertNull(state.source)
+          assertFalse(BottomSheetItem.MoreFromCatalog in state.items)
+        }
+    }
+  }
 
   @Test
   fun `marking a book as not started forgets its place`() = scope.runTest {

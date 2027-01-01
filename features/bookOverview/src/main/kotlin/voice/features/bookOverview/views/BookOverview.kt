@@ -63,6 +63,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
+import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.PlayButton
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.deleteBook.DeleteBookSheet
@@ -156,6 +157,21 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     }
   }
   LaunchedEffect(bookOverviewViewModel) {
+    bookOverviewViewModel.addedBooks.collect { added ->
+      val action =
+        if (added.series == null) StringsR.string.rss_open else StringsR.string.rss_open_series
+      val result =
+        snackbarHostState.showSnackbar(
+          message = resources.getString(StringsR.string.rss_added),
+          actionLabel = resources.getString(action),
+          duration = SnackbarDuration.Long,
+        )
+      if (result == SnackbarResult.ActionPerformed) {
+        bookOverviewViewModel.onOpenAddition(added)
+      }
+    }
+  }
+  LaunchedEffect(bookOverviewViewModel) {
     bookOverviewViewModel.selectionRequests.collect(bookOverviewViewModel::onSelectionStart)
   }
   LaunchedEffect(bookOverviewViewModel) {
@@ -188,6 +204,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onListeningClick = bookOverviewViewModel::onListeningClick,
     onShowFoldersClick = bookOverviewViewModel::onShowFoldersClick,
     onChooseFolderClick = bookOverviewViewModel::onChooseFolderClick,
+    onDiscoverClick = bookOverviewViewModel::onDiscoverClick,
     onFindFreeBooksClick = bookOverviewViewModel::onFindFreeBooksClick,
     onShowHiddenBooksChange = bookOverviewViewModel::onShowHiddenBooksChange,
     onGroupingChange = bookOverviewViewModel::onGroupingChange,
@@ -236,6 +253,7 @@ internal fun BookOverview(
   onListeningClick: () -> Unit,
   onShowFoldersClick: () -> Unit,
   onChooseFolderClick: () -> Unit,
+  onDiscoverClick: () -> Unit,
   onFindFreeBooksClick: () -> Unit,
   onShowHiddenBooksChange: (Boolean) -> Unit,
   onGroupingChange: (LibraryGrouping) -> Unit,
@@ -263,6 +281,7 @@ internal fun BookOverview(
         if (!scrolled) scrollBehavior.scrollState.contentOffset = 0F
       }
   }
+  val showNavigation = viewState.showDiscover && viewState.selection == null
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
@@ -291,6 +310,11 @@ internal fun BookOverview(
             onSelectAll = onSelectAll,
           )
         }
+      }
+    },
+    bottomBar = {
+      if (showNavigation) {
+        LibraryNavigationBar(discoverSelected = false, onSwitch = onDiscoverClick)
       }
     },
     snackbarHost = {
@@ -333,7 +357,7 @@ internal fun BookOverview(
             val hero = viewState.hero?.value?.takeUnless { it.isEbook }
             (readAloud?.id ?: hero?.id ?: viewState.currentBookId)?.let(onPlayButtonClick)
           },
-          modifier = Modifier.navigationBarsPadding(),
+          modifier = if (showNavigation) Modifier else Modifier.navigationBarsPadding(),
           size = 64.dp,
         )
       }
@@ -402,9 +426,11 @@ private fun LazyGridState.heroPlayButtonVisible(): Boolean {
   val visible by
     remember(this, playButtonInset) {
       derivedStateOf {
-        val hero = layoutInfo.visibleItemsInfo.firstOrNull { it.key == HERO_KEY }
-        hero != null &&
-          hero.offset.y + hero.size.height - playButtonInset > layoutInfo.viewportStartOffset
+        val hero =
+          layoutInfo.visibleItemsInfo.firstOrNull { it.key == HERO_KEY }
+            ?: return@derivedStateOf false
+        val center = hero.offset.y + hero.size.height - playButtonInset
+        center in layoutInfo.viewportStartOffset until layoutInfo.viewportEndOffset
       }
     }
   return visible
@@ -433,6 +459,7 @@ fun BookOverviewPreview(
       onListeningClick = {},
       onShowFoldersClick = {},
       onChooseFolderClick = {},
+      onDiscoverClick = {},
       onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},
@@ -528,6 +555,7 @@ internal class BookOverviewPreviewParameterProvider :
   override val values =
     sequenceOf(
       library,
+      library.copy(showDiscover = true),
       library.copy(layoutMode = BookOverviewLayoutMode.Grid),
       BookOverviewViewState.Loading.copy(
         isLoading = false,

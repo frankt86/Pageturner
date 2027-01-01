@@ -40,6 +40,7 @@ import voice.core.data.MarkData
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
+import voice.core.data.isAudioFile
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.BookRepositoryImpl
@@ -742,6 +743,112 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `renaming a split folder keeps the latest position, bookmarks and history`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "First")
+    val first = audioFile(old, "01.mp3")
+    val second = audioFile(old, "02.mp3")
+    val id = BookId(old.toUri())
+    val secondId = BookId(second.toUri())
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    val tally = ListeningTally(LocalDate.of(2026, 1, 1), id, "sleep_timer_night", 1)
+    scan(FolderType.Auto, library)
+    play(id, first, 200, at)
+    val rain = Bookmark(id, ChapterId(first.toUri()), "Rain", 100, at, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(rain)
+    db.listeningTallyDao().add(tally.day, id, tally.name, tally.number)
+
+    folderContents.updateData { it + (old.toUri() to FolderContent.Books) }
+    scan(FolderType.Auto, library)
+    play(secondId, second, 750, at + 1.seconds)
+    currentBookStore.updateData { secondId }
+    val wind = Bookmark(secondId, ChapterId(second.toUri()), "Wind", 650, at, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(wind)
+    val jump =
+      ListeningEvent(
+        bookId = secondId,
+        type = ListeningEvent.Type.Seek,
+        source = ListeningEvent.Source.App,
+        atMillis = at.toEpochMilliseconds(),
+        chapterId = wind.chapterId,
+        time = 0,
+        toChapterId = wind.chapterId,
+        toTime = 750,
+        id = 1,
+      )
+    db.listeningEventDao().insert(jump)
+
+    val renamed = File(library, "Second")
+    check(old.renameTo(renamed))
+    repeat(2) { scan(FolderType.Auto, library) }
+
+    val book = bookRepo.all().single()
+    val renamedFirst = ChapterId(File(renamed, first.name).toUri())
+    val renamedSecond = ChapterId(File(renamed, second.name).toUri())
+    assertEquals(renamedSecond, book.content.currentChapter)
+    assertEquals(750, book.content.positionInChapter)
+    assertEquals(book.id, currentBookStore.data.first())
+    assertEquals(
+      setOf(
+        rain.copy(bookId = book.id, chapterId = renamedFirst),
+        wind.copy(bookId = book.id, chapterId = renamedSecond),
+      ),
+      db.bookmarkDao().forBook(book.id).toSet(),
+    )
+    assertEquals(
+      listOf(jump.copy(bookId = book.id, chapterId = renamedSecond, toChapterId = renamedSecond)),
+      db.listeningEventDao().forBook(book.id),
+    )
+    assertEquals(
+      listOf(tally.copy(bookId = book.id)),
+      db.listeningTallyDao().ofBooks(listOf(id, BookId(first.toUri()), secondId, book.id)),
+    )
+  }
+
+  @Test
+  fun `renaming a split folder back prefers the active parts over old books at the destination`() =
+    test {
+      val library = folder("audiobooks")
+      val renamed = File(library, "Second")
+      val old = File(library, "First")
+      val first = audioFile(renamed, "01.mp3")
+      audioFile(renamed, "02.mp3")
+      scan(FolderType.SingleFile, first)
+      scan(FolderType.Auto, library)
+      check(renamed.renameTo(old))
+      val second = File(old, "02.mp3")
+      scan(FolderType.Auto, library)
+      folderContents.updateData { it + (old.toUri() to FolderContent.Books) }
+      scan(FolderType.Auto, library)
+      play(BookId(second.toUri()), second, 750, Instant.parse("2026-01-01T10:00:00Z"))
+
+      check(old.renameTo(renamed))
+      scan(FolderType.Auto, library)
+
+      assertEquals(750, bookRepo.all().single().content.positionInChapter)
+    }
+
+  @Test
+  fun `a copy cannot take progress from just one missing part of a split folder`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "First")
+    audioFile(old, "01.mp3")
+    val second = audioFile(old, "02.mp3")
+    scan(FolderType.Auto, library)
+    folderContents.updateData { it + (old.toUri() to FolderContent.Books) }
+    scan(FolderType.Auto, library)
+    play(BookId(second.toUri()), second, 750, Instant.parse("2026-01-01T10:00:00Z"))
+
+    val copy = File(library, "Copy")
+    audioFile(copy, "01.mp3")
+    audioFile(copy, "02.mp3")
+    check(second.delete())
+    scan(FolderType.Auto, library)
+
+    assertEquals(0, bookRepo.get(BookId(copy.toUri()))!!.content.positionInChapter)
+  }
+
+  @Test
   fun `a rename back after a split and merge follows the active book`() = test {
     val library = folder("audiobooks")
     val old = File(library, "A")
@@ -1162,6 +1269,25 @@ class MediaScannerTest {
     scan(FolderType.Root, audiobookFolder)
 
     assertEquals(expected = analyzeCallsAfterScan, actual = analyzeCalls)
+  }
+
+  @Test
+  fun `only files with Vorbis tags need another scan for chapter ranges`() = test {
+    val library = folder("audiobooks")
+    val book = File(library, "book")
+    val vorbis = listOf("OPUS", "flac", "oga", "ogg", "ogx").map { audioFile(book, "1.$it") }
+    val mp3 = audioFile(book, "2.mp3")
+    scan(FolderType.Root, library)
+    for (file in vorbis + mp3) {
+      chapterRepo.put(chapter(file).copy(scanVersion = 2))
+    }
+    val reads = mutableListOf<File>()
+    beforeRead = { reads.add(it) }
+
+    scan(FolderType.Root, library)
+    scan(FolderType.Root, library)
+
+    assertEquals(vorbis.sorted(), reads.sorted())
   }
 
   @Test
@@ -1844,7 +1970,7 @@ class MediaScannerTest {
         .build()
     val bookContentRepo = BookContentRepoImpl(db.bookContentDao())
     val customMetadataRepo = CustomMetadataRepoImpl(db.customMetadataDao())
-    private val chapterRepo = ChapterRepoImpl(db.chapterDao())
+    val chapterRepo = ChapterRepoImpl(db.chapterDao())
     private val mediaAnalyzer = mockk<MediaAnalyzer>()
     var analyzeCalls = 0
     var duration = 1000L
@@ -1947,10 +2073,10 @@ class MediaScannerTest {
       parent: File,
       name: String,
     ): File {
-      check(name.endsWith(".mp3"))
       return File(parent, name).also {
         it.parentFile?.mkdirs()
         check(it.createNewFile())
+        check(FileBasedDocumentFile(it).isAudioFile())
         it.writeText(name)
       }
     }

@@ -63,6 +63,7 @@ private fun PlayerScreenshot() {
         onBookActionsClick = {},
         onAuthorClick = {},
         onUpNextClick = {},
+        onMoreFromFeedClick = {},
         onCurrentChapterClick = {},
         onJumpBack = {},
         onJumpBackExpire = {},

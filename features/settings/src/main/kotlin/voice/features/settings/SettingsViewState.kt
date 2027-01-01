@@ -23,6 +23,7 @@ data class SettingsViewState(
   val showDeveloperMenu: Boolean,
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
+  val showDiscover: Boolean,
 ) {
 
   companion object {
@@ -44,6 +45,7 @@ data class SettingsViewState(
         showDeveloperMenu = true,
         folderNames = listOf("Audiobooks", "Sci-Fi", "Non-Fiction"),
         foldersWithoutAccess = false,
+        showDiscover = true,
       )
     }
   }

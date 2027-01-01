@@ -12,6 +12,7 @@ import kotlinx.serialization.builtins.SetSerializer
 import voice.core.data.Book
 import voice.core.data.Ebook
 import voice.core.data.isIn
+import voice.core.data.rssFeedId
 import voice.core.store.Store
 import voice.core.store.StoreFactory
 
@@ -24,6 +25,8 @@ sealed interface LibrarySource {
   @Serializable
   @SerialName("serverLibrary")
   data class ServerLibrary(val id: String) : LibrarySource
+
+  @Serializable @SerialName("rssFeed") data class RssFeed(val id: String) : LibrarySource
 }
 
 @SingleIn(AppScope::class)
@@ -43,6 +46,9 @@ class HiddenSourcesStore(store: Store<Set<LibrarySource>>) : Store<Set<LibrarySo
 }
 
 internal fun Book.source(folders: List<Uri>): LibrarySource? {
+  id.rssFeedId?.let {
+    return LibrarySource.RssFeed(it)
+  }
   return folders.firstOrNull { id.isIn(it) }?.let { LibrarySource.Folder(it.toString()) }
 }
 

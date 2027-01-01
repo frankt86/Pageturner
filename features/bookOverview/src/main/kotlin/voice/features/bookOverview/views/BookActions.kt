@@ -219,6 +219,7 @@ private fun BookActions(
           bookSize = state.bookSize,
           category = state.category,
           items = state.items,
+          feedName = state.feedName,
           onItemClick = { item ->
             if (!closing) {
               if (item == BottomSheetItem.FileCover) {

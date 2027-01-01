@@ -84,6 +84,7 @@ class DeleteBookViewModelTest {
           dispatcherProvider = dispatcherProvider,
           freeBookLibrary = mockk(relaxUnitFun = true),
           freeEbookLibrary = mockk(relaxed = true),
+          bookHider = mockk(relaxUnitFun = true),
         ),
       dispatcherProvider = dispatcherProvider,
     )

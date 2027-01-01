@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Откриј</string>
+    <string name="audio_series.show_discover">Прикажи „Откриј“ во лентата за навигација</string>
+    <string name="audio_series.sources">Вашите извори</string>
     <string name="author.wikipedia">Прочитај повеќе на Википедија</string>
     <string name="book.category.action.mark_completed">Обележи како завршена</string>
     <string name="book.category.action.mark_current">Обележи како тековна</string>
@@ -208,7 +211,6 @@
     <string name="free_books.error.message">Бесплатните книги не можеа да се вчитаат. Проверете ја врската и обидете се повторно.</string>
     <string name="free_books.error.retry">Пробај повторно</string>
     <string name="free_books.find">Најди бесплатни книги</string>
-    <string name="free_books.find_more">Најди уште бесплатни книги</string>
     <string name="free_books.genre.adventure">Авантура</string>
     <string name="free_books.genre.children">За деца</string>
     <string name="free_books.genre.horror">Хорор</string>
@@ -494,6 +496,7 @@
     <string name="opds.entry.unsupported">Pageturner чита EPUB, PDF, MOBI и AZW3. Оваа книга постои само како %s.</string>
     <string name="opds.feed.error">Оваа страница не се вчита</string>
     <string name="opds.feed.search">Пребарај во овој каталог</string>
+    <string name="opds.more_from">Уште од каталогот „%s“</string>
     <string name="opds.title">Каталози со е-книги</string>
     <string name="playback.action.fast_forward">Премотај напред</string>
     <string name="playback.action.pause">Пауза</string>
@@ -782,6 +785,48 @@
     <string name="reader.voice.update.needed">За читање на глас е потребна најновата верзија на апликацијата за говор од Google.</string>
     <string name="reader.volume_keys">Листај со копчињата за јачина на звук</string>
     <string name="reader.word_spacing">Растојание меѓу зборовите</string>
+    <string name="rss.add">Додај RSS-канал</string>
+    <string name="rss.add_chapters">Додај поглавја</string>
+    <string name="rss.add_existing">Додај во постојна книга</string>
+    <string name="rss.added">Додадено во вашата библиотека</string>
+    <plurals name="rss.append">
+        <item quantity="one">Додај %d поглавје</item>
+        <item quantity="other">Додај %d поглавја</item>
+    </plurals>
+    <string name="rss.changes">Нови поглавја: %1$d · Нови сезони: %2$d · Други приказни: %3$d</string>
+    <string name="rss.choose">Избери епизоди</string>
+    <string name="rss.create">Создај книга</string>
+    <string name="rss.each_season">Секоја сезона ќе биде посебна книга.</string>
+    <string name="rss.entire">Целиот серијал</string>
+    <string name="rss.existing">Веќе е во вашата библиотека</string>
+    <string name="rss.follow_season">Додавај нови епизоди од оваа сезона</string>
+    <string name="rss.follow_series">Додавај нови епизоди и сезони</string>
+    <string name="rss.in_book">Во книгата „%s“</string>
+    <string name="rss.inherited">За да го смените ова, изберете „Целиот серијал“.</string>
+    <string name="rss.invalid">Залепете ја врската до RSS-каналот, а не до страницата на емисијата.</string>
+    <string name="rss.link">URL-адреса на RSS-каналот</string>
+    <string name="rss.manual">Само кога ќе го освежите каналот.</string>
+    <string name="rss.more_from">Уште од каналот „%s“</string>
+    <string name="rss.move_up">Помести нагоре</string>
+    <string name="rss.no_episodes">Нема епизоди што може да се пуштат.</string>
+    <string name="rss.no_results">Нема резултати во овој канал</string>
+    <string name="rss.open">Отвори книга</string>
+    <string name="rss.open_series">Отвори серијал</string>
+    <string name="rss.paste">Залепете ја RSS-врската за аудио книга или аудио серија.</string>
+    <string name="rss.preview">Преглед</string>
+    <string name="rss.refresh">Освежи канал</string>
+    <string name="rss.refresh.failed">Каналот не се освежи.</string>
+    <string name="rss.replace.link">Замени ја врската до каналот</string>
+    <string name="rss.save_failed">Вашиот избор не се зачува.</string>
+    <string name="rss.search">Пребарајте го овој канал</string>
+    <string name="rss.season">Сезона %d</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d сезона</item>
+        <item quantity="other">%d сезони</item>
+    </plurals>
+    <string name="rss.show_open">Прикажи и отвори</string>
+    <string name="rss.source">RSS-канал</string>
+    <string name="rss.unavailable">Каналот не се вчита.</string>
     <string name="series.continue">Продолжи</string>
     <string name="series.continue_book">Продолжи со книга %s</string>
     <string name="series.join.action">Спои во една книга</string>

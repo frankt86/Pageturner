@@ -47,11 +47,13 @@ import voice.core.data.markForPosition
 import voice.core.data.nameKey
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
+import voice.core.data.rssFeedId
 import voice.core.data.seriesLine
 import voice.core.data.seriesName
 import voice.core.data.seriesPart
 import voice.core.data.store.EbooksStore
 import voice.core.freebooks.AudioSeriesRefresh
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
@@ -74,6 +76,7 @@ import voice.core.ui.formatTime
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @AssistedInject
 class BookPlayViewModel(
@@ -97,6 +100,7 @@ class BookPlayViewModel(
   private val analytics: Analytics,
   private val ebooksStore: EbooksStore,
   private val audioSeriesRefresh: AudioSeriesRefresh,
+  private val freeBookLibrary: FreeBookLibrary,
   @Assisted private val bookId: BookId,
 ) {
 
@@ -170,20 +174,6 @@ class BookPlayViewModel(
         book.currentChapter.chapterMarks.indexOf(currentMark) +
         1
     val lastJump = remember { historyRecorder.lastJump }.collectAsState().value
-    val upNext =
-      if (book.category == BookCategory.FINISHED && !showsPauseButton) {
-        remember {
-            combine(bookRepository.flow(), ebooksStore.data) { books, ebooks ->
-                books.find { it.id == bookId }?.let { nextInSeries(it, books, ebooks) }
-              }
-              .flowOn(dispatcherProvider.io)
-          }
-          .collectAsState(initial = null)
-          .value
-          ?.takeIf { managerPlayState != PlayStateManager.PlayState.Playing(it.id) }
-      } else {
-        null
-      }
     val ebooks = remember { ebooksStore.data }.collectAsState(initial = emptyList()).value
     val ebook =
       remember(ebooks, book.name, book.author, book.series, book.part) { ebooks.ebookOf(book) }
@@ -209,10 +199,43 @@ class BookPlayViewModel(
       chapterSegments = book.chapterSegments(),
       skipAmount = skipAmount,
       jumpBack = lastJump?.let { jumpBackViewState(book, it, chapterNumber) },
-      upNext = upNext,
+      endAction =
+        if (book.category == BookCategory.FINISHED && !showsPauseButton) {
+          endAction(book, managerPlayState)
+        } else {
+          null
+        },
       times = times,
       ebook = ebook?.uri,
     )
+  }
+
+  private data class NextBook(val upNext: BookPlayViewState.UpNextViewState?)
+
+  @Composable
+  private fun endAction(
+    book: Book,
+    playState: PlayStateManager.PlayState,
+  ): BookPlayViewState.EndAction? {
+    val result =
+      remember {
+          combine(bookRepository.flow(), ebooksStore.data) { books, ebooks ->
+              NextBook(books.find { it.id == bookId }?.let { nextInSeries(it, books, ebooks) })
+            }
+            .flowOn(dispatcherProvider.io)
+        }
+        .collectAsState(initial = null)
+        .value ?: return null
+    val next = result.upNext
+    if (next != null) {
+      return next.takeIf { playState != PlayStateManager.PlayState.Playing(it.id) }
+    }
+    if (bookId.rssFeedId == null) return null
+    val title =
+      remember(book.content.chapters) { freeBookLibrary.moreFromFeed(book.content) }
+        .collectAsState(initial = null)
+        .value
+    return title?.let { BookPlayViewState.MoreFromFeed(it) }
   }
 
   private fun jumpBackViewState(
@@ -366,6 +389,11 @@ class BookPlayViewModel(
       if (live?.isPlaying == true) player.pause()
       navigator.goTo(Destination.Reader(ebook.uri, start = place))
     }
+  }
+
+  fun onMoreFromFeedClick() {
+    val sourceId = bookId.rssFeedId ?: return
+    navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
   }
 
   fun onUpNextClick(upNext: BookPlayViewState.UpNextViewState) {

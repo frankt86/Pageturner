@@ -11,6 +11,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import java.time.DayOfWeek
 import java.time.ZoneOffset
 import kotlin.test.AfterTest
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -44,6 +46,7 @@ import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.Ebook
 import voice.core.data.EbookFormat
+import voice.core.data.audioSeriesId
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
@@ -53,7 +56,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.ebooks.FreeEbookLibrary
+import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.EbookPlayback
@@ -72,6 +76,7 @@ import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.features.bookOverview.deleteBook.BookDeleter
+import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.launchStartedMolecule
@@ -82,6 +87,7 @@ import voice.features.bookOverview.select.SelectedBooksEditor
 import voice.features.bookOverview.stats.WeekListening
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class BookOverviewViewModelTest {
 
@@ -110,10 +116,7 @@ class BookOverviewViewModelTest {
       every { withoutAccess() } returns flowOf(emptyMap())
     }
   private val emptyLibraryTracker = mockk<EmptyLibraryTracker>(relaxUnitFun = true)
-  private val hasFreeBooks = MutableStateFlow(false)
-  private val freeBookLibrary = mockk<FreeBookLibrary> { every { hasBooks } returns hasFreeBooks }
-  private val freeEbookLibrary =
-    mockk<FreeEbookLibrary> { every { hasBooks } returns flowOf(false) }
+  private val rssAdditions = RssAdditions()
   private val emptyEbooks = EbooksStore(Store(emptyList()))
 
   @Test
@@ -162,9 +165,10 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
         bookDeleter = mockk(),
         weekListening = weekListening(),
-        freeBooks = mockk(),
-        freeBookLibrary = freeBookLibrary,
-        freeEbookLibrary = freeEbookLibrary,
+        freeBooks = freeBooks(),
+        freeBookLibrary = freeBookLibrary(),
+        rssAdditions = rssAdditions,
+        showDiscoverStore = ShowDiscoverStore(Store(true)),
       )
 
     backgroundScope
@@ -279,9 +283,10 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), emptyEbooks),
         bookDeleter = mockk(),
         weekListening = weekListening(),
-        freeBooks = mockk(),
-        freeBookLibrary = freeBookLibrary,
-        freeEbookLibrary = freeEbookLibrary,
+        freeBooks = freeBooks(),
+        freeBookLibrary = freeBookLibrary(),
+        rssAdditions = rssAdditions,
+        showDiscoverStore = ShowDiscoverStore(Store(true)),
       )
 
     backgroundScope
@@ -708,7 +713,6 @@ class BookOverviewViewModelTest {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
         val state = awaitItem()
         assertEquals(expected = true, actual = state.showFreeBooksStart)
-        assertEquals(expected = false, actual = state.showFindMoreFreeBooks)
       }
   }
 
@@ -762,6 +766,71 @@ class BookOverviewViewModelTest {
       }
 
     coVerify { emptyLibraryTracker.track() }
+  }
+
+  @Test
+  fun `open an added book or series once even when its feed is hidden`() = runTest {
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val hidden = setOf<LibrarySource>(LibrarySource.RssFeed("berlin"))
+    val filters = Store(hidden)
+    val id = audioSeriesId("rss/berlin/2")
+    rssAdditions.added(id, series = null)
+    val model = viewModel(navigator = navigator, hiddenSourcesStore = filters)
+    model.addedBooks.test {
+      model.onOpenAddition(awaitItem())
+      verify { navigator.goTo(Destination.Playback(id)) }
+    }
+
+    rssAdditions.added(id, series = "Berlin")
+    model.addedBooks.test {
+      model.onOpenAddition(awaitItem())
+      verify { navigator.goTo(Destination.Series("Berlin")) }
+    }
+    assertEquals(hidden, filters.data.first())
+  }
+
+  @Test
+  fun `hide and show season 2 without changing its place or hiding the other seasons`() = runTest {
+    val seasons = (1..3).map { book(id = audioSeriesId("rss/berlin/$it"), time = 1_000) }
+    val second = seasons[1]
+    val repo = libraryRepo(*seasons.toTypedArray())
+    val model =
+      viewModel(
+        repo = repo,
+        feeds = mapOf("berlin" to "Babylon Berlin"),
+      )
+    val state = model.stateIn(backgroundScope)
+    val loaded = state.first { it.sections.isNotEmpty() }
+    assertEquals(emptyList(), loaded.sources)
+
+    model.onSelectionStart(listOf(second.id))
+    model.onSelectionHide()
+
+    val hidden = state.first { it.hiddenBookCount == 1 }
+    assertEquals(
+      listOf(seasons[0].id.value, seasons[2].id.value),
+      hidden.keys(BookCategory.CURRENT),
+    )
+    model.onUndoHide(listOf(second.id))
+    val restored = state.first { it.hiddenBookCount == 0 }
+    assertEquals(second.toItemViewState(), restored.book(second.id))
+    assertEquals(second, repo.get(second.id))
+  }
+
+  @Test
+  fun `two feeds with the same title can be filtered separately`() = runTest {
+    val first = book(id = audioSeriesId("rss/first/all"))
+    val second = book(id = audioSeriesId("rss/second/all"))
+    val model =
+      viewModel(
+        books = listOf(first, second),
+        feeds = mapOf("first" to "Stories", "second" to "Stories"),
+        hiddenSourcesStore = Store(setOf(LibrarySource.RssFeed("first"))),
+      )
+
+    val shown = loaded(model)
+    assertEquals(2, shown.sources.size)
+    assertEquals(listOf(second.id.value), shown.keys(BookCategory.CURRENT))
   }
 
   @Test
@@ -1587,6 +1656,9 @@ class BookOverviewViewModelTest {
     ebooksStore: EbooksStore = EbooksStore(Store(ebooks)),
     bookDeleter: BookDeleter = mockk(),
     listenedThisWeek: Flow<Duration?> = flowOf(null),
+    freeBooks: LibraryFreeBooks = freeBooks(),
+    feeds: Map<String, String> = emptyMap(),
+    showDiscover: Boolean = true,
   ): BookOverviewViewModel {
     return BookOverviewViewModel(
       repo = repo,
@@ -1622,16 +1694,93 @@ class BookOverviewViewModelTest {
       selectedBooksEditor = SelectedBooksEditor(repo, ebooksStore),
       bookDeleter = bookDeleter,
       weekListening = weekListening(listenedThisWeek),
-      freeBooks = mockk(),
-      freeBookLibrary = freeBookLibrary,
-      freeEbookLibrary = freeEbookLibrary,
+      freeBooks = freeBooks,
+      freeBookLibrary = freeBookLibrary(feeds),
+      rssAdditions = rssAdditions,
+      showDiscoverStore = ShowDiscoverStore(Store(showDiscover)),
     )
+  }
+
+  private fun freeBookLibrary(
+    feeds: Map<String, String> = emptyMap(),
+  ) =
+    mockk<FreeBookLibrary> {
+      every { rssSources } returns flowOf(feeds)
+    }
+
+  private fun freeBooks() =
+    mockk<LibraryFreeBooks>(relaxUnitFun = true) { every { removed } returns emptyFlow() }
+
+  private suspend fun TestScope.loaded(viewModel: BookOverviewViewModel): BookOverviewViewState {
+    var state = BookOverviewViewState.Loading
+    backgroundScope
+      .launchStartedMolecule { viewModel.state() }
+      .test {
+        testScheduler.runCurrent()
+        state = expectMostRecentItem()
+        cancelAndIgnoreRemainingEvents()
+      }
+    return state
   }
 
   private fun ebookPlayback(readAloud: EbookPlaybackState? = null) =
     mockk<EbookPlayback>(relaxUnitFun = true) {
       every { state } returns MutableStateFlow(readAloud)
     }
+
+  @Test
+  fun `Discover opens from the library by default`() = runTest {
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val viewModel =
+      viewModel(
+        navigator = navigator,
+        books = listOf(book(time = 0)),
+      )
+
+    val state = loaded(viewModel)
+    assertEquals(true, state.showDiscover)
+    assertEquals(false, state.showFreeBooksStart)
+
+    viewModel.onDiscoverClick()
+    testScheduler.runCurrent()
+
+    verify {
+      navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Tab))
+    }
+  }
+
+  @Test
+  fun `hiding Discover removes the bottom bar but keeps the empty library actions`() = runTest {
+    val state = loaded(viewModel(showDiscover = false))
+    assertEquals(false, state.showDiscover)
+    assertEquals(true, state.showFreeBooksStart)
+  }
+
+  @Test
+  fun `the buttons of the empty library open the free audio series and the screen that adds books`() =
+    runTest {
+      val navigator = mockk<Navigator>(relaxUnitFun = true)
+      val freeBooks = freeBooks()
+      val viewModel = viewModel(navigator = navigator, freeBooks = freeBooks)
+
+      viewModel.onFindFreeBooksClick()
+      viewModel.onChooseFolderClick()
+
+      verifyOrder {
+        freeBooks.open()
+        navigator.goTo(Destination.AddContent(Origin.Default))
+      }
+    }
+
+  @Test
+  fun `after the remove, undo, the book is back`() = runTest {
+    val freeBooks = freeBooks()
+    val id = BookId("podcast://series/emma")
+
+    viewModel(freeBooks = freeBooks).onUndoRemove(id)
+
+    coVerify { freeBooks.restore(id) }
+  }
 
   private fun weekListening(listenedThisWeek: Flow<Duration?> = flowOf(null)) =
     WeekListening(

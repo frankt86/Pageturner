@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.discover">Felfedezés</string>
+    <string name="audio_series.show_discover">A „Felfedezés” megjelenítése a navigációs sávon</string>
+    <string name="audio_series.sources">Saját források</string>
     <string name="author.wikipedia">Bővebben a Wikipédián</string>
     <string name="book.category.action.mark_completed">Megjelölés befejezettként</string>
     <string name="book.category.action.mark_current">Megjelölés aktuálisként</string>
@@ -208,7 +211,6 @@
     <string name="free_books.error.message">Nem sikerült betölteni az ingyenes könyveket. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
     <string name="free_books.error.retry">Újra</string>
     <string name="free_books.find">Ingyenes könyvek keresése</string>
-    <string name="free_books.find_more">További ingyenes könyvek keresése</string>
     <string name="free_books.genre.adventure">Kaland</string>
     <string name="free_books.genre.children">Gyerekeknek</string>
     <string name="free_books.genre.horror">Horror</string>
@@ -494,6 +496,7 @@
     <string name="opds.entry.unsupported">A Pageturner EPUB-, PDF-, MOBI- és AZW3-fájlokat olvas. Ez a könyv csak %s formátumban érhető el.</string>
     <string name="opds.feed.error">Ez az oldal nem töltődött be</string>
     <string name="opds.feed.search">Keresés ebben a katalógusban</string>
+    <string name="opds.more_from">Továbbiak innen: %s</string>
     <string name="opds.title">E-könyv-katalógusok</string>
     <string name="playback.action.fast_forward">Előretekerés</string>
     <string name="playback.action.pause">Szünet</string>
@@ -782,6 +785,48 @@
     <string name="reader.voice.update.needed">A felolvasáshoz a Google beszédalkalmazásának legújabb verziója szükséges.</string>
     <string name="reader.volume_keys">Lapozás a hangerőgombokkal</string>
     <string name="reader.word_spacing">Szavak közötti térköz</string>
+    <string name="rss.add">RSS-hírcsatorna hozzáadása</string>
+    <string name="rss.add_chapters">Fejezetek hozzáadása</string>
+    <string name="rss.add_existing">Hozzáadás meglévő könyvhöz</string>
+    <string name="rss.added">Bekerült a könyvtárába</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d fejezet hozzáadása</item>
+        <item quantity="other">%d fejezet hozzáadása</item>
+    </plurals>
+    <string name="rss.changes">Új fejezetek: %1$d · Új évadok: %2$d · További történetek: %3$d</string>
+    <string name="rss.choose">Epizódok kiválasztása</string>
+    <string name="rss.create">Könyv létrehozása</string>
+    <string name="rss.each_season">Minden évadból külön könyv lesz.</string>
+    <string name="rss.entire">Teljes sorozat</string>
+    <string name="rss.existing">Már a könyvtárában van</string>
+    <string name="rss.follow_season">Az évad új epizódjainak hozzáadása</string>
+    <string name="rss.follow_series">Új epizódok és évadok hozzáadása</string>
+    <string name="rss.in_book">Már ebben a könyvben van: %s</string>
+    <string name="rss.inherited">A módosításhoz válassza a „Teljes sorozat” lehetőséget.</string>
+    <string name="rss.invalid">Az RSS-hírcsatorna linkjét illessze be a műsor oldalának címe helyett.</string>
+    <string name="rss.link">Az RSS-hírcsatorna URL-címe</string>
+    <string name="rss.manual">Csak akkor, amikor frissíti a hírcsatornát.</string>
+    <string name="rss.more_from">Továbbiak innen: %s</string>
+    <string name="rss.move_up">Mozgatás felfelé</string>
+    <string name="rss.no_episodes">Nincs lejátszható epizód.</string>
+    <string name="rss.no_results">Nincs találat ebben a hírcsatornában</string>
+    <string name="rss.open">Könyv megnyitása</string>
+    <string name="rss.open_series">Sorozat megnyitása</string>
+    <string name="rss.paste">Illessze be a hangoskönyv vagy a hangsorozat RSS-linkjét.</string>
+    <string name="rss.preview">Előnézet</string>
+    <string name="rss.refresh">Hírcsatorna frissítése</string>
+    <string name="rss.refresh.failed">Nem sikerült frissíteni a hírcsatornát.</string>
+    <string name="rss.replace.link">Hírcsatorna linkjének cseréje</string>
+    <string name="rss.save_failed">Nem sikerült menteni a választását.</string>
+    <string name="rss.search">Keresés ebben a hírcsatornában</string>
+    <string name="rss.season">%d. évad</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d évad</item>
+        <item quantity="other">%d évad</item>
+    </plurals>
+    <string name="rss.show_open">Megjelenítés és megnyitás</string>
+    <string name="rss.source">RSS-hírcsatorna</string>
+    <string name="rss.unavailable">Nem sikerült betölteni a hírcsatornát.</string>
     <string name="series.continue">Folytatás</string>
     <string name="series.continue_book">%s. könyv folytatása</string>
     <string name="series.join.action">Egyesítés egy könyvvé</string>

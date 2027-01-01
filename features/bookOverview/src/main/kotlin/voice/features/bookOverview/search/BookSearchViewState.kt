@@ -12,14 +12,23 @@ sealed interface BookSearchViewState {
   data class Idle(val recentSearches: List<String>?) : BookSearchViewState
 
   data class Results(
-    val topResult: SearchResultViewState,
+    val topResult: SearchResultViewState?,
     val topResultPlaying: Boolean,
     val groups: List<SearchGroupViewState>,
+    val sources: List<SearchSourceViewState>,
     val otherResults: List<SearchResultViewState>,
   ) : BookSearchViewState
 
   data class NoResults(val query: String) : BookSearchViewState
 }
+
+/** An RSS feed, or an ebook catalog with [catalog]. */
+@Immutable
+data class SearchSourceViewState(
+  val id: String,
+  val name: String,
+  val catalog: Boolean = false,
+)
 
 @Immutable
 data class SearchGroupViewState(

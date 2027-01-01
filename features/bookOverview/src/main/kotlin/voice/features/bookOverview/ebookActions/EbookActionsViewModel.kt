@@ -41,6 +41,7 @@ import voice.features.bookOverview.deleteBook.DeleteBookViewState
 import voice.features.bookOverview.deleteBook.fileToDelete
 import voice.features.bookOverview.editBook.EditBookState
 import voice.features.bookOverview.editBook.seriesOfOtherBooks
+import voice.features.bookOverview.freeBooks.EbookCatalogSources
 import voice.features.bookOverview.freeBooks.LibraryFreeBooks
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.BookOverviewItemViewState
@@ -66,6 +67,7 @@ class EbookActionsViewModel(
   private val bookDeleter: BookDeleter,
   private val freeBooks: LibraryFreeBooks,
   private val ebookPlayback: EbookPlayback,
+  private val catalogs: EbookCatalogSources,
   @Assisted private val uri: Uri,
 ) {
 
@@ -86,12 +88,27 @@ class EbookActionsViewModel(
     val ebook = remember { ebook() }.collectAsState(initial = null).value ?: return null
     val canSelect =
       remember { bookSelectionRequests.canSelect }.collectAsState(null).value ?: return null
+    val catalogId = ebook.opdsSource?.catalogId
+    // ux: the row would push the others down if it came later
+    val catalog =
+      if (catalogId == null || ebook.isFreeEbook) {
+        null
+      } else {
+        val loaded =
+          remember(catalogId) { catalogs.name(catalogId).map { LoadedCatalog(it) } }
+            .collectAsState(initial = null)
+            .value ?: return null
+        loaded.name
+      }
     return EbookActionsState(
       book = ebook.toItemViewState(),
       category = ebook.category,
-      source = BookSource.Gutenberg.takeIf { ebook.isFreeEbook },
+      source =
+        if (ebook.isFreeEbook) BookSource.Gutenberg else catalog?.let { BookSource.Catalog(it) },
+      catalog = catalog,
       items =
         listOfNotNull(
+          BottomSheetItem.MoreFromCatalog.takeIf { catalog != null },
           BottomSheetItem.Select.takeIf { canSelect },
           BottomSheetItem.Edit,
           BottomSheetItem.InternetCover,
@@ -237,6 +254,11 @@ class EbookActionsViewModel(
     pairState = null
   }
 
+  internal suspend fun onMoreFromCatalog() {
+    val catalogId = ebook().first().opdsSource?.catalogId ?: return
+    navigator.goTo(Destination.OpdsFeed(catalogId))
+  }
+
   internal fun onInternetCover() {
     navigator.goTo(Destination.EbookCoverFromInternet(uri))
   }
@@ -303,9 +325,13 @@ class EbookActionsViewModel(
   }
 }
 
+private class LoadedCatalog(val name: String?)
+
 internal data class EbookActionsState(
   val book: BookOverviewItemViewState,
   val category: BookCategory,
   val items: List<BottomSheetItem>,
   val source: BookSource? = null,
+  /** The name of the catalog the book came from, while the listener still has it. */
+  val catalog: String? = null,
 )

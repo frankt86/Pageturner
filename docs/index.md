@@ -72,6 +72,13 @@ Do you install an app from outside Google Play for the first time? See [Install]
   Download ebooks and audiobooks from free catalogs, Calibre-Web, Komga and other [OPDS catalogs](opds.md), with your
   reading progress in sync with Komga.
 
+- :material-compass:{ .lg .middle } **Discover**
+
+  ---
+
+  Find free audiobooks, ebooks and audio series, and add your own RSS feeds and ebook catalogs, in one place next to your
+  library. Don't need it? Hide it in the settings.
+
 - :material-update:{ .lg .middle } **Based on Voice**
 
   ---

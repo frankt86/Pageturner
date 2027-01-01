@@ -31,11 +31,15 @@ data class BookPlayViewState(
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
   val playbackFailure: PlaybackFailure? = null,
-  val upNext: UpNextViewState? = null,
+  val endAction: EndAction? = null,
   val times: PlayerTimes = PlayerTimes(),
   /** The ebook of the same title, which opens in the reader at the same place. */
   val ebook: Uri? = null,
 ) {
+
+  @Immutable sealed interface EndAction
+
+  @Immutable data class MoreFromFeed(val title: String) : EndAction
 
   @Immutable
   data class UpNextViewState(
@@ -45,7 +49,7 @@ data class BookPlayViewState(
     val cover: String?,
     /** Set when the next book is an ebook, which opens in the reader. */
     val ebook: Uri? = null,
-  )
+  ) : EndAction
 
   @Immutable
   data class JumpBackViewState(

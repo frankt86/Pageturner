@@ -40,6 +40,8 @@ import voice.core.freebooks.ebooks.FreeEbook
 import voice.core.freebooks.ebooks.FreeEbookCatalog
 import voice.core.freebooks.ebooks.FreeEbookDetail
 import voice.core.freebooks.ebooks.FreeEbookLibrary
+import voice.core.opds.OpdsCatalogStore
+import voice.core.opds.isDefault
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -52,11 +54,12 @@ class FreeBooksViewModel(
   private val ebookCatalog: FreeEbookCatalog,
   private val ebookLibrary: FreeEbookLibrary,
   private val languageStore: FreeBookLanguageStore,
+  private val catalogStore: OpdsCatalogStore,
   private val navigator: Navigator,
   private val analytics: Analytics,
   private val samplePlayer: SamplePlayer,
   dispatcherProvider: DispatcherProvider,
-  @Assisted private val origin: Origin,
+  @Assisted private val destination: Destination.FreeBooks,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -79,7 +82,12 @@ class FreeBooksViewModel(
 
   @Composable
   internal fun viewState(): FreeBooksViewState {
+    val sources = if (destination.entry.withSources) sources() else null
     val language = remember { languageStore.data }.collectAsState(initial = null).value
+    // order: a grid with only the header resets the scroll position
+    if (language == null || (destination.entry.withSources && sources == null)) {
+      return FreeBooksViewState(language = null, content = null, sheet = null, tab = tab)
+    }
     val audioInLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val ebooksInLibrary = remember { ebookLibrary.ids }.collectAsState(initial = emptySet()).value
     val inLibrary = InLibrary(audioInLibrary, ebooksInLibrary)
@@ -88,9 +96,9 @@ class FreeBooksViewModel(
     val tab = tab
     // product: the series have no genres
     val genre = genre.takeIf { tab != FreeBooksTab.Series }
-    val request = language?.let { Request(it, search, genre, tab) }
+    val request = Request(language, search, genre, tab)
     LaunchedEffect(request, retries) {
-      if (request != null) load(request)
+      load(request)
     }
     // guard: for one frame after a new language, search or tab, the shelf still holds the old books
     val shown = shelf.takeUnless { it is Shelf.Loaded && it.request != request } ?: Shelf.Loading
@@ -98,6 +106,7 @@ class FreeBooksViewModel(
       language = language,
       genre = genre,
       tab = tab,
+      sources = sources,
       content =
         when (shown) {
           Shelf.Loading -> FreeBooksContent.Loading
@@ -146,6 +155,24 @@ class FreeBooksViewModel(
           )
         },
     )
+  }
+
+  @Composable
+  private fun sources(): FreeBookSources? {
+    val feeds = library.savedFeeds.collectAsState(initial = null).value
+    val catalogs = remember { catalogStore.data }.collectAsState(initial = null).value
+    if (feeds == null || catalogs == null) return null
+    return when (tab) {
+      FreeBooksTab.Audiobooks -> FreeBookSources.None
+      FreeBooksTab.Ebooks ->
+        FreeBookSources.Catalogs(
+          // product: the catalogs that come with the app are one tap further, here are the own ones
+          catalogs
+            .filterNot { it.isDefault }
+            .map { FreeBookSources.Catalog(id = it.id, name = it.name) },
+        )
+      FreeBooksTab.Series -> FreeBookSources.Feeds(feeds)
+    }
   }
 
   @OptIn(FlowPreview::class)
@@ -253,6 +280,23 @@ class FreeBooksViewModel(
     if (tab != FreeBooksTab.Series && trackedTabs.add(tab)) {
       analytics.event("free_books_${tab.name.lowercase()}_tab")
     }
+  }
+
+  /** Brings back the tab when the listener returns from a feed or a catalog. */
+  internal fun restoreTab(tab: FreeBooksTab) {
+    this.tab = tab
+  }
+
+  /** Opens the saved feed, or the screen that adds one. */
+  internal fun onFeedClick(sourceId: String?) {
+    navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+  }
+
+  /** Opens the catalog, or the list of all catalogs. */
+  internal fun onCatalogClick(catalogId: String?) {
+    navigator.goTo(
+      if (catalogId == null) Destination.OpdsCatalogs else Destination.OpdsFeed(catalogId),
+    )
   }
 
   internal fun onGenreSelect(genre: FreeBookGenre?) {
@@ -390,7 +434,7 @@ class FreeBooksViewModel(
   }
 
   private fun leave() {
-    when (origin) {
+    when (destination.origin) {
       Origin.Default -> navigator.setRoot(Destination.BookOverview)
       Origin.Onboarding -> navigator.goTo(Destination.OnboardingCompletion)
     }
@@ -403,7 +447,7 @@ class FreeBooksViewModel(
 
   @AssistedFactory
   interface Factory {
-    fun create(origin: Origin): FreeBooksViewModel
+    fun create(destination: Destination.FreeBooks): FreeBooksViewModel
 
     @ContributesTo(AppScope::class)
     interface Provider {

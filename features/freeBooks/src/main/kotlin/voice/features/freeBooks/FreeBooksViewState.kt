@@ -4,15 +4,34 @@ import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 
 @Immutable
 internal data class FreeBooksViewState(
   val language: FreeBookLanguage?,
-  val content: FreeBooksContent,
+  val content: FreeBooksContent?,
   val sheet: FreeBookSheetViewState?,
   val genre: FreeBookGenre? = null,
   val tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+  /** Null when the screen has only the free books, without the sources of the listener. */
+  val sources: FreeBookSources? = null,
 )
+
+/** Where the listener gets books from, next to the free books. */
+@Immutable
+internal sealed interface FreeBookSources {
+
+  data object None : FreeBookSources
+
+  data class Feeds(val feeds: List<RssSource>) : FreeBookSources
+
+  data class Catalogs(val catalogs: List<Catalog>) : FreeBookSources
+
+  data class Catalog(
+    val id: String,
+    val name: String,
+  )
+}
 
 internal enum class FreeBooksTab {
   Audiobooks,

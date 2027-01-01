@@ -10,6 +10,7 @@ import voice.core.data.BookId
 import voice.core.data.Ebook
 import voice.core.data.isFreeBook
 import voice.core.data.isStreamed
+import voice.core.data.rssFeedId
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.store.EbooksStore
 import voice.core.ebook.bookTextFile
@@ -23,6 +24,7 @@ import voice.core.playback.EbookPlayback
 import voice.core.playback.PlayerController
 import voice.core.scanner.MediaScanTrigger
 import voice.core.strings.R as StringsR
+import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.bookId
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -40,12 +42,17 @@ class BookDeleter(
   private val dispatcherProvider: DispatcherProvider,
   private val freeBookLibrary: FreeBookLibrary,
   private val freeEbookLibrary: FreeEbookLibrary,
+  private val bookHider: BookHider,
 ) {
 
   /** Deletes the files of the books, and tells the listener about the ones that stay. */
   internal suspend fun delete(ids: Collection<BookId>) {
     // product: a free book has no file of the listener, it only leaves the library
     ids.filter { it.isFreeBook }.forEach { freeBookLibrary.remove(it) }
+    // product: a book from a feed has no file either. It stays known to its feed, so the feed can
+    // show
+    // it again, and the library offers the undo.
+    bookHider.hide(ids.filter { it.rssFeedId != null })
     val ebooks = ebooksStore.data.first().associateBy { it.bookId }
     // product: a free ebook only leaves the library too, and its undo is in the book menu
     val freeEbooks = ids.mapNotNull { ebooks[it]?.takeIf { ebook -> ebook.isFreeEbook } }

@@ -22,6 +22,7 @@ public data class BookId(val value: String) {
 }
 
 public const val AUDIOBOOKSHELF_SCHEME: String = "abs"
+public const val RSS_SCHEME: String = "rss"
 
 public val BookId.isRemote: Boolean
   get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
@@ -55,12 +56,23 @@ public val BookId.audioSeriesIdentifier: String?
 public val BookId.isAudioSeries: Boolean
   get() = audioSeriesIdentifier != null
 
-// product: an audio series is a free book whose chapters are the episodes of a podcast
+public val BookId.rssFeedId: String?
+  get() =
+    audioSeriesIdentifier
+      ?.takeIf { it.startsWith("rss/") }
+      ?.removePrefix("rss/")
+      ?.substringBefore('/')
+      ?.takeIf { it.isNotEmpty() }
+
+public val BookId.isCatalogSeries: Boolean
+  get() = isAudioSeries && rssFeedId == null
+
+// product: a book from the catalogs of the app. A feed the listener added is their own.
 public val BookId.isFreeBook: Boolean
-  get() = freeBookIdentifier != null || isAudioSeries
+  get() = freeBookIdentifier != null || isCatalogSeries
 
 public val BookId.isStreamed: Boolean
-  get() = isRemote || isFreeBook
+  get() = isRemote || isFreeBook || isAudioSeries
 
 public fun BookId.isIn(folder: Uri): Boolean {
   val book = toUri()

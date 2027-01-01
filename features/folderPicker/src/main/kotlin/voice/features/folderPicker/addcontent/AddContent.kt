@@ -52,5 +52,6 @@ fun AddContent(origin: Origin) {
     onFindFreeBooks = viewModel::findFreeBooks,
     // the onboarding has no room for a detour through the catalogs
     onOpenCatalogs = if (origin == Origin.Default) viewModel::openCatalogs else null,
+    onAddRssFeed = viewModel::addRssFeed,
   )
 }

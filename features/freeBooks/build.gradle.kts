@@ -5,6 +5,7 @@ plugins {
 dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.freebooks)
+  implementation(projects.core.opds)
 
   implementation(libs.coil)
   implementation(libs.lifecycle.compose)

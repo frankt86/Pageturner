@@ -29,6 +29,10 @@ class AddContentViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
+  internal fun addRssFeed() {
+    navigator.goTo(Destination.AddRssFeed(origin))
+  }
+
   internal fun add(
     uri: Uri,
     type: FileTypeSelection,
